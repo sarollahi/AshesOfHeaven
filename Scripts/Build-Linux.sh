@@ -40,15 +40,22 @@ echo "Building AshesOfHeaven Linux $CLIENT_CONFIG package..."
   "-project=$PROJECT_FILE" -noP4 -unattended -utf8output \
   -platform=Linux "-clientconfig=$CLIENT_CONFIG" \
   -nobuild -cook -stage -pak -archive -prereqs -nodebuginfo \
-  "-archivedirectory=$OUTPUT_ROOT"
+  "-archivedirectory=$OUTPUT_ROOT/Linux"
 
+# UE 5.8 archives straight into the folder it is given. Other versions add one named after the
+# platform.
 PACKAGE="$OUTPUT_ROOT/Linux"
+if [[ ! -f "$PACKAGE/AshesOfHeaven.sh" && -f "$PACKAGE/Linux/AshesOfHeaven.sh" ]]; then
+  mv "$PACKAGE" "$PACKAGE.nested"
+  mv "$PACKAGE.nested/Linux" "$PACKAGE"
+  rm -rf "$PACKAGE.nested"
+fi
 if [[ ! -f "$PACKAGE/AshesOfHeaven.sh" ]]; then
   echo "ERROR: no packaged game at $PACKAGE. The archive step wrote:" >&2
-  find "$OUTPUT_ROOT" -maxdepth 4 >&2
+  find "$PACKAGE" -maxdepth 3 >&2
   exit 2
 fi
-# The archive step copies file contents only, so the programs arrive without their executable bit.
+# Not every version of the archive step keeps the executable bits.
 chmod +x "$PACKAGE"/*.sh
 find "$PACKAGE" -path '*/Binaries/Linux/*' -type f ! -name '*.*' -exec chmod +x {} +
 find "$PACKAGE" -path '*/Binaries/Linux/*' -type f -name 'AshesOfHeaven*' ! -name '*.debug' ! -name '*.sym' -exec chmod +x {} +

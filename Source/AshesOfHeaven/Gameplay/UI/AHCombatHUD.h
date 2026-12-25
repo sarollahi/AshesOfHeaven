@@ -5,6 +5,7 @@
 #include "AHCombatHUD.generated.h"
 
 class UAHHUDRootWidget;
+class UAHNavigationWidget;
 class APawn;
 
 UCLASS()
@@ -32,11 +33,17 @@ public:
 	int32 GetObjectiveIndex() const { return ObjectiveIndex; }
 	int32 GetObjectiveCount() const { return ObjectiveCount; }
 	bool IsMissionCompleteDisplayed() const { return bMissionComplete; }
+	/** False during the opening cinematic, when the HUD stays off the picture. */
+	bool IsGameplayPresentationVisible() const;
 	UAHHUDRootWidget* GetRootWidget() const { return RootWidget; }
 
 private:
 	UPROPERTY(Transient)
 	TObjectPtr<UAHHUDRootWidget> RootWidget;
+
+	/** Compass, minimap and objective marker, under the rest of the HUD. */
+	UPROPERTY(Transient)
+	TObjectPtr<UAHNavigationWidget> NavigationWidget;
 
 	bool bMissionComplete = false;
 	FText CurrentObjective;

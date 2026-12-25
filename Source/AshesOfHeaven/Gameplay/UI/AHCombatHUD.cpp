@@ -2,6 +2,7 @@
 
 #include "Gameplay/Game/AHCombatPlayerController.h"
 #include "Gameplay/UI/AHHUDRootWidget.h"
+#include "Gameplay/UI/AHNavigationWidget.h"
 #include "UObject/SoftObjectPath.h"
 
 AAHCombatHUD::AAHCombatHUD()
@@ -18,6 +19,12 @@ void AAHCombatHUD::BeginPlay()
 	{
 		UE_LOG(LogTemp, Error, TEXT("[Phase4.2][UI] WBP_HUD_Root missing; production HUD was not created"));
 		return;
+	}
+	NavigationWidget = CreateWidget<UAHNavigationWidget>(GetOwningPlayerController(), UAHNavigationWidget::StaticClass());
+	if (NavigationWidget)
+	{
+		NavigationWidget->SetVisibility(ESlateVisibility::HitTestInvisible);
+		NavigationWidget->AddToViewport(98);
 	}
 	RootWidget = CreateWidget<UAHHUDRootWidget>(GetOwningPlayerController(), RootClass);
 	if (RootWidget)
@@ -45,6 +52,11 @@ void AAHCombatHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		RootWidget->RemoveFromParent();
 		RootWidget = nullptr;
 	}
+	if (NavigationWidget)
+	{
+		NavigationWidget->RemoveFromParent();
+		NavigationWidget = nullptr;
+	}
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -53,6 +65,11 @@ void AAHCombatHUD::DrawHUD()
 	// Production presentation is UMG. Keeping this override empty prevents Canvas from
 	// becoming an accidental second HUD and preserves the existing HUD class contract.
 	Super::DrawHUD();
+}
+
+bool AAHCombatHUD::IsGameplayPresentationVisible() const
+{
+	return RootWidget && RootWidget->IsGameplayPresentationVisible();
 }
 
 void AAHCombatHUD::SetPossessedPawn(APawn* NewPawn)
@@ -78,6 +95,10 @@ void AAHCombatHUD::SetHiddenForMenu(bool bHidden)
 	if (RootWidget)
 	{
 		RootWidget->SetRenderOpacity(bHidden ? 0.0f : 1.0f);
+	}
+	if (NavigationWidget)
+	{
+		NavigationWidget->SetRenderOpacity(bHidden ? 0.0f : 1.0f);
 	}
 }
 

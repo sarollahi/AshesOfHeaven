@@ -14,6 +14,7 @@ class AAHChapterOneDirector;
 class UAHObjectiveSubsystem;
 class UAHObjectiveHUDDelegateTestReceiver;
 class UAHGameMenuWidget;
+class UAHFieldMapWidget;
 enum class EAHMenuMode : uint8;
 enum class EAHMobileTouchAction : uint8;
 enum class EAHShotResult : uint8;
@@ -38,6 +39,12 @@ public:
 	void MenuStartNewGame();
 	void MenuExitGame();
 	bool IsGameMenuOpen() const;
+
+	/** Opens or closes the full map. The world is paused while it is up. */
+	UFUNCTION(Exec)
+	void ToggleFieldMap();
+	void CloseFieldMap();
+	bool IsFieldMapOpen() const { return FieldMap != nullptr; }
 	UAHGameMenuWidget* GetGameMenu() const { return GameMenu; }
 
 	/** Console/test entry into the same menu handlers (Primary/Continue/Restart/Controls/Options/Back/Exit). */
@@ -136,4 +143,7 @@ protected:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UAHGameMenuWidget> GameMenu;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAHFieldMapWidget> FieldMap;
 };

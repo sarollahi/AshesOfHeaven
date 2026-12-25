@@ -57,6 +57,7 @@ public:
 	void SetCrosshairState(bool bAimingDownSights, float Spread, bool bHit, bool bHeadshot, bool bInteraction, bool bVehicle);
 
 	bool IsPresentationReady() const { return bPresentationReady; }
+	bool IsGameplayPresentationVisible() const { return bGameplayPresentationVisible; }
 
 protected:
 	void ResolveAuthoredWidgets();

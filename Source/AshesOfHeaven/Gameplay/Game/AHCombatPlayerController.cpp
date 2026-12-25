@@ -16,6 +16,8 @@
 #include "Gameplay/UI/AHHUDRootWidget.h"
 #include "Gameplay/Weapons/AHWeaponBase.h"
 #include "Gameplay/Vehicles/AHManticoreVehicle.h"
+#include "Gameplay/Map/AHTacticalMapSubsystem.h"
+#include "Gameplay/UI/AHFieldMapWidget.h"
 #include "Gameplay/UI/AHGameMenuWidget.h"
 #include "Platform/AHMobileControlsWidget.h"
 #include "Platform/AHPlatformSaveSubsystem.h"
@@ -59,6 +61,9 @@ void AAHCombatPlayerController::SetupInputComponent()
 		EscapeBinding.bConsumeInput = true;
 		FInputKeyBinding& StartBinding = InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &AAHCombatPlayerController::TogglePauseMenu);
 		StartBinding.bExecuteWhenPaused = true;
+		// Once open, the map holds the keyboard and closes itself.
+		InputComponent->BindKey(EKeys::M, IE_Pressed, this, &AAHCombatPlayerController::ToggleFieldMap);
+		InputComponent->BindKey(EKeys::Gamepad_Special_Left, IE_Pressed, this, &AAHCombatPlayerController::ToggleFieldMap);
 	}
 }
 
@@ -106,8 +111,55 @@ void AAHCombatPlayerController::MaybeOpenFrontEndMenu()
 	}
 }
 
+void AAHCombatPlayerController::ToggleFieldMap()
+{
+	if (FieldMap)
+	{
+		CloseFieldMap();
+		return;
+	}
+	AAHCombatHUD* HUD = GetCombatHUD();
+	const UAHTacticalMapSubsystem* Map = GetWorld()->GetSubsystem<UAHTacticalMapSubsystem>();
+	if (IsGameMenuOpen() || !HUD || !HUD->IsGameplayPresentationVisible() || !Map || !Map->IsMapReady())
+	{
+		return;
+	}
+	FieldMap = CreateWidget<UAHFieldMapWidget>(this, UAHFieldMapWidget::StaticClass());
+	if (!FieldMap)
+	{
+		return;
+	}
+	FieldMap->AddToViewport(110);
+	HUD->SetHiddenForMenu(true);
+	SetPause(true);
+	SetShowMouseCursor(true);
+	FInputModeUIOnly InputMode;
+	InputMode.SetWidgetToFocus(FieldMap->TakeWidget());
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	SetInputMode(InputMode);
+	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Map] opened"));
+}
+
+void AAHCombatPlayerController::CloseFieldMap()
+{
+	if (!FieldMap)
+	{
+		return;
+	}
+	FieldMap->RemoveFromParent();
+	FieldMap = nullptr;
+	if (AAHCombatHUD* HUD = GetCombatHUD())
+	{
+		HUD->SetHiddenForMenu(false);
+	}
+	SetPause(false);
+	SetShowMouseCursor(false);
+	SetInputMode(FInputModeGameOnly());
+}
+
 void AAHCombatPlayerController::OpenGameMenu(EAHMenuMode MenuMode)
 {
+	CloseFieldMap();
 	if (GameMenu)
 	{
 		GameMenu->RemoveFromParent();

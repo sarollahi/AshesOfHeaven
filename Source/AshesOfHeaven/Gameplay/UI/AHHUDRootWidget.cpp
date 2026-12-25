@@ -15,6 +15,7 @@
 #include "Gameplay/Combat/AHHealthComponent.h"
 #include "Gameplay/Combat/AHInteractionComponent.h"
 #include "Gameplay/Combat/AHInventoryComponent.h"
+#include "Gameplay/Map/AHTacticalMapSubsystem.h"
 #include "Gameplay/UI/AHUIPalette.h"
 #include "Gameplay/Weapons/AHWeaponBase.h"
 #include "Gameplay/Vehicles/AHManticoreVehicle.h"
@@ -153,27 +154,17 @@ void UAHHUDRootWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 	if (NavigationElapsed >= 0.2f && bGameplayPresentationVisible && ObjectiveIndexText && GetOwningPlayer() && GetOwningPlayer()->GetPawn())
 	{
 		NavigationElapsed = 0.0f;
-		UAHChapterSubsystem* Chapter = GetGameInstance() ? GetGameInstance()->GetSubsystem<UAHChapterSubsystem>() : nullptr;
-		if (Chapter && !Chapter->IsChapterComplete())
+		const APawn* Pawn = GetOwningPlayer()->GetPawn();
+		const UAHChapterSubsystem* Chapter = GetGameInstance() ? GetGameInstance()->GetSubsystem<UAHChapterSubsystem>() : nullptr;
+		const UAHTacticalMapSubsystem* Map = GetWorld() ? GetWorld()->GetSubsystem<UAHTacticalMapSubsystem>() : nullptr;
+		if (Map && Chapter && !Chapter->IsChapterComplete())
 		{
-			const EAHChapterStage Stage = Chapter->GetStage();
-			const FAHStageSpatialDefinition& Definition = AHChapterSpatial::GetStageDefinition(Stage);
-			APawn* Pawn = GetOwningPlayer()->GetPawn();
-			FVector Target = Definition.ObjectiveTargetLocation;
-			if (Stage == EAHChapterStage::OtherLucian)
-				Target = AHChapterSpatial::GetStageDefinition(EAHChapterStage::Escape).ObjectiveTargetLocation;
-			if (Stage == EAHChapterStage::CathedralApproach)
-				Target = Cast<AAHManticoreVehicle>(Pawn) ? FVector(11000, 0, -12)
-					: (Pawn->GetActorLocation().X < 11400 ? FVector(11400, 0, 50) : FVector(14000, 0, 890));
-			if (Definition.ObjectiveTargetId != NAME_None)
-			{
-				const FVector Offset = Target - Pawn->GetActorLocation();
-				const float Angle = FMath::FindDeltaAngleDegrees(GetOwningPlayer()->GetControlRotation().Yaw, Offset.Rotation().Yaw);
-				const TCHAR* Direction = FMath::Abs(Angle) > 135 ? TEXT("TURN BACK")
-					: (Angle > 35 ? TEXT("RIGHT") : (Angle < -35 ? TEXT("LEFT") : TEXT("AHEAD")));
-				SetText(ObjectiveIndexText, FText::FromString(FString::Printf(TEXT("%s | %d m"), Direction, FMath::CeilToInt(Offset.Size2D() / 100.0f))));
-			}
-			else SetText(ObjectiveIndexText, NSLOCTEXT("AshesHUD", "HoldPosition", "HOLD POSITION"));
+			// The compass and the marker give the direction; this line gives the numbers.
+			FVector Target;
+			SetText(ObjectiveIndexText, Map->FindObjective(Pawn, Target)
+				? FText::FromString(FString::Printf(TEXT("GRID %s  /  %d M"), *Map->GetGridReference(Target),
+					FMath::CeilToInt(FVector::Dist2D(Target, Pawn->GetActorLocation()) / 100.0)))
+				: NSLOCTEXT("AshesHUD", "HoldPosition", "HOLD POSITION"));
 		}
 	}
 	if (OpeningRevealElapsed < 0.0f) return;
@@ -293,11 +284,11 @@ void UAHHUDRootWidget::ApplyPresentationLayout()
 
 	// Status blocks: one 36-unit margin and one baseline for both corners, and nothing smaller
 	// than 14 points (18 pixels at 1080p), which the 11-point labels were well under.
-	PlaceOnCanvas(PlayerStatusWidget, FMargin(36.0f, -40.0f, 220.0f, 66.0f));
-	PlaceOnCanvas(ArmorValueText, FMargin(0.0f, 0.0f, 220.0f, 22.0f));
-	PlaceOnCanvas(ArmorBar, FMargin(0.0f, 23.0f, 220.0f, 5.0f));
-	PlaceOnCanvas(HealthValueText, FMargin(0.0f, 34.0f, 220.0f, 22.0f));
-	PlaceOnCanvas(HealthBar, FMargin(0.0f, 57.0f, 220.0f, 7.0f));
+	PlaceOnCanvas(PlayerStatusWidget, FMargin(36.0f, -40.0f, 248.0f, 66.0f));
+	PlaceOnCanvas(ArmorValueText, FMargin(0.0f, 0.0f, 248.0f, 22.0f));
+	PlaceOnCanvas(ArmorBar, FMargin(0.0f, 23.0f, 248.0f, 5.0f));
+	PlaceOnCanvas(HealthValueText, FMargin(0.0f, 34.0f, 248.0f, 22.0f));
+	PlaceOnCanvas(HealthBar, FMargin(0.0f, 57.0f, 248.0f, 7.0f));
 	PlaceOnCanvas(WeaponStatusWidget, FMargin(-266.0f, -40.0f, 230.0f, 84.0f));
 	PlaceOnCanvas(WeaponNameText, FMargin(0.0f, 0.0f, 230.0f, 22.0f));
 	PlaceOnCanvas(AmmoText, FMargin(0.0f, 20.0f, 230.0f, 40.0f));

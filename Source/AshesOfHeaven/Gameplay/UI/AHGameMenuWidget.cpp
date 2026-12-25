@@ -415,6 +415,7 @@ UWidget* UAHGameMenuWidget::BuildControlsPage()
 		{TEXT("MELEE"), TEXT("V")},
 		{TEXT("GRENADE"), TEXT("G")},
 		{TEXT("INTERACT"), TEXT("E")},
+		{TEXT("MAP"), TEXT("M")},
 		{TEXT("MENU"), TEXT("ESC")},
 	};
 	for (const auto& Row : Rows)

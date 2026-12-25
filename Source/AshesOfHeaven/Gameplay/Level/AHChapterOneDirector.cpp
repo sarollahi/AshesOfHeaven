@@ -55,6 +55,8 @@
 #include "Engine/TextRenderActor.h"
 #include "Engine/Level.h"
 #include "Engine/LevelStreamingDynamic.h"
+#include "Gameplay/Level/AHSceneryCollision.h"
+#include "Gameplay/Map/AHTacticalMapSubsystem.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Engine/Engine.h"
@@ -1092,6 +1094,19 @@ void AAHChapterOneDirector::FinishDestructionSequence()
 	CompleteCurrentObjective();
 }
 
+namespace AHCathedralDeck
+{
+	constexpr float Start = 14000.0f;
+	constexpr float End = 25200.0f;
+	constexpr float Top = 790.0f;
+
+	/** A walkway over the void, opening out for the terminal chamber and the escape. */
+	constexpr float HalfWidthAt(float X)
+	{
+		return X < 17200.0f ? 300.0f : 600.0f;
+	}
+}
+
 void AAHChapterOneDirector::BuildGreybox()
 {
 	SpawnGreyboxLighting();
@@ -1102,6 +1117,26 @@ void AAHChapterOneDirector::BuildGreybox()
 	// Rear boundary behind the player spawn (X=-1400): the collision floor ends at X=-2000,
 	// so without this wall the player can simply walk backwards off the world.
 	SpawnBlock(FVector(-2150.0f, 0.0f, 150.0f), FVector(0.6f, 40.0f, 4.0f));
+	// The level ends here on both sides. The floor stops at Y=2000, and a body that crossed the
+	// edge fell until the recovery check caught it.
+	for (const float Side : {-1.0f, 1.0f})
+	{
+		SpawnBlock(FVector(14500.0f, Side * 1990.0f, 550.0f), FVector(330.0f, 0.2f, 12.0f));
+		// Under the Cathedral the ground is a void with no way out, so the gate closes it off.
+		SpawnBlock(FVector(12300.0f, Side * 1230.0f, 550.0f), FVector(0.4f, 15.0f, 12.0f));
+	}
+	BuildCathedralSpatialRoute();
+	SpawnLabel(FVector(300.0f, -1180.0f, 300.0f), TEXT("EREBUS\nTEN YEARS EARLIER"), FColor(220, 220, 220));
+	SpawnLabel(FVector(3600.0f, -1180.0f, 300.0f), TEXT("TRANSIT STATION"), FColor(120, 180, 220));
+	SpawnLabel(FVector(7000.0f, -1180.0f, 300.0f), TEXT("OPEN BATTLEFIELD"), FColor(220, 140, 80));
+	SpawnLabel(FVector(13000.0f, -1600.0f, 2600.0f), TEXT("CATHEDRAL"), FColor(160, 120, 255));
+	SpawnLabel(FVector(30000.0f, -1000.0f, 400.0f), TEXT("TEN YEARS LATER"), FColor(120, 220, 190));
+}
+
+void AAHChapterOneDirector::BuildFallbackCover()
+{
+	// Collision for the primitive art only. With the authored levels loaded the scenery itself is
+	// solid, and these would be walls nobody can see.
 	for (int32 Index = 0; Index < 14; ++Index)
 	{
 		const float X = -650.0f + Index * 1150.0f;
@@ -1122,13 +1157,108 @@ void AAHChapterOneDirector::BuildGreybox()
 	SpawnBlock(FVector(18000.0f, 0.0f, 1800.0f), FVector(0.7f, 17.0f, 16.0f), FRotator::ZeroRotator, CathedralMaterial);
 	SpawnBlock(FVector(21500.0f, 1000.0f, 600.0f), FVector(0.8f, 13.0f, 6.0f), FRotator::ZeroRotator, CathedralMaterial);
 	SpawnBlock(FVector(26000.0f, 0.0f, 300.0f), FVector(0.5f, 14.0f, 3.0f));
-	BuildCathedralSpatialRoute();
-	SpawnLabel(FVector(300.0f, -1180.0f, 300.0f), TEXT("EREBUS\nTEN YEARS EARLIER"), FColor(220, 220, 220));
-	SpawnLabel(FVector(3600.0f, -1180.0f, 300.0f), TEXT("TRANSIT STATION"), FColor(120, 180, 220));
-	SpawnLabel(FVector(7000.0f, -1180.0f, 300.0f), TEXT("OPEN BATTLEFIELD"), FColor(220, 140, 80));
-	SpawnLabel(FVector(13000.0f, -1600.0f, 2600.0f), TEXT("CATHEDRAL"), FColor(160, 120, 255));
-	SpawnLabel(FVector(30000.0f, -1000.0f, 400.0f), TEXT("TEN YEARS LATER"), FColor(120, 220, 190));
 	SpawnBattlefieldSimulation();
+}
+
+AStaticMeshActor* AAHChapterOneDirector::SpawnKitPiece(const TCHAR* MeshName, const FVector& Location, const FRotator& Rotation, const FVector& Scale)
+{
+	const FString Path = FString::Printf(TEXT("/Game/Ashes/Environment/Erebus/Meshes/%s.%s"), MeshName, MeshName);
+	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *Path);
+	AStaticMeshActor* Piece = Mesh && GetWorld()
+		? GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), FTransform(Rotation, Location, Scale)) : nullptr;
+	if (!Piece)
+	{
+		++FailedMeshLoads;
+		++MissingPresentationAssets;
+		UE_LOG(LogAshesOfHeaven, Error, TEXT("[Scenery] kit piece unavailable: %s"), *Path);
+		return nullptr;
+	}
+	// Mobility first, see SpawnVisualShape. The kit carries its own materials.
+	Piece->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+	Piece->GetStaticMeshComponent()->SetStaticMesh(Mesh);
+	Piece->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Piece->GetStaticMeshComponent()->SetCanEverAffectNavigation(false);
+	Piece->Tags.Add(FName(TEXT("Phase4Presentation")));
+	const FName ZoneId = ResolvePresentationZone(Location);
+	if (ZoneId != NAME_None)
+	{
+		Piece->Tags.Add(FName(*FString::Printf(TEXT("AH.Zone.%s"), *ZoneId.ToString())));
+	}
+	++PresentationActorCount;
+	return Piece;
+}
+
+void AAHChapterOneDirector::BuildPlayableScenery()
+{
+	if (bErebusAuthoredZoneActive)
+	{
+		// The authored ground stops at X=8400; the vehicle section drove over nothing.
+		for (const float X : {9400.0f, 11600.0f})
+		{
+			int32 Turn = 0;
+			for (const float Y : {-5400.0f, -3200.0f, -1100.0f, 1100.0f, 3200.0f, 5400.0f})
+			{
+				SpawnKitPiece(TEXT("SM_Erebus_MudBase_A"), FVector(X, Y, -74.0f), FRotator(0.0f, 90.0f * Turn++, 0.0f), FVector::OneVector);
+			}
+		}
+		// The road carries on to the Cathedral, laid flush so the vehicle has nothing to climb.
+		for (int32 Index = 0; Index < 10; ++Index)
+		{
+			SpawnKitPiece(TEXT("SM_Erebus_RoadSlab_Cracked_A"), FVector(6700.0f + Index * 500.0f, Index % 2 == 0 ? -18.0f : 22.0f, -85.0f),
+				FRotator(0.0f, 90.0f * (Index % 4) + (Index % 3 - 1) * 2.0f, 0.0f), FVector(1.0f, 1.0f, 1.0f));
+		}
+		for (const AHSceneryCollision::FKitPiece& Piece : AHSceneryCollision::GetDressing())
+		{
+			SpawnKitPiece(Piece.Mesh, Piece.Location, Piece.Rotation, Piece.Scale);
+		}
+	}
+	if (IsAuthoredZoneActive(FName(TEXT("Cathedral"))))
+	{
+		BuildCathedralDeckVisuals();
+	}
+
+	const AHSceneryCollision::FResult Result = AHSceneryCollision::Apply(GetWorld());
+	// The route must stay open whatever the art does. A piece that still stands in it stops being
+	// solid instead of ending the game, and the log names it.
+	TArray<UStaticMeshComponent*> Obstructions;
+	AHSceneryCollision::FindRouteObstructions(GetWorld(), Obstructions);
+	for (UStaticMeshComponent* Obstruction : Obstructions)
+	{
+		UE_LOG(LogAshesOfHeaven, Warning, TEXT("[Scenery] on the route, left passable: %s at %s"),
+			*GetNameSafe(Obstruction->GetStaticMesh()), *Obstruction->GetComponentLocation().ToCompactString());
+		Obstruction->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Obstruction->SetCanEverAffectNavigation(false);
+	}
+	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Scenery] solid=%d moved=%d removed=%d obstructions=%d"),
+		Result.Solid, Result.Moved, Result.Removed, Obstructions.Num());
+	if (UAHTacticalMapSubsystem* Map = GetWorld()->GetSubsystem<UAHTacticalMapSubsystem>())
+	{
+		Map->BeginSurvey();
+	}
+}
+
+void AAHChapterOneDirector::BuildCathedralDeckVisuals()
+{
+	// Visible twin of the raised route in BuildCathedralSpatialRoute. The authored floor stopped at
+	// X=22650, so the last stretch of the escape was walked on air.
+	for (const FVector2D& Section : {FVector2D(14000.0, 17220.0), FVector2D(19860.0, 25200.0)})
+	{
+		const float HalfWidth = AHCathedralDeck::HalfWidthAt(static_cast<float>(Section.X) + 10.0f);
+		for (double X = Section.X; X < Section.Y; X += 780.0)
+		{
+			SpawnKitPiece(TEXT("SM_Erebus_GroundSlab_A"), FVector(FMath::Min(X + 400.0, Section.Y - 400.0), 0.0, AHCathedralDeck::Top - 28.0f),
+				FRotator::ZeroRotator, FVector(1.0f, HalfWidth / 400.0f, 1.0f));
+		}
+	}
+	// A low wall along both edges, matching the solid rail.
+	for (const float Side : {-1.0f, 1.0f})
+	{
+		for (float X = AHCathedralDeck::Start + 587.0f; X < AHCathedralDeck::End; X += 1160.0f)
+		{
+			SpawnKitPiece(TEXT("SM_Erebus_TrenchWall_A"), FVector(X, Side * (AHCathedralDeck::HalfWidthAt(X) + 40.0f), AHCathedralDeck::Top - 4.0f),
+				FRotator(0.0f, Side > 0.0f ? 180.0f : 0.0f, 0.0f), FVector(1.0f, 1.0f, 0.42f));
+		}
+	}
 }
 
 void AAHChapterOneDirector::BuildStageAnchors()
@@ -1173,12 +1303,31 @@ void AAHChapterOneDirector::BuildCathedralSpatialRoute()
 	// A raised, continuous route connects the Manticore approach to the terminal and
 	// escape. Every surface has one deliberate top at Z=790; the lower approach is a
 	// continuous walkable ramp from the ground-level vehicle drop-off.
-	const FVector CathedralOrigin(14500.0f, 0.0f, 790.0f);
-	for (int32 Index = 0; Index < 16; ++Index)
+	// The escape fight spawns 2.6 m off the centre line, which was past the edge of the old
+	// three-metre deck: those enemies dropped into the void.
+	constexpr float Step = 200.0f;
+	for (float X = AHCathedralDeck::Start; X < AHCathedralDeck::End; X += Step)
 	{
-		const float X = CathedralOrigin.X - 150.0f + Index * 700.0f;
-		SpawnBlock(FVector(X, CathedralOrigin.Y, CathedralOrigin.Z - 50.0f), FVector(7.0f, 3.0f, 1.0f), FRotator::ZeroRotator, HumanMetalMaterial);
+		const float HalfWidth = AHCathedralDeck::HalfWidthAt(X + Step * 0.5f);
+		float Length = Step;
+		while (X + Length < AHCathedralDeck::End && AHCathedralDeck::HalfWidthAt(X + Length + Step * 0.5f) == HalfWidth)
+		{
+			Length += Step;
+		}
+		const float Centre = X + Length * 0.5f;
+		SpawnBlock(FVector(Centre, 0.0f, AHCathedralDeck::Top - 50.0f), FVector(Length / 100.0f, HalfWidth / 50.0f, 1.0f), FRotator::ZeroRotator, HumanMetalMaterial);
+		for (const float Side : {-1.0f, 1.0f})
+		{
+			SpawnBlock(FVector(Centre, Side * (HalfWidth + 20.0f), AHCathedralDeck::Top + 60.0f), FVector(Length / 100.0f, 0.4f, 1.2f));
+		}
+		X += Length - Step;
 	}
+	for (const float Side : {-1.0f, 1.0f})
+	{
+		// Rail across the step where the walkway opens out into the chamber.
+		SpawnBlock(FVector(17185.0f, Side * 480.0f, AHCathedralDeck::Top + 60.0f), FVector(0.3f, 3.2f, 1.2f));
+	}
+	SpawnBlock(FVector(AHCathedralDeck::End + 20.0f, 0.0f, AHCathedralDeck::Top + 100.0f), FVector(0.4f, 13.0f, 3.0f));
 	const FVector RampStart(11400.0f, 0.0f, -50.0f);
 	const FVector RampEnd(14000.0f, 0.0f, 790.0f);
 	const FRotator RampRotation = FRotationMatrix::MakeFromX(RampEnd - RampStart).Rotator();
@@ -1211,8 +1360,8 @@ void AAHChapterOneDirector::BuildVisualArtTargets()
 	BannerEmblemMaterial = MakeTintedMaterial(HumanMetalMaterial, FLinearColor(0.42f, 0.43f, 0.40f), 0.85f, -1.0f, 0.35f, 0.08f);
 	DarkStructureMaterial = MakeTintedMaterial(HumanMetalMaterial, FLinearColor(0.055f, 0.058f, 0.060f), 0.68f, 0.0f, 0.50f);
 
-	// These are non-colliding presentation layers over the proven Phase 3 layout. The
-	// gameplay blocks, triggers, checkpoints and nav data remain authoritative underneath.
+	// Presentation layers over the proven Phase 3 layout. They are placed without collision and
+	// BuildPlayableScenery makes them solid at the end; floors, triggers and checkpoints stay ours.
 	// Erebus prefers the authored streamed level (Phase 4.5 art recovery); the legacy
 	// primitive construction below stays as the packaged-safety fallback only.
 	// Each section prefers its authored streamed level and falls back to the runtime
@@ -1266,6 +1415,11 @@ void AAHChapterOneDirector::BuildVisualArtTargets()
 	{
 		BuildPresentDayArtTarget();
 	}
+	if (!bErebusAuthoredZoneActive)
+	{
+		BuildFallbackCover();
+	}
+	BuildPlayableScenery();
 }
 
 namespace AHAuthoredPresentationZones
@@ -2225,7 +2379,7 @@ void AAHChapterOneDirector::BuildMissionActors()
 		SpawnCheckpoint(Checkpoint.Location, Checkpoint.CheckpointId);
 	}
 	SpawnFriendly(FVector(4800.0f, -240.0f, 120.0f), FName(TEXT("Kell")));
-	SpawnFriendly(FVector(5600.0f, 320.0f, 120.0f));
+	SpawnFriendly(FVector(5950.0f, 380.0f, 120.0f));
 	SpawnFriendly(FVector(6800.0f, -420.0f, 120.0f));
 }
 

@@ -135,6 +135,12 @@ public:
 protected:
 	void BuildGreybox();
 	void BuildCathedralSpatialRoute();
+	/** Invisible cover blocks for the primitive art, unused when the authored levels load. */
+	void BuildFallbackCover();
+	/** Adds missing ground and cover, then makes the visible scenery solid. */
+	void BuildPlayableScenery();
+	void BuildCathedralDeckVisuals();
+	AStaticMeshActor* SpawnKitPiece(const TCHAR* MeshName, const FVector& Location, const FRotator& Rotation, const FVector& Scale);
 	void BuildStageAnchors();
 	void SpawnGreyboxLighting();
 	void BuildMissionGraph();

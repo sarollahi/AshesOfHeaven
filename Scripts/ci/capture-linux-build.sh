@@ -9,7 +9,7 @@ mkdir -p "$2"
 OUTPUT="$(cd "$2" && pwd)"
 
 sudo apt-get update -qq
-sudo apt-get install -y -qq xvfb imagemagick mesa-vulkan-drivers >/dev/null
+sudo apt-get install -y -qq xvfb xdotool imagemagick mesa-vulkan-drivers >/dev/null
 
 Xvfb :99 -screen 0 960x540x24 >/dev/null 2>&1 &
 XVFB=$!
@@ -36,6 +36,11 @@ for scene in menu field; do
       break
     fi
     import -window root "$OUTPUT/$scene-$shot.png"
+    if [[ "$scene" == "field" && "$shot" == 3 ]]; then
+      # Without a window manager nothing has the keyboard until it is told to.
+      xdotool search --onlyvisible --name Ashes windowfocus --sync 2>/dev/null || true
+      xdotool keydown m sleep 2 keyup m
+    fi
   done
   stop
   wait "$GAME" 2>/dev/null || true
