@@ -204,6 +204,7 @@ int32 AAHHallShell::BuildStreet()
 	for (int32 Block = 0; Block < StreetBlockCount; ++Block)
 	{
 		const float X = FirstBlockX + Block * BlockPitch;
+		Pieces += Place(TEXT("Street/Street_Road"), FVector(X, 0.0f, StreetGround + 20.0f), 0.0f, 9000.0f);
 		// Modelled facing -Y.
 		if (Place(SouthRow[Block], FVector(X, SouthFrontY, StreetGround)))
 		{

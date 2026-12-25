@@ -2749,8 +2749,11 @@ void AAHChapterOneDirector::HandleEnemyLineupAssetsReady(FGuid RequestId, bool b
 	const float SpacingY = 190.0f;
 	const float FirstY = -120.0f - SpacingY * (Definitions.Num() - 1) * 0.5f;
 	int32 Index = 0;
-	for (UAHEnemyDefinition* Definition : Definitions)
+	for (UAHEnemyDefinition* Listed : Definitions)
 	{
+		// The same replacement the fights make for a body that did not come with this copy.
+		UAHEnemyDefinition* Definition = Listed && !Listed->IsBodyInstalled()
+			? UAHEncounterDirectorSubsystem::FindStandIn(Definitions) : Listed;
 		UClass* SpawnClass = Definition ? Definition->CombatClass.Get() : nullptr;
 		if (!SpawnClass)
 		{

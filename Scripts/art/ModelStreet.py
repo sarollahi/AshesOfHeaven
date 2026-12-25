@@ -142,24 +142,46 @@ def wall_trim():
     for k in range(0,30*7+1): a=k/7*2*math.pi; q=Vector((-W/2+k/210*W,16+math.cos(a)*27,425+math.sin(a)*27)); p is not None and bar(n,p,q,1.1,METAL,3); p=q
     for x in (-440,-150,150,440): bar(n,(x,16,380),(x,16,455),2.5,RUST,5)
 
+def chunk(n,g,s,at,mat):
+    bm=bmesh.new()
+    for _ in range(9): bm.verts.new((g.gauss(0,.55)*s,g.gauss(0,.55)*s,g.gauss(0,.38)*s))
+    h=bmesh.ops.convex_hull(bm,input=bm.verts); bmesh.ops.delete(bm,geom=[v for v in h['geom_interior'] if isinstance(v,bmesh.types.BMVert)],context='VERTS'); bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
+    add(n,bm,mat,Matrix.Translation(at))
+
+def road():
+    n='Street_Road'; g=random.Random(52)       # Z=0 is the top of the asphalt
+    for k in range(6):                          # the tram line to Transit North
+        x=-W/2+k*150; tilt=lambda: (g.uniform(-.7,.7),g.uniform(-.5,.5),0)
+        for a,b in ((52,97),(103,197),(203,248)):
+            if g.random()<.9: box(n,(x+2,a,-14),(x+148,b,g.uniform(.5,3)),PANEL,2.5,1.,tilt())
+    for y in (100,200): box(n,(-W/2,y-3.5,-8),(W/2,y+3.5,6),METAL,1.2); box(n,(-W/2,y-9,-8),(W/2,y-5,3),METAL,0)
+    def worn(x0,x1,y0,y1):                      # paint with pieces missing
+        x=x0
+        while x<x1-6: w=min(g.uniform(14,60),x1-x); g.random()<.82 and box(n,(x,y0+g.uniform(0,3),-2),(x+w-g.uniform(.5,5),y1-g.uniform(0,3),1.3),LIGHT,0); x+=w
+    for x in (-380,-80,220): worn(x,x+170,-122,-108)
+    for y in (-305,300): worn(-W/2,W/2,y-6,y+6)
+    for x,y in ((-210,-40),(265,-215)): bar(n,(x,y,-6),(x,y,1.6),34,METAL,18); bar(n,(x,y,-6),(x,y,2.4),27,RUST,18); [box(n,(x-20,y+a-1.5,0),(x+20,y+a+1.5,3.4),METAL,0) for a in (-15,-5,5,15)]
+    for x in (-300,150):
+        for y in (-330,330): box(n,(x-45,y-15,-6),(x+45,y+15,.8),METAL,1); [box(n,(x-40+a,y-11,0),(x-36+a,y+11,2.2),RUST,0) for a in range(0,80,9)]
+    for x,y,r in ((-120,-220,95),(330,-20,70),(60,20,48),(-380,30,60),(150,-290,55)):
+        bm=bmesh.new(); v=[bm.verts.new((x+math.cos(a/11*6.283)*r*g.uniform(.6,1.15),y+math.sin(a/11*6.283)*r*g.uniform(.45,.8),0)) for a in range(11)]; f=bm.faces.new(v); e=bmesh.ops.extrude_face_region(bm,geom=[f]); [setattr(q,'co',q.co+Vector((0,0,1.1))) for q in e['geom'] if isinstance(q,bmesh.types.BMVert)]; bmesh.ops.recalc_face_normals(bm,faces=bm.faces); add(n,bm,BURNED)
+    for _ in range(70): s=g.choice((2.5,3,4,5,7,10)); chunk(n,g,s,(g.uniform(-440,440),g.uniform(-330,330),s*.2),g.choice((PANEL,PANEL,BURNED,LIGHT)))
+
 def rubble():
     n='Street_Rubble'; g=random.Random(77)     # a strip against the wall, thickest at Y=0
     for k in range(120):
-        d=g.random()**1.7; s=g.choice((7,9,12,16,22,30,44))*(1.15-d*.8); x=g.uniform(-W/2+30,W/2-30); y=-d*250; bm=bmesh.new()
-        for _ in range(9): bm.verts.new((g.gauss(0,.55)*s,g.gauss(0,.55)*s,g.gauss(0,.38)*s))
-        h=bmesh.ops.convex_hull(bm,input=bm.verts); bmesh.ops.delete(bm,geom=[v for v in h['geom_interior'] if isinstance(v,bmesh.types.BMVert)],context='VERTS'); bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
-        add(n,bm,g.choice((LIGHT,PANEL,PANEL,BURNED)),Matrix.Translation((x,y,s*.18+max(0,(1-d*3))*g.uniform(0,34))))
+        d=g.random()**1.7; s=g.choice((7,9,12,16,22,30,44))*(1.15-d*.8); chunk(n,g,s,(g.uniform(-W/2+30,W/2-30),-d*250,s*.18+max(0,(1-d*3))*g.uniform(0,34)),g.choice((LIGHT,PANEL,PANEL,BURNED)))
     for k in range(9): x=g.uniform(-400,400); y=g.uniform(-150,-10); a=g.uniform(0,3.14); l=g.uniform(40,120); bar(n,(x,y,8),(x+math.cos(a)*l,y+math.sin(a)*l*.4,g.uniform(6,60)),1.8,RUST,4)
     for k in range(5): x=g.uniform(-380,380); y=g.uniform(-190,-40); box(n,(x-60,y-9,4),(x+60,y+9,10),METAL,1,1.,(g.uniform(-8,8),g.uniform(-10,4),g.uniform(-70,70)))
 
-block_a(); block_b(); block_c(); block_d(); wall_trim(); rubble()
+block_a(); block_b(); block_c(); block_d(); wall_trim(); road(); rubble()
 objs=export('street.json.gz','/Game/Ashes/Environment/Street',SLOTS)
 if not ARGS: sys.exit(0)
 
 P=Preview(objs,[((.235,.238,.236),.9),((.165,.168,.166),.9),((.06,.055,.05),.95),((.085,.088,.094),.6,.7),((.062,.03,.018),.9),((.1,.13,.15),.2),((1.,.5,.16),.5,0,14.)])
 right='DABCA'; left='BACDB'
 for k in range(5):
-    x=-1550+900*k; P.put('Street_Block_'+right[k],(x,1075,-50)); P.put('Street_Block_'+left[k],(x,-1125,-50),180)
+    x=-1550+900*k; P.put('Street_Road',(x,0,-30)); P.put('Street_Block_'+right[k],(x,1075,-50)); P.put('Street_Block_'+left[k],(x,-1125,-50),180)
     for s,y in ((1,919),(-1,-989)): P.put('Street_WallTrim',(x,y,-50),0 if s>0 else 180); P.put('Street_Rubble',(x,y,-50),0 if s>0 else 180)
-P.slab((-3000,919,-50),(3000,1000,385),1); P.slab((-3000,-1070,-50),(3000,-989,317),1); P.slab((-6000,-6000,-60),(9000,6000,-50),P.mat((.05,.051,.055),.8))
-P.sun(-32,-160,5.,(1.,.89,.76)); P.render(os.path.join(ARGS[0],'street.png'),(-1380,-120,210),(1500,-120,330),(800,450),((.45,.55,.7),.8),20,16,-.3)
+P.slab((-3000,919,-50),(3000,1000,385),1); P.slab((-3000,-1070,-50),(3000,-989,317),1); P.slab((-6000,-6000,-60),(9000,6000,-50),P.mat((.05,.051,.055),.8)); P.slab((-3000,-350,-60),(3000,350,-30),P.mat((.036,.037,.041),.75)); [P.slab((-3000,y-20,-60),(3000,y+20,-18),1) for y in (-370,370)]
+P.sun(-32,-160,9.,(1.,.89,.76)); P.render(os.path.join(ARGS[0],'street.png'),(-1380,-120,210),(1500,-120,330),(800,450),((.45,.55,.7),.8),20,16,-.3)
