@@ -71,12 +71,27 @@ def tree(n,seed,h):
         q=tops[g.randrange(3,7)]; a=g.uniform(0,6.283); l=g.uniform(60,150); e=q+Vector((math.cos(a)*l,math.sin(a)*l,l*g.uniform(.25,.8))); bar(n,q,e,6,CHAR,6); bar(n,e,e+Vector((math.cos(a+.6)*l*.5,math.sin(a+.6)*l*.5,l*.5)),3,CHAR,5)
     for k in range(5): a=k/5*6.283+g.uniform(-.3,.3); bar(n,(math.cos(a)*14,math.sin(a)*14,16),(math.cos(a)*62,math.sin(a)*62,-6),8,CHAR,6)
 
-ground('Field_Ground',3,False); ground('Field_Edge',8,True); parapet(); wire(); tree('Field_Tree_A',4,430); tree('Field_Tree_B',19,300)
+def crater():
+    """A shell hole. The ground cannot be dug into, so the thrown-up rim makes the bowl."""
+    n='Field_Crater'; g=random.Random(23); K,R=44,300.; prof=((0,.8),(.16,1.),(.30,2.2),(.42,6.),(.52,13.),(.60,19.),(.67,20.),(.76,14.),(.87,6.),(1.,-3.)); burn,mud=bmesh.new(),bmesh.new()
+    wob=[1+.10*math.sin(3*k/K*6.283+1)+.07*math.sin(5*k/K*6.283+2)+.05*math.sin(11*k/K*6.283)+g.uniform(-.03,.03) for k in range(K)]
+    def P(i,k): q,z=prof[i]; r=q*R*(1+(wob[k%K]-1)*min(1,q*1.6)); a=k/K*6.283; f=1+.35*math.sin(4*a+1)+.2*math.sin(9*a); return (math.cos(a)*r,math.sin(a)*r,z*(f if 3<z else 1))
+    for bm,A,B in ((burn,0,5),(mud,5,9)):
+        V={(i,k):bm.verts.new(P(i,k)) for i in range(max(A,1),B+1) for k in range(K)}
+        for i in range(max(A,1),B):
+            for k in range(K): bm.faces.new((V[i,k],V[i+1,k],V[i+1,(k+1)%K],V[i,(k+1)%K]))
+        if A==0: c=bm.verts.new(P(0,0)); [bm.faces.new((c,V[1,k],V[1,(k+1)%K])) for k in range(K)]
+    add(n,burn,CHAR); add(n,mud,MUD)
+    for _ in range(70):       # thrown out, thinner the farther it went
+        a=g.uniform(0,6.283); d=R*(.5+abs(g.gauss(0,.42))); s=g.choice((4,5,7,9,13,19)); chunk(n,g,s,(math.cos(a)*d,math.sin(a)*d,(16 if d<R*.7 else 3)+s*.05),g.choice((MUD,MUD,CHAR,STONE)))
+
+crater(); ground('Field_Ground',3,False); ground('Field_Edge',8,True); parapet(); wire(); tree('Field_Tree_A',4,430); tree('Field_Tree_B',19,300)
 objs=export('field.json.gz','/Game/Ashes/Environment/Field',SLOTS)
 if not ARGS: sys.exit(0)
 P=Preview(objs,[((.036,.03,.024),.8),((.105,.094,.072),.95),((.085,.088,.094),.6,.7),((.062,.03,.018),.9),((.06,.055,.05),.95),((.165,.168,.166),.9)])
 for i in range(6):
     for s in (-1,1): P.put('Field_Edge',(6750+900*i,s*900,-50),0 if s>0 else 180); P.put('Field_Ground',(6750+900*i,s*1800,-50),0 if s>0 else 180)
 for x,y,a in ((6850,-1350,90),(7900,1250,90),(8650,-1250,82),(8950,1350,95)): P.put('Field_Parapet',(x,y,-50),a); P.put('Field_Wire',(x+260,y,-50),a+3)
+[P.put('Field_Crater',(x,y,-50),k*70) for k,(x,y) in enumerate(((7050,-330),(8300,150)))]
 for k,(x,y) in enumerate(((6700,850),(7300,-1000),(7600,1500),(8200,-900),(8350,1050),(9000,-1600),(9400,900),(7050,1650))): P.put('Field_Tree_'+'AB'[k%2],(x,y,-50),k*77)
 P.slab((3000,-6000,-60),(20000,6000,-50),0); P.sun(-32,-160,9.,(1.,.89,.76)); P.render(os.path.join(ARGS[0],'field.png'),(6200,-520,130),(8200,-700,60),(800,450),((.45,.55,.7),.8),20,16,.6)

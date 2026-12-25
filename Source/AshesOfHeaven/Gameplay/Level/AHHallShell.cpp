@@ -307,6 +307,33 @@ int32 AAHHallShell::BuildField()
 		}
 	}
 
+	// Shelled fronts, a metre before the blank faces of the ruins around the field.
+	struct FFront
+	{
+		const TCHAR* Mesh;
+		float X;
+		float Y;
+		float Yaw;
+	};
+	const FFront Fronts[] = {
+		{TEXT("Street/Street_Block_B"), 6392.5f, 1552.5f, 6.0f}, {TEXT("Street/Street_Block_A"), 8318.1f, 1499.8f, 11.0f}, {TEXT("Street/Street_Block_C"), 6471.0f, -1591.2f, -176.0f},
+		{TEXT("Street/Street_Block_D"), 8644.0f, -1114.2f, -148.0f}, {TEXT("Street/Street_Block_A"), 9734.8f, -1510.0f, 122.0f}};
+	for (const FFront& Front : Fronts)
+	{
+		const FTransform Frame(FRotator(0.0f, Front.Yaw, 0.0f), FVector(Front.X, Front.Y, StreetGround));
+		if (Place(Front.Mesh, Frame.GetLocation(), Front.Yaw))
+		{
+			AddSolid(Frame.TransformPosition(FVector(0.0f, 60.0f, 400.0f)), FVector(BlockPitch * 0.5f, 60.0f, 400.0f), Front.Yaw, true);
+			++Pieces;
+		}
+	}
+
+	const FVector Craters[] = {FVector(7350.0f, -260.0f, StreetGround), FVector(9050.0f, 180.0f, StreetGround), FVector(10450.0f, -200.0f, StreetGround)};
+	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Craters); ++Index)
+	{
+		Pieces += Place(TEXT("Field/Field_Crater"), Craters[Index], Index * 130.0f, 7000.0f);
+	}
+
 	const FVector2D Trees[] = {
 		FVector2D(6450.0, -1230.0), FVector2D(6700.0, 630.0), FVector2D(7180.0, -1670.0), FVector2D(7250.0, 1660.0), FVector2D(7730.0, -630.0),
 		FVector2D(8000.0, 1350.0), FVector2D(8040.0, -1840.0), FVector2D(8330.0, -1210.0), FVector2D(8930.0, 1370.0), FVector2D(9650.0, -930.0),
