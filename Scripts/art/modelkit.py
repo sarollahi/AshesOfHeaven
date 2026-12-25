@@ -42,6 +42,13 @@ def strip(name,pts,x0,x1,t,mat=0,bev=0.):
     for i in (0,n-1): bm.faces.new((R[0][i],R[2][i],R[3][i],R[1][i]))
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bevel(bm,bev); add(name,bm,mat)
 
+def chunk(n,g,s,at,mat):
+    """a broken stone about s across; g is the random source"""
+    bm=bmesh.new()
+    for _ in range(9): bm.verts.new((g.gauss(0,.55)*s,g.gauss(0,.55)*s,g.gauss(0,.38)*s))
+    h=bmesh.ops.convex_hull(bm,input=bm.verts); bmesh.ops.delete(bm,geom=[v for v in h['geom_interior'] if isinstance(v,bmesh.types.BMVert)],context='VERTS'); bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
+    add(n,bm,mat,Matrix.Translation(at))
+
 def export(filename,folder,slots):
     """Writes every piece for Scripts/AuthorModelledMeshes.py and returns them as Blender meshes."""
     pieces={}; objs={}; total=0

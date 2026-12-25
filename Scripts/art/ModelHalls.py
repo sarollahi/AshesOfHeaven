@@ -1,6 +1,6 @@
 """Models the Cathedral's great hall and the station roof as repeating bays.
 
-    blender -b --factory-startup -P Scripts/art/ModelHalls.py [-- preview folder [cathedral|station]]
+    blender -b --factory-startup -P Scripts/art/ModelHalls.py [-- preview folder [cathedral|approach|station]]
 
 Writes Scripts/art/halls.json.gz for Scripts/AuthorModelledMeshes.py. AHHallShell.cpp places the bays;
 its spacing has to match PITCH and STATION here.
@@ -104,6 +104,23 @@ def endwall(n,hw,h):
         a=(k+.5)/16*2*math.pi; r0,r1=570,(700 if k%2 else 640); c=C+Vector((0,math.sin(a)*(r0+r1)/2,math.cos(a)*(r0+r1)/2))
         box(n,(c.x-12,c.y-6,c.z-(r1-r0)/2),(20,c.y+6,c.z+(r1-r0)/2),GLOW if k%2 else METAL,0,1.,(-math.degrees(a),0,0))
 
+def stair():
+    """The way up to the front. X=0 is the bottom; the player really walks a straight ramp through the middle of the steps."""
+    n='Cathedral_Stair'; L,R,N=2600.,840.,52; at=lambda x: x/L*R; w=L/N
+    for k in range(N):
+        x=k*w; z=at(x+w/2); box(n,(x,-300,z-90),(x+w+4,300,z),STONE,0); box(n,(x-1.5,-292,z-5),(x+5,292,z+1),METAL,0)
+        if k%3==1:
+            for y in (-250,250): box(n,(x+14,y-9,z-2),(x+38,y+9,z+1.4),GLOW,0)
+    for k in range(13):
+        x=k*200; box(n,(x,-298,-1550),(x+200,298,at(x)-30),STONE,0)
+        for s in (-1,1):
+            a,b=sorted((s*300,s*372)); box(n,(x-1,a,-1550),(x+201,b,at(x+200)+64),STONE,9); a,b=sorted((s*294,s*304)); box(n,(x+16,a,at(x)+18),(x+184,b,at(x)+44),METAL,2)
+    for k in range(6):
+        x=60+k*480; z=at(x)
+        for s in (-1,1):
+            a,b=sorted((s*290,s*440)); box(n,(x-70,a,-1550),(x+70,b,z+330),STONE,14,.94); a,b=sorted((s*280,s*452)); box(n,(x-82,a,z+300),(x+82,b,z+352),METAL,8)
+            a,b=sorted((s*284,s*294)); box(n,(x-7,a,z+70),(x+7,b,z+262),GLOW,0)
+
 def station_roof():
     n='Station_Roof'; P=STATION/2; H=[(y,1000+240*(1-abs(y/840)**2.4)) for y in [840*math.sin(i/9*math.pi/2) for i in range(-9,10)]]
     strip(n,H,-P,P,40,PANEL)
@@ -135,12 +152,12 @@ def station_portal():
     box(n,(-200,-W-40,1420),(260,W+40,1560),PANEL,22); box(n,(-90,-780,960),(120,780,1000),METAL,8)
     for y in range(-700,701,200): box(n,(-160,y-20,1250),(0,y+20,1420),PANEL,8)
 
-pier(); wall(); vault(); slab(); endwall('Cathedral_Front',380,1000); endwall('Cathedral_End',670,900); station_roof(); station_portal()
+pier(); wall(); vault(); slab(); endwall('Cathedral_Front',380,1000); endwall('Cathedral_End',670,900); stair(); station_roof(); station_portal()
 objs=export('halls.json.gz','/Game/Ashes/Environment/Halls',SLOTS)
 if not ARGS: sys.exit(0)
 
 which=ARGS[1] if len(ARGS)>1 else 'cathedral'
-P=Preview(objs,[((.105,.108,.115),.9),((.085,.088,.094),.6,.6),((.45,.75,1.),.5,0,9. if which=='cathedral' else 3.),((.165,.168,.166),.85),((1.,.5,.16),.5,0,14.)])
+P=Preview(objs,[((.105,.108,.115),.9),((.085,.088,.094),.6,.6),((.45,.75,1.),.5,0,3. if which=='station' else 9.),((.165,.168,.166),.85),((1.,.5,.16),.5,0,14.)])
 if which=='cathedral':
     for k in range(7):
         x=14200+900*k
@@ -152,6 +169,11 @@ if which=='cathedral':
     for s in (-1,1): P.slab((14000,s*320-20,790),(17200,s*320+20,900),1)
     for k in range(6): P.lamp((14650+900*k,0,3300),4.e7,(.55,.75,1.),200)
     cam,aim,size=(14500,-60,960),(19950,0,2050),(560,700)
+elif which=='approach':
+    P.put('Cathedral_Stair',(11400,0,-50)); P.put('Cathedral_Front',(13950,0,790),180); P.slab((9000,-4000,-60),(11450,4000,-50),0)
+    for s in (-1,1): P.put('Cathedral_Pier',(14200,s*1050,790),0 if s>0 else 180); P.slab((13900,s*1050-300,790),(14500,s*1050+300,9000),0)
+    for x in (14700,15900): P.lamp((x,0,2600),6.e7,(.55,.75,1.),200)
+    P.sun(-32,-160,4.,(1.,.89,.76)); cam,aim,size=(10700,-90,130),(13950,0,900),(620,460)
 else:
     for k in range(5): P.put('Station_Roof',(2550+800*k,0,0)); P.lamp((2550+800*k,0,840),9.e6,(1.,.62,.3),100)
     P.put('Station_Portal',(2150,0,0)); P.put('Station_Portal',(6150,0,0),180); P.slab((-500,-3000,-60),(7000,3000,-50),3)

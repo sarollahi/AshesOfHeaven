@@ -94,6 +94,7 @@ jobs:
             Content/Ashes/Characters/Soldier
             Content/Ashes/Environment/Halls
             Content/Ashes/Environment/Street
+            Content/Ashes/Environment/Field
           if-no-files-found: warn
 
       # A plain artifact loses the executable bits, so the game goes in as a tar archive.
@@ -115,7 +116,7 @@ jobs:
       - name: Start the game and take pictures
         if: steps.package.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 26
         run: bash Scripts/ci/capture-linux-build.sh Builds/Linux-Development/Linux Saved/LinuxCapture
 
       - name: Run the automation tests

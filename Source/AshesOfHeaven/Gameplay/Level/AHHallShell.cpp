@@ -29,6 +29,11 @@ namespace AHHallLayout
 	constexpr float BlockPitch = 900.0f;
 	constexpr int32 StreetBlockCount = 5;
 
+	// The open battlefield, either side of the vehicle lane.
+	constexpr float FirstFieldX = 6750.0f;
+	constexpr float FieldPitch = 900.0f;
+	constexpr int32 FieldColumns = 6;
+
 	// The Cathedral bays stand on the authored columns: seven a side, 9 m apart, 10.5 m off the route.
 	constexpr float DeckTop = 790.0f;
 	constexpr float FirstPier = 14200.0f;
@@ -44,6 +49,19 @@ namespace AHHallLayout
 	constexpr float RoofPitch = 800.0f;
 	constexpr int32 RoofCount = 5;
 	constexpr float StationEndX = StationFrontX + RoofPitch * RoofCount;
+
+	// The stair lies on the ramp that BuildCathedralSpatialRoute makes.
+	const FVector StairFoot(11400.0f, 0.0f, -50.0f);
+	const FVector StairHead(14000.0f, 0.0f, 790.0f);
+
+	/** Folder/Name to the package that holds it. */
+	FString GetPackage(const TCHAR* MeshPath)
+	{
+		FString Folder;
+		FString Name;
+		FString(MeshPath).Split(TEXT("/"), &Folder, &Name);
+		return FString::Printf(TEXT("/Game/Ashes/Environment/%s/SM_%s"), *Folder, *Name);
+	}
 
 	/** How much of the sky's light is left indoors. */
 	constexpr float IndoorSky = 0.22f;
@@ -71,13 +89,18 @@ int32 AAHHallShell::Build(UWorld* World)
 	{
 		return 0;
 	}
-	const int32 Pieces = Shell->BuildStreet() + Shell->BuildStation() + Shell->BuildCathedral();
+	const int32 Pieces = Shell->BuildStreet() + Shell->BuildStation() + Shell->BuildField() + Shell->BuildCathedral();
 	if (Pieces == 0)
 	{
 		Shell->Destroy();
 	}
 	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Halls] pieces=%d"), Pieces);
 	return Pieces;
+}
+
+bool AAHHallShell::IsInstalled(const TCHAR* MeshPath)
+{
+	return FPackageName::DoesPackageExist(AHHallLayout::GetPackage(MeshPath));
 }
 
 bool AAHHallShell::IsUnderRoof(const FVector& Location)
@@ -89,15 +112,12 @@ bool AAHHallShell::IsUnderRoof(const FVector& Location)
 
 bool AAHHallShell::Place(const TCHAR* MeshPath, const FVector& Location, float Yaw, float DrawDistance)
 {
-	FString Folder;
-	FString Name;
-	FString(MeshPath).Split(TEXT("/"), &Folder, &Name);
-	const FString Package = FString::Printf(TEXT("/Game/Ashes/Environment/%s/SM_%s"), *Folder, *Name);
-	if (!FPackageName::DoesPackageExist(Package))
+	if (!IsInstalled(MeshPath))
 	{
 		return false;
 	}
-	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s.SM_%s"), *Package, *Name));
+	const FString Package = AHHallLayout::GetPackage(MeshPath);
+	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s.%s"), *Package, *FPackageName::GetShortName(Package)));
 	if (!Mesh)
 	{
 		return false;
@@ -175,18 +195,18 @@ void AAHHallShell::AddSign(const FVector& Location, const TCHAR* Text, float Siz
 	AddInstanceComponent(Sign);
 }
 
-void AAHHallShell::AddSolid(const FVector& Center, const FVector& HalfSize)
+void AAHHallShell::AddSolid(const FVector& Center, const FVector& HalfSize, float Yaw, bool bBlocksPaths)
 {
 	UBoxComponent* Solid = NewObject<UBoxComponent>(this);
 	Solid->SetupAttachment(GetRootComponent());
 	Solid->SetMobility(EComponentMobility::Movable);
-	Solid->SetRelativeLocation(Center);
+	Solid->SetRelativeLocationAndRotation(Center, FRotator(0.0f, Yaw, 0.0f));
 	Solid->SetBoxExtent(HalfSize, false);
 	Solid->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	Solid->SetCollisionObjectType(ECC_WorldStatic);
 	Solid->SetCollisionResponseToAllChannels(ECR_Block);
 	Solid->SetGenerateOverlapEvents(false);
-	Solid->SetCanEverAffectNavigation(false);
+	Solid->SetCanEverAffectNavigation(bBlocksPaths);
 	Solid->RegisterComponent();
 	AddInstanceComponent(Solid);
 }
@@ -238,6 +258,71 @@ int32 AAHHallShell::BuildStreet()
 	return Pieces;
 }
 
+int32 AAHHallShell::BuildField()
+{
+	using namespace AHHallLayout;
+	int32 Pieces = 0;
+	for (int32 Column = 0; Column < FieldColumns; ++Column)
+	{
+		const float X = FirstFieldX + Column * FieldPitch;
+		for (const float Side : {-1.0f, 1.0f})
+		{
+			// The inner squares fade out towards the vehicle lane in the middle.
+			const float Yaw = Side > 0.0f ? 0.0f : 180.0f;
+			Pieces += Place(TEXT("Field/Field_Edge"), FVector(X, Side * FieldPitch, StreetGround), Yaw, 7000.0f);
+			Pieces += Place(TEXT("Field/Field_Ground"), FVector(X, Side * FieldPitch * 2.0f, StreetGround), Yaw, 7000.0f);
+		}
+	}
+	if (Pieces == 0)
+	{
+		return 0;
+	}
+
+	// Lines of cover left and right of the lane. The places were worked out against everything that
+	// already stands on the field, and keep clear of the lane and of where the enemies appear.
+	struct FCoverLine
+	{
+		float X;
+		float Y;
+		float Yaw;
+		bool bWire;
+	};
+	const FCoverLine Lines[] = {
+		{6620.0f, -1000.0f, 102.0f, true}, {7580.0f, 1040.0f, 102.0f, true}, {8240.0f, -1000.0f, 78.0f, false}, {8540.0f, 980.0f, 96.0f, false},
+		{9920.0f, -1000.0f, 78.0f, true}, {10940.0f, 980.0f, 84.0f, true}, {11060.0f, -1000.0f, 78.0f, true}};
+	for (const FCoverLine& Line : Lines)
+	{
+		const FTransform Frame(FRotator(0.0f, Line.Yaw, 0.0f), FVector(Line.X, Line.Y, StreetGround));
+		if (Place(TEXT("Field/Field_Parapet"), Frame.GetLocation(), Line.Yaw, 9000.0f))
+		{
+			AddSolid(Frame.TransformPosition(FVector(0.0f, 10.0f, 50.0f)), FVector(450.0f, 30.0f, 50.0f), Line.Yaw, true);
+			++Pieces;
+		}
+		// The wire lies on the side the enemy comes from.
+		const FVector Wire = Frame.TransformPosition(FVector(0.0f, -260.0f, 0.0f));
+		if (Line.bWire && Place(TEXT("Field/Field_Wire"), Wire, Line.Yaw + 3.0f, 6000.0f))
+		{
+			AddSolid(Wire + FVector(0.0f, 0.0f, 50.0f), FVector(450.0f, 40.0f, 50.0f), Line.Yaw + 3.0f, true);
+			++Pieces;
+		}
+	}
+
+	const FVector2D Trees[] = {
+		FVector2D(6450.0, -1230.0), FVector2D(6700.0, 630.0), FVector2D(7180.0, -1670.0), FVector2D(7250.0, 1660.0), FVector2D(7730.0, -630.0),
+		FVector2D(8000.0, 1350.0), FVector2D(8040.0, -1840.0), FVector2D(8330.0, -1210.0), FVector2D(8930.0, 1370.0), FVector2D(9650.0, -930.0),
+		FVector2D(9800.0, 1300.0), FVector2D(9940.0, 1910.0), FVector2D(10080.0, -1630.0), FVector2D(10590.0, 1180.0)};
+	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Trees); ++Index)
+	{
+		const FVector Base(Trees[Index].X, Trees[Index].Y, StreetGround);
+		if (Place(Index % 2 == 0 ? TEXT("Field/Field_Tree_A") : TEXT("Field/Field_Tree_B"), Base, Index * 77.0f))
+		{
+			AddSolid(Base + FVector(0.0f, 0.0f, 130.0f), FVector(20.0f, 20.0f, 130.0f), 0.0f, true);
+			++Pieces;
+		}
+	}
+	return Pieces;
+}
+
 int32 AAHHallShell::BuildCathedral()
 {
 	using namespace AHHallLayout;
@@ -253,6 +338,20 @@ int32 AAHHallShell::BuildCathedral()
 			Pieces += Place(TEXT("Halls/Cathedral_Wall"), FVector(X + PierPitch * 0.5f, Side * WallY, DeckTop), Yaw);
 		}
 		Pieces += Place(TEXT("Halls/Cathedral_Vault"), FVector(X, 0.0f, DeckTop));
+	}
+	if (Place(TEXT("Halls/Cathedral_Stair"), StairFoot))
+	{
+		++Pieces;
+		// The side walls, in lengths that follow the slope.
+		constexpr int32 Lengths = 13;
+		for (int32 Index = 0; Index < Lengths; ++Index)
+		{
+			const FVector Middle = FMath::Lerp(StairFoot, StairHead, (Index + 0.5) / Lengths);
+			for (const float Side : {-1.0f, 1.0f})
+			{
+				AddSolid(Middle + FVector(0.0f, Side * 338.0f, 10.0f), FVector(100.0f, 36.0f, 90.0f));
+			}
+		}
 	}
 	Pieces += Place(TEXT("Halls/Cathedral_Front"), FVector(FrontX, 0.0f, DeckTop), 180.0f);
 	Pieces += Place(TEXT("Halls/Cathedral_End"), FVector(EndX, 0.0f, DeckTop));

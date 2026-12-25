@@ -1338,9 +1338,12 @@ void AAHChapterOneDirector::BuildCathedralSpatialRoute()
 		FVector(FVector::Distance(RampStart, RampEnd) / 100.0f, 6.0f, 0.5f), RampRotation, HumanMetalMaterial);
 	// SpawnBlock is collision-only; the accessible replacement must also be visible
 	// when the authored Cathedral sublevel suppresses the fallback art builder.
-	SpawnVisualShape(TEXT("/Game/Ashes/Presentation/Meshes/SM_AH_Cube.SM_AH_Cube"),
-		(RampStart + RampEnd) * 0.5f - RampRotation.RotateVector(FVector(0, 0, 25)),
-		FVector(FVector::Distance(RampStart, RampEnd) / 100.0f, 6.0f, 0.5f), RampRotation, HumanMetalMaterial);
+	if (!AAHHallShell::IsInstalled(TEXT("Halls/Cathedral_Stair")))
+	{
+		SpawnVisualShape(TEXT("/Game/Ashes/Presentation/Meshes/SM_AH_Cube.SM_AH_Cube"),
+			(RampStart + RampEnd) * 0.5f - RampRotation.RotateVector(FVector(0, 0, 25)),
+			FVector(FVector::Distance(RampStart, RampEnd) / 100.0f, 6.0f, 0.5f), RampRotation, HumanMetalMaterial);
+	}
 }
 
 void AAHChapterOneDirector::BuildVisualArtTargets()
@@ -3105,10 +3108,11 @@ void AAHChapterOneDirector::SpawnGreyboxLighting()
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-	// Ahead of the player and a little to the right. Of the angles tried against the real street it is
-	// the one that lights the road and both rows of buildings about equally (roughly 30% of each).
-	// Lower or more sideways and the buildings shade the whole street.
-	const FRotator SunAngle(-32.0f, -160.0f, 0.0f);
+	// Ahead of the player and to the right, so the Cathedral stands dark against the sky. Of the angles
+	// tried against the real levels it is the best for the whole route: about 40% of the street and
+	// half of the battlefield are in the sun. Below 40 degrees the Cathedral's towers shade the entire
+	// battlefield.
+	const FRotator SunAngle(-48.0f, -150.0f, 0.0f);
 	if (ADirectionalLight* SunLight = GetWorld()->SpawnActor<ADirectionalLight>(
 		ADirectionalLight::StaticClass(), FVector(0.0f, 0.0f, 6000.0f), SunAngle, SpawnParams))
 	{
@@ -3180,7 +3184,7 @@ void AAHChapterOneDirector::SpawnGreyboxLighting()
 			SkyComponent->SetRealTimeCapture(true);
 			// Sets how dark the shade is compared with the sun. It did nothing visible while the haze
 			// blocked the sun, because then it was the only light and exposure cancelled any change.
-			SkyComponent->SetIntensity(3.2f);
+			SkyComponent->SetIntensity(4.5f);
 			SkyComponent->SetLightColor(FLinearColor(0.61f, 0.77f, 1.0f));
 			// Grey uplight instead of a second directional: lifts vertical architecture
 			// without competing for the single forward-shading directional slot (the
@@ -3244,7 +3248,7 @@ void AAHChapterOneDirector::SpawnGreyboxLighting()
 		Post->Settings.bOverride_FilmToe = true;
 		Post->Settings.FilmToe = 0.45f;
 		Post->Settings.bOverride_AutoExposureBias = true;
-		Post->Settings.AutoExposureBias = -0.35f;
+		Post->Settings.AutoExposureBias = -0.1f;
 	}
 
 	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Phase4.5][Presentation] lighting profile=ErebusWar clouds=volumetric fog=volumetric post=graded"));

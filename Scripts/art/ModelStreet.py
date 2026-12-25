@@ -7,9 +7,9 @@ pieces; its spacing has to match W here. The street lies towards -Y and Z=0 is t
 wall hides the first four metres of every building, so nothing is spent on their ground floors.
 """
 import bmesh,math,os,random,sys
-from mathutils import Matrix,Vector,noise
+from mathutils import Vector,noise
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from modelkit import INST,Preview,add,bar,box,export
+from modelkit import INST,Preview,add,bar,box,chunk,export
 ARGS=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 LIGHT,PANEL,BURNED,METAL,RUST,GLASS,LAMP=range(7)
 SLOTS=[['Light',INST+'MI_Erebus_Concrete_Light'],['Panel',INST+'MI_Erebus_Concrete_Panels'],['Burned',INST+'MI_Erebus_Concrete_Burned'],['Metal',INST+'MI_Erebus_Steel_Dark'],['Rust',INST+'MI_Erebus_Rust'],['Glass',INST+'MI_Erebus_Glass_Damaged'],['Lamp',INST+'MI_FireGlow_Orange']]
@@ -141,12 +141,6 @@ def wall_trim():
     p=None                                      # razor wire
     for k in range(0,30*7+1): a=k/7*2*math.pi; q=Vector((-W/2+k/210*W,16+math.cos(a)*27,425+math.sin(a)*27)); p is not None and bar(n,p,q,1.1,METAL,3); p=q
     for x in (-440,-150,150,440): bar(n,(x,16,380),(x,16,455),2.5,RUST,5)
-
-def chunk(n,g,s,at,mat):
-    bm=bmesh.new()
-    for _ in range(9): bm.verts.new((g.gauss(0,.55)*s,g.gauss(0,.55)*s,g.gauss(0,.38)*s))
-    h=bmesh.ops.convex_hull(bm,input=bm.verts); bmesh.ops.delete(bm,geom=[v for v in h['geom_interior'] if isinstance(v,bmesh.types.BMVert)],context='VERTS'); bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
-    add(n,bm,mat,Matrix.Translation(at))
 
 def road():
     n='Street_Road'; g=random.Random(52)       # Z=0 is the top of the asphalt

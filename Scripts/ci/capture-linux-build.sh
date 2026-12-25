@@ -85,18 +85,27 @@ wait_for 260 "$SAVED/EnemyDeath_4.png"
 alive || true
 finish
 
-# place <scene> <quality> <seconds> <target>
+# place <scene> <quality> <seconds> <target> [game arguments]
 place() {
-  start "$1" "$2" 960 540 -NoFrontEnd "-ArtTarget=$4" -benchmark -fps=4
-  wait_for "$3" "$SAVED/ArtTarget_$4.png"
-  [[ -s "$SAVED/ArtTarget_$4.png" ]] || { alive && photograph 1; } || true
+  local name="$1" quality="$2" seconds="$3" picture="$SAVED/ArtTarget_$4.png" target="$4"
+  shift 4
+  rm -f "$picture"
+  start "$name" "$quality" 960 540 -NoFrontEnd "-ArtTarget=$target" -benchmark -fps=4 "$@"
+  wait_for "$seconds" "$picture"
+  if [[ -s "$picture" ]]; then
+    cp "$picture" "$OUTPUT/$name.png"
+  else
+    { alive && photograph 1; } || true
+  fi
   finish
 }
 place station 1 130 Transit
 place cathedral 1 130 Cathedral
+place battlefield 1 130 Erebus -ArtCam=6300,-100,170,-2,0
+place stair 1 130 Erebus -ArtCam=10800,0,170,6,0
 # The street as a real graphics card would show it.
 place street 3 330 Erebus
 
-cp "$SAVED"/EnemyLineup.png "$SAVED"/EnemyDeath_*.png "$SAVED"/ArtTarget_*.png "$OUTPUT/" 2>/dev/null || true
+cp "$SAVED"/EnemyLineup.png "$SAVED"/EnemyDeath_*.png "$OUTPUT/" 2>/dev/null || true
 ls -la "$OUTPUT"
 exit "$status"

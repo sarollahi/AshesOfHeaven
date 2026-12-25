@@ -9,11 +9,12 @@ class USkyLightComponent;
 class ULightComponent;
 
 /**
- * The shelled buildings of the opening street, the station roof and the Cathedral's great hall. They
- * are built from the repeating pieces in Scripts/art (ModelStreet.py, ModelHalls.py) around the walls
- * and columns that the authored levels already have.
+ * The shelled buildings of the opening street, the station roof, the cover on the open battlefield and
+ * the Cathedral's great hall. They are built from the repeating pieces in Scripts/art (ModelStreet.py,
+ * ModelField.py, ModelHalls.py) around what the authored levels already have.
  *
- * Apart from the buildings it is only ever seen: the authored pieces are still the solid ones. Sky light does not
+ * Buildings, cover and trees are solid. The rest is only ever seen: there the authored pieces are
+ * still the solid ones. Sky light does not
  * know about roofs at the lower quality levels, so it is turned down while the player is indoors.
  */
 UCLASS(NotPlaceable, Transient)
@@ -29,16 +30,21 @@ public:
 	/** Spawns the shell and puts everything up. Returns the number of pieces, 0 when this build has none. */
 	static int32 Build(UWorld* World);
 
+	/** Whether a piece, named as in Halls/Cathedral_Pier, came with this build. */
+	static bool IsInstalled(const TCHAR* MeshPath);
+
 	/** Whether a point is under one of the two roofs. */
 	static bool IsUnderRoof(const FVector& Location);
 
 private:
 	int32 BuildStreet();
+	int32 BuildField();
 	int32 BuildCathedral();
 	int32 BuildStation();
 	/** @param MeshPath folder and name, as in Halls/Cathedral_Pier. A DrawDistance of 0 means always. */
 	bool Place(const TCHAR* MeshPath, const FVector& Location, float Yaw = 0.0f, float DrawDistance = 0.0f);
-	void AddSolid(const FVector& Center, const FVector& HalfSize);
+	/** An unseen block that stops bodies and bullets. Enemies only path around it when told to. */
+	void AddSolid(const FVector& Center, const FVector& HalfSize, float Yaw = 0.0f, bool bBlocksPaths = false);
 	void AddShaft(const FVector& From, const FVector& To);
 	void AddLamp(const FVector& Location, const FLinearColor& Color, float Candelas, float Radius, TArray<TObjectPtr<ULightComponent>>& Group);
 	void AddSign(const FVector& Location, const TCHAR* Text, float Size, const FColor& Color);
