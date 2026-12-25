@@ -10,6 +10,7 @@
 #include "Components/AudioComponent.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/PackageName.h"
 
 void UAHAudioSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -48,6 +49,7 @@ void UAHAudioSubsystem::Deinitialize()
 	FadingEnvironmentComponent = nullptr;
 	ActiveEnvironmentId = NAME_None;
 	AudioPalette = nullptr;
+	ResolvedCues.Reset();
 	bAudioPaletteReady = false;
 	Super::Deinitialize();
 }
@@ -106,11 +108,47 @@ USoundBase* UAHAudioSubsystem::ResolveAuthoredCue(EAHAudioCue Cue)
 	{
 		return nullptr;
 	}
+	if (const TObjectPtr<USoundBase>* Known = ResolvedCues.Find(Cue))
+	{
+		return *Known;
+	}
+	USoundBase* Sound = nullptr;
 	if (const TSoftObjectPtr<USoundBase>* Entry = AudioPalette->Events.Find(GetSemanticEventName(Cue)))
 	{
-		return Entry->LoadSynchronous();
+		// The recorded library is licensed and kept out of the repository, so a build made from a
+		// clean checkout does not have it. Those builds used to have a silent rifle.
+		if (Entry->Get() || FPackageName::DoesPackageExist(Entry->GetLongPackageName()))
+		{
+			Sound = Entry->LoadSynchronous();
+		}
+		if (!Sound)
+		{
+			if (const TCHAR* BuiltIn = GetBuiltInCuePath(Cue))
+			{
+				Sound = LoadObject<USoundBase>(nullptr, BuiltIn);
+				UE_LOG(LogAshesOfHeaven, Display, TEXT("[Audio] %s uses the built-in sound %s"),
+					*GetSemanticEventName(Cue).ToString(), *GetNameSafe(Sound));
+			}
+		}
 	}
-	return nullptr;
+	ResolvedCues.Add(Cue, Sound);
+	return Sound;
+}
+
+const TCHAR* UAHAudioSubsystem::GetBuiltInCuePath(EAHAudioCue Cue)
+{
+	switch (Cue)
+	{
+	case EAHAudioCue::Shot: return TEXT("/Game/Ashes/Audio/Cues/SC_M91_Fire.SC_M91_Fire");
+	case EAHAudioCue::Reload: return TEXT("/Game/Ashes/Audio/Cues/SC_M91_Reload.SC_M91_Reload");
+	case EAHAudioCue::Impact: return TEXT("/Game/Ashes/Audio/Cues/SC_M91_Impact.SC_M91_Impact");
+	case EAHAudioCue::Melee: return TEXT("/Game/Ashes/Audio/Cues/SC_Combat_Melee.SC_Combat_Melee");
+	case EAHAudioCue::Grenade: return TEXT("/Game/Ashes/Audio/Cues/SC_Combat_Grenade.SC_Combat_Grenade");
+	case EAHAudioCue::Pickup: return TEXT("/Game/Ashes/Audio/Cues/SC_UI_Pickup.SC_UI_Pickup");
+	case EAHAudioCue::Footstep: return TEXT("/Game/Ashes/Audio/Cues/SC_SciFi_MetalStep.SC_SciFi_MetalStep");
+	// There is no built-in running loop; single footsteps carry a sprint instead.
+	default: return nullptr;
+	}
 }
 
 USoundBase* UAHAudioSubsystem::ResolveAuthoredEnvironment(FName EnvironmentId)

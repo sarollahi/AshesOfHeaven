@@ -392,7 +392,7 @@ void AAHCombatPlayerCharacter::RefreshMovementSpeed()
 	// The sprint one-shots go silent only while the authored sprint LOOP carries the feet;
 	// with no loop bound in the palette, sprint keeps its per-step path.
 	UAHAudioSubsystem* Audio = GetWorld() ? GetWorld()->GetSubsystem<UAHAudioSubsystem>() : nullptr;
-	const bool bLoopCarriesSprint = bSprinting && Audio && Audio->HasAuthoredCue(EAHAudioCue::FootstepRun);
+	const bool bLoopCarriesSprint = bSprinting && Audio && Audio->GetAuthoredCueSound(EAHAudioCue::FootstepRun);
 	FootstepVolume = bCrouched ? 0.45f : (bSprinting ? (bLoopCarriesSprint ? 0.0f : 0.85f) : 0.62f);
 	FootstepPitch = bCrouched ? 0.82f : (bSprinting ? 1.08f : 1.0f);
 }

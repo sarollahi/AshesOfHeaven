@@ -61,6 +61,8 @@ public:
 private:
 	FName GetSemanticEventName(EAHAudioCue Cue) const;
 	USoundBase* ResolveAuthoredCue(EAHAudioCue Cue);
+	/** The project's own sound for an event whose recording is not part of this copy of the game. */
+	static const TCHAR* GetBuiltInCuePath(EAHAudioCue Cue);
 	USoundBase* ResolveAuthoredEnvironment(FName EnvironmentId);
 	UFUNCTION()
 	void HandleChapterStageChanged(EAHChapterStage Stage);
@@ -78,6 +80,10 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UAHAudioPaletteData> AudioPalette;
+
+	/** Looked up once each: a missing file would otherwise be searched for on every shot. */
+	UPROPERTY(Transient)
+	TMap<EAHAudioCue, TObjectPtr<USoundBase>> ResolvedCues;
 
 	bool bAudioPaletteReady = false;
 };

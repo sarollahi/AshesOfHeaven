@@ -23,6 +23,15 @@ namespace AHEnemyAssetValidation
 			|| Path.StartsWith(TEXT("/Game/Development/"), ESearchCase::IgnoreCase);
 	}
 
+	/**
+	 * The one body that is licensed and kept out of the repository. A build made without it sends
+	 * a stand-in, so its absence is reported instead of failing. Every other body must be there.
+	 */
+	bool IsMissingOptionalBody(const UAHEnemyDefinition& Definition)
+	{
+		return Definition.GetPrimaryAssetId() == AHEnemyAssets::EnemyId(TEXT("Teuthisan")) && !Definition.IsBodyInstalled();
+	}
+
 	void AddError(FOutputDevice& Output, int32& ErrorCount, const FString& Message)
 	{
 		++ErrorCount;
@@ -134,6 +143,13 @@ bool UAHEnemyAssetValidationCommandlet::ValidateEnemyAssetManifest(FOutputDevice
 		if (Rules.CookRule != EPrimaryAssetCookRule::AlwaysCook)
 		{
 			AddError(Output, ErrorCount, FString::Printf(TEXT("%s is not governed by AlwaysCook"), *EnemyId.ToString()));
+		}
+
+		if (IsMissingOptionalBody(*Definition))
+		{
+			Output.Logf(ELogVerbosity::Display, TEXT("[EnemyAssets] %s has no body in this checkout; its encounters send a stand-in"),
+				*EnemyId.ToString());
+			continue;
 		}
 
 		ValidateBundle(EnemyId, AHEnemyAssets::CoreBundle, true, Output, ErrorCount);

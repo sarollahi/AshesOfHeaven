@@ -269,6 +269,11 @@ void UAHEncounterDirectorSubsystem::HandleRosterLoaded(
 		{
 			LoadedArchetypes.Add(Archetype->GetPrimaryAssetId(), Archetype);
 		}
+		else if (Archetype && !Archetype->IsBodyInstalled())
+		{
+			UE_LOG(LogAshesOfHeaven, Warning, TEXT("[EncounterDirector] %s has no body in this build encounter=%s"),
+				*Archetype->GetPrimaryAssetId().ToString(), *ActiveDefinition->EncounterId.ToString());
+		}
 		else
 		{
 			UE_LOG(LogAshesOfHeaven, Error, TEXT("[EncounterDirector] unavailable archetype in streamed roster encounter=%s"), *ActiveDefinition->EncounterId.ToString());
@@ -403,6 +408,22 @@ bool UAHEncounterDirectorSubsystem::SelectNextSpawn(FPendingSpawn& OutSpawn)
 	while (!FixedSpawnQueue.IsEmpty())
 	{
 		FPendingSpawn Candidate = FixedSpawnQueue[0];
+		if (!LoadedArchetypes.Contains(Candidate.ArchetypeId))
+		{
+			// Keep the size of the authored opening when one of its enemies is not installed.
+			TArray<UAHEnemyDefinition*> Present;
+			for (const TPair<FPrimaryAssetId, TObjectPtr<UAHEnemyDefinition>>& Pair : LoadedArchetypes)
+			{
+				Present.Add(Pair.Value);
+			}
+			if (const UAHEnemyDefinition* StandIn = FindStandIn(Present))
+			{
+				UE_LOG(LogAshesOfHeaven, Warning, TEXT("[EncounterDirector] %s stands in for %s"),
+					*StandIn->GetPrimaryAssetId().ToString(), *Candidate.ArchetypeId.ToString());
+				Candidate.ArchetypeId = StandIn->GetPrimaryAssetId();
+				FixedSpawnQueue[0] = Candidate;
+			}
+		}
 		const TObjectPtr<UAHEnemyDefinition>* FoundArchetype = LoadedArchetypes.Find(Candidate.ArchetypeId);
 		if (!FoundArchetype || !IsArchetypeAvailable(*FoundArchetype))
 		{
@@ -1174,7 +1195,22 @@ bool UAHEncounterDirectorSubsystem::IsQueryResultUsable(bool bSuccessful, int32 
 
 bool UAHEncounterDirectorSubsystem::IsArchetypeAvailable(const UAHEnemyDefinition* Archetype)
 {
-	return Archetype && !Archetype->CombatClass.IsNull() && Archetype->CombatClass.Get() != nullptr;
+	return Archetype && !Archetype->CombatClass.IsNull() && Archetype->CombatClass.Get() != nullptr
+		&& Archetype->IsBodyInstalled();
+}
+
+UAHEnemyDefinition* UAHEncounterDirectorSubsystem::FindStandIn(TConstArrayView<UAHEnemyDefinition*> Archetypes)
+{
+	UAHEnemyDefinition* Best = nullptr;
+	for (UAHEnemyDefinition* Archetype : Archetypes)
+	{
+		if (IsArchetypeAvailable(Archetype)
+			&& (!Best || Archetype->Difficulty.ThreatCost > Best->Difficulty.ThreatCost))
+		{
+			Best = Archetype;
+		}
+	}
+	return Best;
 }
 
 bool UAHEncounterDirectorSubsystem::ShouldCompleteEncounter(

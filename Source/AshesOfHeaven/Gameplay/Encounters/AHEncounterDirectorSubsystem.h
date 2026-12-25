@@ -109,6 +109,8 @@ public:
 	static bool ShouldTriggerForceRemaining(int32 ActiveEnemies, int32 OpeningForceSize, float RemainingRatio);
 	static bool IsQueryResultUsable(bool bSuccessful, int32 LocationCount);
 	static bool IsArchetypeAvailable(const UAHEnemyDefinition* Archetype);
+	/** The most dangerous enemy that can appear, for a slot whose own enemy is not installed. */
+	static UAHEnemyDefinition* FindStandIn(TConstArrayView<UAHEnemyDefinition*> Archetypes);
 	static bool ShouldCompleteEncounter(const UAHEncounterDefinition& Definition, int32 PhaseIndex, bool bPhasePlanComplete, int32 ActiveEnemies, bool bObjectiveComplete, const TSet<FName>& TriggeredScripts);
 
 private:

@@ -21,6 +21,8 @@ class UPointLightComponent;
 class UNiagaraSystem;
 class UAHAudioPaletteData;
 struct FStreamableHandle;
+struct FAHFallRequest;
+struct FAHFallSurface;
 enum class EAHShotResult : uint8;
 class UAHCorpseManagerSubsystem;
 
@@ -287,7 +289,14 @@ protected:
 	void HandleLegacyPresentationLoaded();
 	void HandleSelfEnemyAssetsReady(FGuid RequestId, bool bSuccess, const TArray<UAHEnemyDefinition*>& Definitions, const FString& Error);
 	virtual FPrimaryAssetId GetDefaultEnemyDefinitionId() const;
-	void StartRagdoll();
+	/** Turns the hips toward the direction of travel and tips the back to follow the aim. */
+	void UpdateCreatureStance(float DeltaSeconds);
+	/** Keeps where the last hit came from, for the flinch and for the fall if it was the last. */
+	void RememberHit(const FDamageEvent& DamageEvent, float Damage, const AActor* DamageCauser);
+	void ReactToHit();
+	FAHFallRequest MakeFallRequest(const FVector& Velocity) const;
+	void SampleFallSurface(const FVector& Velocity, FAHFallSurface& OutSurface) const;
+	void StartRagdoll(const FVector& Velocity);
 	void FinishDeathAnimation();
 	bool bPlayingDeathAnimation = false;
 	bool ShouldManageCorpseLifecycle() const;
@@ -323,6 +332,20 @@ protected:
 	FGuid SelfAssetLease;
 	TSharedPtr<FStreamableHandle> LegacyPresentationHandle;
 	bool bAimingDownSights = false;
+
+	struct FHitMemory
+	{
+		FName Bone;
+		FVector Point = FVector::ZeroVector;
+		FVector Direction = FVector::ZeroVector;
+		float Damage = 0.0f;
+		bool bHeadshot = false;
+		bool bBlast = false;
+	};
+	FHitMemory LastHit;
+	float StanceYaw = 0.0f;
+	float StancePitch = 0.0f;
+	bool bWalkingBackwards = false;
 	float AimSpreadPenaltyDegrees = 0.0f;
 	/** Ground distance still owed before the next step, in centimetres. */
 	float FootstepDistanceRemaining = 0.0f;

@@ -261,7 +261,7 @@ void AAHCombatantCharacter::ApplyEnemyDefinition(UAHEnemyDefinition* Definition)
 			Body->SetAnimInstanceClass(UAHCreatureAnimInstance::StaticClass());
 			if (UAHCreatureAnimInstance* CreatureInstance = Cast<UAHCreatureAnimInstance>(Body->GetAnimInstance()))
 			{
-				CreatureInstance->Configure(CreatureAnimations);
+				CreatureInstance->Configure(CreatureAnimations, FMath::FRand());
 			}
 			PlayCreatureClip(EAHCreatureAnimState::Idle, true, 1.0f);
 		}
@@ -391,6 +391,7 @@ void AAHCombatantCharacter::Tick(float DeltaSeconds)
 	const float GroundSpeed = GetVelocity().Size2D();
 	// Before the footstep early-out below: a body standing still still has an idle to play.
 	UpdateCreatureAnimation(DeltaSeconds);
+	UpdateCreatureStance(DeltaSeconds);
 	if (IsCombatantDead() || !Movement || !Movement->IsMovingOnGround() || GroundSpeed <= FootstepMinimumSpeed)
 	{
 		// Owe a third of a stride on the next start: the first step lands promptly when the body
@@ -714,13 +715,162 @@ void AAHCombatantCharacter::UpdateCreatureAnimation(float DeltaSeconds)
 	}
 }
 
+void AAHCombatantCharacter::UpdateCreatureStance(float DeltaSeconds)
+{
+	UAHCreatureAnimInstance* Creature = GetMesh() ? Cast<UAHCreatureAnimInstance>(GetMesh()->GetAnimInstance()) : nullptr;
+	if (!Creature || IsCombatantDead())
+	{
+		return;
+	}
+	// The clips only walk forwards, so a body that strafes while facing its target used to skate.
+	// Pointing the hips where it is going makes the same clip cover sidesteps, and playing it in
+	// reverse covers backing away.
+	float WantedYaw = 0.0f;
+	const FVector Travel = GetVelocity().GetSafeNormal2D();
+	if (GetVelocity().Size2D() > 25.0f && !IsCreatureAttackActive())
+	{
+		const float Angle = FMath::FindDeltaAngleDegrees(GetActorRotation().Yaw, Travel.Rotation().Yaw);
+		// Two limits, so a body moving almost exactly sideways does not flip back and forth.
+		bWalkingBackwards = FMath::Abs(Angle) > (bWalkingBackwards ? 80.0f : 105.0f);
+		WantedYaw = bWalkingBackwards ? FMath::FindDeltaAngleDegrees(180.0f, Angle) : Angle;
+	}
+	else
+	{
+		bWalkingBackwards = false;
+	}
+	float WantedPitch = 0.0f;
+	if (Creature->CarriesWeapon())
+	{
+		WantedYaw = FMath::Clamp(WantedYaw, -75.0f, 75.0f);
+		WantedPitch = CombatTarget.IsValid()
+			? FMath::Clamp(FRotator::NormalizeAxis(GetControlRotation().Pitch), -45.0f, 45.0f) : 0.0f;
+	}
+	StanceYaw = FMath::FInterpTo(StanceYaw, WantedYaw, DeltaSeconds, 8.0f);
+	StancePitch = FMath::FInterpTo(StancePitch, WantedPitch, DeltaSeconds, 9.0f);
+	Creature->SetStance(StanceYaw, StancePitch, bWalkingBackwards);
+}
+
+void AAHCombatantCharacter::RememberHit(const FDamageEvent& DamageEvent, float Damage, const AActor* DamageCauser)
+{
+	LastHit = FHitMemory();
+	LastHit.Damage = Damage;
+	LastHit.Point = GetActorLocation();
+	if (DamageEvent.IsOfType(FPointDamageEvent::ClassID))
+	{
+		const FPointDamageEvent& Point = static_cast<const FPointDamageEvent&>(DamageEvent);
+		LastHit.Bone = Point.HitInfo.BoneName;
+		LastHit.Direction = Point.ShotDirection.GetSafeNormal();
+		LastHit.Point = Point.HitInfo.ImpactPoint.IsNearlyZero() ? GetActorLocation() : FVector(Point.HitInfo.ImpactPoint);
+		LastHit.bHeadshot = LastHit.Bone.ToString().Contains(TEXT("head"), ESearchCase::IgnoreCase);
+	}
+	else if (DamageEvent.IsOfType(FRadialDamageEvent::ClassID))
+	{
+		const FRadialDamageEvent& Radial = static_cast<const FRadialDamageEvent&>(DamageEvent);
+		LastHit.bBlast = true;
+		LastHit.Direction = (GetActorLocation() - Radial.Origin).GetSafeNormal();
+	}
+	if (LastHit.Direction.IsNearlyZero() && DamageCauser && DamageCauser != this)
+	{
+		LastHit.Direction = (GetActorLocation() - DamageCauser->GetActorLocation()).GetSafeNormal2D();
+	}
+}
+
+void AAHCombatantCharacter::ReactToHit()
+{
+	UAHCreatureAnimInstance* Creature = GetMesh() ? Cast<UAHCreatureAnimInstance>(GetMesh()->GetAnimInstance()) : nullptr;
+	if (Creature && !IsCombatantDead())
+	{
+		Creature->AddHitReaction(LastHit.Bone, LastHit.Point, LastHit.Direction,
+			LastHit.bBlast ? 2.0f : LastHit.Damage / 34.0f);
+	}
+}
+
+FAHFallRequest AAHCombatantCharacter::MakeFallRequest(const FVector& Velocity) const
+{
+	FAHFallRequest Request;
+	Request.Velocity = Velocity.GetClampedToMaxSize(900.0f);
+	Request.HitPoint = LastHit.Point;
+	const float Force = FMath::Clamp(LastHit.Damage / 40.0f, 0.7f, 1.5f);
+	if (LastHit.bBlast)
+	{
+		const FVector Away = LastHit.Direction.GetSafeNormal2D();
+		Request.HitVelocity = (Away * 420.0f + FVector(0.0f, 0.0f, 320.0f)) * Force;
+		Request.HitReach = 260.0f;
+		// Thrown bodies tumble away from the blast.
+		Request.Spin = FVector::CrossProduct(FVector::UpVector, Away) * FMath::FRandRange(1.8f, 3.4f);
+	}
+	else if (!LastHit.Direction.IsNearlyZero())
+	{
+		Request.HitVelocity = LastHit.Direction * ((LastHit.bHeadshot ? 420.0f : 330.0f) * Force) + FVector(0.0f, 0.0f, 40.0f);
+		Request.HitReach = 60.0f;
+		Request.Velocity += LastHit.Direction.GetSafeNormal2D() * 70.0f;
+	}
+	Request.Spin.Z += FMath::FRandRange(-1.3f, 1.3f);
+	SampleFallSurface(Request.Velocity, Request.Surface);
+	return Request;
+}
+
+void AAHCombatantCharacter::SampleFallSurface(const FVector& Velocity, FAHFallSurface& OutSurface) const
+{
+	const UWorld* World = GetWorld();
+	const FVector Origin = GetMesh()->GetComponentLocation();
+	const FVector Middle = GetActorLocation();
+	const double Feet = Middle.Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	OutSurface.FlatHeight = Feet - Origin.Z;
+	if (!World)
+	{
+		return;
+	}
+	const FCollisionObjectQueryParams Solid(ECC_WorldStatic);
+	const FCollisionQueryParams Query(SCENE_QUERY_STAT(AHFallSurface), false, this);
+
+	// The body travels a little before it lands, so look slightly ahead of it.
+	const FVector Lead = Velocity.GetSafeNormal2D() * FMath::Min(110.0, Velocity.Size2D() * 0.35);
+	OutSurface.Centre = FVector2D(Middle.X + Lead.X - Origin.X, Middle.Y + Lead.Y - Origin.Y);
+	OutSurface.Heights.Init(OutSurface.FlatHeight, FAHFallSurface::GridSize * FAHFallSurface::GridSize);
+	for (int32 Y = 0; Y < FAHFallSurface::GridSize; ++Y)
+	{
+		for (int32 X = 0; X < FAHFallSurface::GridSize; ++X)
+		{
+			const FVector2D Offset = FAHFallSurface::GetSampleOffset(X, Y);
+			const FVector Top(Middle.X + Lead.X + Offset.X, Middle.Y + Lead.Y + Offset.Y, Middle.Z + 10.0);
+			const FVector Bottom(Top.X, Top.Y, Feet - 260.0);
+			FHitResult Hit;
+			double& Height = OutSurface.Heights[Y * FAHFallSurface::GridSize + X];
+			if (!World->LineTraceSingleByObjectType(Hit, Top, Bottom, Solid, Query))
+			{
+				Height = Bottom.Z - Origin.Z;
+			}
+			else if (!Hit.bStartPenetrating)
+			{
+				Height = Hit.ImpactPoint.Z - Origin.Z;
+			}
+			// Starting inside something means a wall, which the planes below keep the body out of.
+		}
+	}
+	constexpr int32 Directions = 16;
+	for (int32 Index = 0; Index < Directions; ++Index)
+	{
+		const double Angle = UE_DOUBLE_TWO_PI * Index / Directions;
+		const FVector Out(FMath::Cos(Angle), FMath::Sin(Angle), 0.0);
+		FHitResult Hit;
+		if (World->LineTraceSingleByObjectType(Hit, Middle, Middle + Out * 260.0, Solid, Query)
+			&& !Hit.bStartPenetrating && FMath::Abs(Hit.ImpactNormal.Z) < 0.45)
+		{
+			FAHFallSurface::FWall& Wall = OutSurface.Walls.AddDefaulted_GetRef();
+			Wall.Point = Hit.ImpactPoint - Origin;
+			Wall.Normal = FVector(Hit.ImpactNormal).GetSafeNormal2D();
+		}
+	}
+}
+
 void AAHCombatantCharacter::FinishDeathAnimation()
 {
 	bPlayingDeathAnimation = false;
-	// The non-looping sequence retains its final pose; corpse management can now freeze it.
+	// The body lies still from here on; corpse management can now freeze it.
 }
 
-void AAHCombatantCharacter::StartRagdoll()
+void AAHCombatantCharacter::StartRagdoll(const FVector& Velocity)
 {
 	USkeletalMeshComponent* Body = GetMesh();
 	if (!Body || !Body->GetSkeletalMeshAsset() || !Body->GetPhysicsAsset() || Body->IsSimulatingPhysics())
@@ -734,6 +884,17 @@ void AAHCombatantCharacter::StartRagdoll()
 	Body->SetAllBodiesBelowSimulatePhysics(TEXT("pelvis"), true, true);
 	Body->SetSimulatePhysics(true);
 	Body->WakeAllRigidBodies();
+
+	// Carry on the way the body was moving, and let the last hit show in how it goes down.
+	Body->SetAllPhysicsLinearVelocity(Velocity.GetClampedToMaxSize(900.0f));
+	if (!LastHit.Direction.IsNearlyZero())
+	{
+		const FName Struck = Body->GetBodyInstance(LastHit.Bone) ? LastHit.Bone : NAME_None;
+		const FVector Push = LastHit.bBlast
+			? LastHit.Direction.GetSafeNormal2D() * 420.0f + FVector(0.0f, 0.0f, 300.0f)
+			: LastHit.Direction * (LastHit.bHeadshot ? 420.0f : 320.0f);
+		Body->AddImpulse(Push, Struck, true);
+	}
 }
 
 bool AAHCombatantCharacter::AllowsCorpseCleanup() const
@@ -803,10 +964,6 @@ void AAHCombatantCharacter::PrepareForCorpseManagement()
 	DisableComponentTick(InteractionComponent.Get());
 	DisableComponentTick(InventoryComponent.Get());
 	DisableComponentTick(BodyFillLight.Get());
-	if (BodyFillLight)
-	{
-		BodyFillLight->SetVisibility(false);
-	}
 	if (InventoryComponent)
 	{
 		for (AAHWeaponBase* Weapon : InventoryComponent->GetWeapons())
@@ -834,6 +991,13 @@ void AAHCombatantCharacter::ApplyReducedCorpseCost()
 	if (!Body)
 	{
 		return;
+	}
+
+	// The fill stays on until here. Switching it off at the moment of death turned the body black
+	// while it was still falling, which hid the fall.
+	if (BodyFillLight)
+	{
+		BodyFillLight->SetVisibility(false);
 	}
 
 	// Pause the last physics-authored component-space pose before removing it from the solver.
@@ -974,10 +1138,13 @@ float AAHCombatantCharacter::TakeDamage(float DamageAmount, FDamageEvent const& 
 
 	const float ZoneMultiplier = bHeadshot ? HeadshotMultiplier : 1.0f;
 	const float ZonedDamage = DamageAmount * ZoneMultiplier;
+	// Before the damage lands: if this is the last hit, the fall starts inside ApplyDamage.
+	RememberHit(DamageEvent, ZonedDamage, DamageCauser);
 	const float ArmorBefore = ArmorComponent ? ArmorComponent->GetArmor() : 0.0f;
 	const float Absorbed = ArmorComponent ? ArmorComponent->AbsorbDamage(ZonedDamage) : 0.0f;
 	const float HealthDamage = HealthComponent ? HealthComponent->ApplyDamage(ZonedDamage - Absorbed) : ZonedDamage;
 	const bool bArmorBroken = ArmorBefore > 0.0f && ArmorComponent && ArmorComponent->GetArmor() <= 0.0f;
+	ReactToHit();
 	float DirectionAngle = 0.0f;
 	if (DamageCauser)
 	{
@@ -1080,29 +1247,44 @@ void AAHCombatantCharacter::OnDeathStarted()
 	#if !UE_BUILD_SHIPPING
 	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Phase3.2][Combat] death actor=%s faction=%s"), *GetName(), *GetFactionName().ToString());
 	#endif
+	const FVector FinalVelocity = GetVelocity();
 	GetCharacterMovement()->DisableMovement();
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	if (CombatComponent)
 	{
 		CombatComponent->DisableCombat();
 	}
-	// Authored creature collapses already supply the corpse pose. Switching their generated
-	// collision bodies to simulation here can explosively separate overlapping bodies.
-	if (UAnimSequenceBase* DeathClip = CreatureAnimations.Death.Get())
+	// The creatures' generated collision bodies overlap, and simulating them here can throw the
+	// parts apart. Their own fall needs none of those bodies, and unlike the recorded collapse it
+	// goes the way the shot pushed and comes to rest on whatever is really underneath.
+	UAHCreatureAnimInstance* Creature = Cast<UAHCreatureAnimInstance>(GetMesh()->GetAnimInstance());
+	const bool bFalls = Creature && Creature->BeginFall(MakeFallRequest(FinalVelocity));
+	UAnimSequenceBase* DeathClip = CreatureAnimations.Death.Get();
+	if (bFalls || DeathClip)
 	{
 		bPlayingDeathAnimation = true;
 		GetMesh()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 		GetMesh()->SetCollisionResponseToAllChannels(ECR_Ignore);
 		GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
-		PlayCreatureClip(EAHCreatureAnimState::Death, false);
-		const float Hold = DeathClip->GetPlayLength() / FMath::Max(0.01f, DeathClip->RateScale);
+		float Hold = 3.4f;
+		if (bFalls)
+		{
+			CreatureAnimState = EAHCreatureAnimState::Death;
+			// A body shot off screen must not be found standing when the player looks back.
+			GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+		}
+		else
+		{
+			PlayCreatureClip(EAHCreatureAnimState::Death, false);
+			Hold = DeathClip->GetPlayLength() / FMath::Max(0.01f, DeathClip->RateScale);
+		}
 		FTimerHandle DeathAnimationHandle;
 		GetWorldTimerManager().SetTimer(DeathAnimationHandle, this,
 			&AAHCombatantCharacter::FinishDeathAnimation, FMath::Max(0.1f, Hold), false);
 	}
 	else
 	{
-		StartRagdoll();
+		StartRagdoll(FinalVelocity);
 	}
 	OnCombatantDeath.Broadcast();
 	if (DeathEffect)
