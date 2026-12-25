@@ -68,7 +68,10 @@ if find . -type f \( -name '*.p12' -o -name '*.mobileprovision' -o -name '*.keys
   exit 1
 fi
 
-bash -n Scripts/Build-Mac.sh Scripts/Build-Android.sh Scripts/Build-iOS.sh Scripts/Run-AutomationTests.sh
+for script in Scripts/Build-Mac.sh Scripts/Build-Linux.sh Scripts/Build-Android.sh Scripts/Build-iOS.sh \
+  Scripts/Run-AutomationTests.sh Scripts/ci/*.sh Scripts/linux/*.sh; do
+  bash -n "$script"
+done
 python3 Scripts/Validate-PSO.py config --all-platforms
 
 # Every python test in the tree, so adding one gates the PR without touching this script.

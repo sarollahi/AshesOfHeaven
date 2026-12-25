@@ -31,6 +31,17 @@ xcrun notarytool submit Builds/macOS/AshesOfHeaven.app.zip --keychain-profile "$
 
 Create a DMG only after signing/notarization succeeds. Never put certificates, private keys, or notarization credentials in this repository.
 
+## Linux x86_64
+
+GitHub can build this without a local Unreal install. `.github/workflows/linux-build.yml` runs on every push to its listed branch and uploads `AshesOfHeaven-Linux`. It needs one repository secret, `EPIC_GHCR_TOKEN`: a classic GitHub token with only `read:packages`, from an account that is linked to an Epic Games account and has joined the EpicGames organisation.
+
+```bash
+mkdir -p ~/Games/AshesOfHeaven && tar --zstd -xf AshesOfHeaven-Linux.tar.zst -C ~/Games/AshesOfHeaven
+~/Games/AshesOfHeaven/play-low-spec.sh
+```
+
+`AshesOfHeaven.sh` starts it at normal settings. On a Linux machine with UE 5.8 installed, `UE_ROOT=/path/to/UE CLIENT_CONFIG=Development ./Scripts/Build-Linux.sh` makes the same package. Only SM5 shaders are cooked; see `Config/Linux/LinuxEngine.ini`.
+
 ## Android ARM64
 
 Requirements: Android SDK/NDK versions selected by the installed UE 5.8 Android toolchain, `adb`, and `ANDROID_HOME` or `ANDROID_SDK_ROOT`.

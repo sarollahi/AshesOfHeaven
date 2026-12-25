@@ -1,0 +1,138 @@
+name: Linux test build
+
+# Builds a downloadable Linux package on a free GitHub-hosted runner.
+#
+# Needs one repository secret, EPIC_GHCR_TOKEN: a classic personal access token with only
+# read:packages, from a GitHub account that is linked to an Epic Games account and has joined the
+# EpicGames organisation. Until it exists the build job is skipped.
+#
+# Never add a pull_request trigger. The secret must stay out of reach of other people's code.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/combat-feel-and-ui-pass]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UE_ROOT: /home/ue4/UnrealEngine
+
+jobs:
+  access:
+    name: Check engine access
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - name: Look for the engine image
+        id: check
+        env:
+          EPIC_GHCR_TOKEN: ${{ secrets.EPIC_GHCR_TOKEN }}
+          EPIC_GHCR_USER: ${{ github.repository_owner }}
+        run: |
+          if [ -z "$EPIC_GHCR_TOKEN" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No game was built. Add the EPIC_GHCR_TOKEN secret, then re-run this workflow."
+          else
+            python3 Scripts/ci/fetch-unreal-image.py --check
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Report the room a build would have
+        run: bash Scripts/ci/free-runner-disk.sh
+
+  build:
+    name: Build the Linux game
+    needs: access
+    if: needs.access.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: bash Scripts/ci/free-runner-disk.sh
+
+      - name: Unpack Unreal Engine
+        env:
+          EPIC_GHCR_TOKEN: ${{ secrets.EPIC_GHCR_TOKEN }}
+          EPIC_GHCR_USER: ${{ github.repository_owner }}
+        run: |
+          sudo install -d -o "$USER" /home/ue4
+          python3 Scripts/ci/fetch-unreal-image.py
+
+      # Compiled shaders and cooked asset data, so a run that hits the time limit still makes the
+      # next one shorter. The engine itself is licensed and must never be cached.
+      - name: Restore derived data
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.config/Epic/UnrealEngine/Common
+          key: linux-ddc-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: linux-ddc-
+
+      - name: Package the game
+        id: package
+        timeout-minutes: 280
+        env:
+          CLIENT_CONFIG: Development
+        run: bash Scripts/Build-Linux.sh
+
+      # A plain artifact loses the executable bits, so the game goes in as a tar archive.
+      - name: Compress the game
+        run: |
+          tar --zstd -cf AshesOfHeaven-Linux.tar.zst -C Builds/Linux-Development/Linux .
+          ls -lh AshesOfHeaven-Linux.tar.zst
+      - name: Upload the game
+        uses: actions/upload-artifact@v4
+        with:
+          name: AshesOfHeaven-Linux
+          path: AshesOfHeaven-Linux.tar.zst
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+
+      # The runner has no graphics card, so this draws on the processor. It answers "does it
+      # start, and what does it look like", not "how fast is it".
+      - name: Start the game and take pictures
+        if: steps.package.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 20
+        run: bash Scripts/ci/capture-linux-build.sh Builds/Linux-Development/Linux Saved/LinuxCapture
+
+      - name: Run the automation tests
+        id: tests
+        if: steps.package.outcome == 'success'
+        timeout-minutes: 30
+        run: |
+          bash Scripts/Run-AutomationTests.sh
+          cp Docs/automation-evidence.json Saved/AutomationReport/
+
+      - name: Upload pictures, test results and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-build-report
+          path: |
+            Saved/LinuxCapture
+            Saved/AutomationReport
+            Saved/Logs
+            /home/ue4/UnrealEngine/Engine/Programs/AutomationTool/Saved/Logs
+          if-no-files-found: warn
+
+      - name: Stop the derived data server
+        if: always()
+        run: pkill -INT zenserver && sleep 5 || true
+      - name: Save derived data
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.config/Epic/UnrealEngine/Common
+          key: linux-ddc-${{ github.run_id }}-${{ github.run_attempt }}
