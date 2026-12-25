@@ -21,11 +21,12 @@ class UPointLightComponent;
 class UNiagaraSystem;
 class UAHAudioPaletteData;
 struct FStreamableHandle;
+enum class EAHShotResult : uint8;
 class UAHCorpseManagerSubsystem;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FiveParams(FAHCombatDamageFeedbackDelegate, float, Damage, bool, bHeadshot, bool, bArmorHit, bool, bArmorBroken, float, DirectionAngle);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAHCombatantDeathDelegate);
-DECLARE_MULTICAST_DELEGATE_TwoParams(FAHWeaponShotNativeDelegate, const FHitResult&, bool);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FAHWeaponShotNativeDelegate, const FHitResult&, EAHShotResult);
 
 UCLASS(Abstract)
 class ASHESOFHEAVEN_API AAHCombatantCharacter : public AAshesOfHeavenCharacter, public IAHInteractable
@@ -216,7 +217,7 @@ public:
 	void SetAimSpreadPenaltyDegrees(float Degrees) { AimSpreadPenaltyDegrees = FMath::Max(0.0f, Degrees); }
 	void SetAimingDownSights(bool bNewAiming);
 	void ApplyCameraRecoil(float Vertical, float Horizontal);
-	void NotifyWeaponShot(const FHitResult& Hit, bool bHit);
+	void NotifyWeaponShot(const FHitResult& Hit, EAHShotResult Result);
 
 	/** Applies an already-streamed immutable definition before deferred spawning finishes. */
 	virtual void ApplyEnemyDefinition(UAHEnemyDefinition* Definition);

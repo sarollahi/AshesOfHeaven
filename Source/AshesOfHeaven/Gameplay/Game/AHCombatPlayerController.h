@@ -16,6 +16,7 @@ class UAHObjectiveHUDDelegateTestReceiver;
 class UAHGameMenuWidget;
 enum class EAHMenuMode : uint8;
 enum class EAHMobileTouchAction : uint8;
+enum class EAHShotResult : uint8;
 
 UCLASS()
 class ASHESOFHEAVEN_API AAHCombatPlayerController : public AAshesOfHeavenPlayerController
@@ -116,7 +117,7 @@ protected:
 	UFUNCTION()
 	void HandleDamageFeedback(float Damage, bool bHeadshot, bool bArmorHit, bool bArmorBroken, float DirectionAngle);
 
-	void HandleWeaponShot(const FHitResult& Hit, bool bHit);
+	void HandleWeaponShot(const FHitResult& Hit, EAHShotResult Result);
 	void FinishDeathRestart();
 	void BindObjectiveEvents(UAHObjectiveSubsystem* Objectives);
 	void UpdatePresentationState();

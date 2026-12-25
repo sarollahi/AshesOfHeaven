@@ -1070,9 +1070,9 @@ void AAHCombatantCharacter::ApplyCameraRecoil(float Vertical, float Horizontal)
 	}
 }
 
-void AAHCombatantCharacter::NotifyWeaponShot(const FHitResult& Hit, bool bHit)
+void AAHCombatantCharacter::NotifyWeaponShot(const FHitResult& Hit, EAHShotResult Result)
 {
-	OnWeaponShot.Broadcast(Hit, bHit);
+	OnWeaponShot.Broadcast(Hit, Result);
 }
 
 void AAHCombatantCharacter::OnDeathStarted()

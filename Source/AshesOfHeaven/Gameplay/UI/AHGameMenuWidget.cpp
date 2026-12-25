@@ -7,6 +7,7 @@
 #include "Components/ButtonSlot.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
+#include "Components/Image.h"
 #include "Components/Overlay.h"
 #include "Components/OverlaySlot.h"
 #include "Components/Spacer.h"
@@ -20,27 +21,73 @@
 #include "Gameplay/Chapter/AHChapterSubsystem.h"
 #include "Gameplay/Chapter/AHLevelOneNarrative.h"
 #include "Engine/Engine.h"
+#include "Engine/Texture2D.h"
+#include "TextureResource.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Gameplay/Audio/AHAudioSubsystem.h"
 #include "Gameplay/Game/AHCombatPlayerController.h"
+#include "Gameplay/UI/AHUIPalette.h"
 #include "Platform/AHPlatformManagerSubsystem.h"
 #include "Platform/AHPlatformSaveSubsystem.h"
+#include "Platform/AHPlayerPreferences.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Components/SizeBox.h"
 #include "Styling/SlateTypes.h"
 
 namespace AHMenuStyle
 {
-	// HUD target palette (References/HUDTargets): BONE, AMBER, COOL, ALERT over INK.
-	const FLinearColor Ink = FLinearColor::FromSRGBColor(FColor(0x0D, 0x11, 0x14));
-	const FLinearColor Bone = FLinearColor::FromSRGBColor(FColor(0xD8, 0xD1, 0x8F));
-	const FLinearColor Amber = FLinearColor::FromSRGBColor(FColor(0xC2, 0x8A, 0x4B));
-	const FLinearColor Cool = FLinearColor::FromSRGBColor(FColor(0x8F, 0xA1, 0xA3));
+	using AHUIPalette::Ink;
+	using AHUIPalette::Bone;
+	using AHUIPalette::Amber;
+	using AHUIPalette::Cool;
+	using AHUIPalette::WithAlpha;
 
 	FSlateFontInfo Font(float Size, bool bBold = false)
 	{
 		FSlateFontInfo Info = FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size);
 		return Info;
+	}
+
+	/** Fill for every button state. The live colour comes from the button's own background tint,
+	 *  so keyboard and gamepad focus can light it; Slate styles have no focused state. */
+	FButtonStyle ButtonStyle(const FMargin& Padding)
+	{
+		FButtonStyle Style;
+		Style.SetNormal(FSlateColorBrush(FLinearColor::White));
+		Style.SetHovered(FSlateColorBrush(FLinearColor::White));
+		Style.SetPressed(FSlateColorBrush(FLinearColor::White));
+		Style.NormalPadding = Padding;
+		Style.PressedPadding = Padding;
+		return Style;
+	}
+
+	/** Ink that is solid behind the text column and thins out to the right. */
+	UTexture2D* MakeGroundTexture(float LeftAlpha, float RightAlpha)
+	{
+		constexpr int32 Width = 256;
+		UTexture2D* Texture = UTexture2D::CreateTransient(Width, 1, PF_B8G8R8A8);
+		if (!Texture || !Texture->GetPlatformData() || Texture->GetPlatformData()->Mips.Num() == 0)
+		{
+			return nullptr;
+		}
+		Texture->SRGB = true;
+		Texture->Filter = TF_Bilinear;
+		Texture->AddressX = TA_Clamp;
+		Texture->AddressY = TA_Clamp;
+		FTexture2DMipMap& Mip = Texture->GetPlatformData()->Mips[0];
+		if (FColor* Pixels = static_cast<FColor*>(Mip.BulkData.Lock(LOCK_READ_WRITE)))
+		{
+			FColor Pixel = Ink.ToFColorSRGB();
+			for (int32 X = 0; X < Width; ++X)
+			{
+				const float Fade = FMath::SmoothStep(0.30f, 0.95f, static_cast<float>(X) / (Width - 1));
+				Pixel.A = static_cast<uint8>(FMath::RoundToInt(FMath::Lerp(LeftAlpha, RightAlpha, Fade) * 255.0f));
+				Pixels[X] = Pixel;
+			}
+		}
+		Mip.BulkData.Unlock();
+		Texture->UpdateResource();
+		return Texture;
 	}
 }
 
@@ -70,26 +117,114 @@ UTextBlock* UAHGameMenuWidget::MakeText(const FText& Value, float Size, const FL
 	return Text;
 }
 
+UButton* UAHGameMenuWidget::RegisterButton(UButton* Button, UTextBlock* Label, UWidget* Marker, const FLinearColor& RestColor)
+{
+	Button->SetBackgroundColor(FLinearColor::Transparent);
+	Button->OnHovered.AddDynamic(this, &UAHGameMenuWidget::HandleButtonHovered);
+	FMenuButton& Entry = MenuButtons.AddDefaulted_GetRef();
+	Entry.Button = Button;
+	Entry.Label = Label;
+	Entry.Marker = Marker;
+	Entry.RestColor = RestColor;
+	Entry.Page = BuildingPage;
+	return Button;
+}
+
+UButton* UAHGameMenuWidget::GetPageFocusButton() const
+{
+	if (CurrentPage == EAHMenuPage::Root && ReturnButton.IsValid())
+	{
+		return ReturnButton.Get();
+	}
+	for (const FMenuButton& Entry : MenuButtons)
+	{
+		if (Entry.Page == CurrentPage && Entry.Button.IsValid())
+		{
+			return Entry.Button.Get();
+		}
+	}
+	return nullptr;
+}
+
+void UAHGameMenuWidget::HandleButtonHovered()
+{
+	// The mouse moves the same selection the keyboard and gamepad use, so there is only ever one
+	// highlighted entry.
+	for (const FMenuButton& Entry : MenuButtons)
+	{
+		UButton* Button = Entry.Button.Get();
+		if (Button && Button->IsHovered())
+		{
+			Button->SetKeyboardFocus();
+			return;
+		}
+	}
+}
+
+void UAHGameMenuWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+	for (const FMenuButton& Entry : MenuButtons)
+	{
+		UButton* Button = Entry.Button.Get();
+		if (!Button || Entry.Page != CurrentPage)
+		{
+			continue;
+		}
+		const bool bFocused = Button->HasKeyboardFocus();
+		const float Fill = Button->IsPressed() ? 0.28f : bFocused ? 0.14f : 0.0f;
+		Button->SetBackgroundColor(AHMenuStyle::WithAlpha(AHMenuStyle::Amber, Fill));
+		if (UTextBlock* Label = Entry.Label.Get())
+		{
+			Label->SetColorAndOpacity(FSlateColor(bFocused ? AHMenuStyle::Amber : Entry.RestColor));
+		}
+		if (UWidget* Marker = Entry.Marker.Get())
+		{
+			Marker->SetRenderOpacity(bFocused ? 1.0f : 0.0f);
+		}
+	}
+}
+
+FReply UAHGameMenuWidget::NativeOnFocusReceived(const FGeometry& InGeometry, const FFocusEvent& InFocusEvent)
+{
+	// The controller focuses the menu itself, and so does a click on empty ground. Hand it on, or
+	// arrow keys and a gamepad have nothing to move from.
+	if (UButton* Button = GetPageFocusButton())
+	{
+		return FReply::Handled().SetUserFocus(Button->TakeWidget(), EFocusCause::SetDirectly);
+	}
+	return Super::NativeOnFocusReceived(InGeometry, InFocusEvent);
+}
+
 UButton* UAHGameMenuWidget::MakeMenuButton(const FText& Label, FName Action, UVerticalBox* Container)
 {
 	UButton* Button = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass());
-	FButtonStyle Style;
-	Style.SetNormal(FSlateColorBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.0f)));
-	Style.SetHovered(FSlateColorBrush(FLinearColor(AHMenuStyle::Amber.R, AHMenuStyle::Amber.G, AHMenuStyle::Amber.B, 0.14f)));
-	Style.SetPressed(FSlateColorBrush(FLinearColor(AHMenuStyle::Amber.R, AHMenuStyle::Amber.G, AHMenuStyle::Amber.B, 0.26f)));
-	Style.NormalPadding = FMargin(18.0f, 10.0f);
-	Style.PressedPadding = FMargin(18.0f, 10.0f);
-	Button->SetStyle(Style);
+	Button->SetStyle(AHMenuStyle::ButtonStyle(FMargin(0.0f, 0.0f, 18.0f, 0.0f)));
 
-	UTextBlock* Text = MakeText(Label, 20.0f, AHMenuStyle::Bone, 420.0f);
-	Button->AddChild(Text);
-	if (UButtonSlot* ButtonSlot = Cast<UButtonSlot>(Text->Slot))
+	UHorizontalBox* Content = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+	USizeBox* MarkerBox = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+	MarkerBox->SetWidthOverride(3.0f);
+	MarkerBox->SetHeightOverride(44.0f);
+	MarkerBox->SetRenderOpacity(0.0f);
+	UBorder* Marker = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
+	Marker->SetBrushColor(AHMenuStyle::Amber);
+	MarkerBox->AddChild(Marker);
+	Content->AddChildToHorizontalBox(MarkerBox);
+	UTextBlock* Text = MakeText(Label, 21.0f, AHMenuStyle::Bone, 90.0f);
+	UHorizontalBoxSlot* TextSlot = Content->AddChildToHorizontalBox(Text);
+	TextSlot->SetPadding(FMargin(15.0f, 0.0f, 0.0f, 0.0f));
+	TextSlot->SetVerticalAlignment(VAlign_Center);
+	Button->AddChild(Content);
+	if (UButtonSlot* ButtonSlot = Cast<UButtonSlot>(Content->Slot))
 	{
 		ButtonSlot->SetHorizontalAlignment(HAlign_Left);
+		ButtonSlot->SetVerticalAlignment(VAlign_Center);
+		ButtonSlot->SetPadding(FMargin(0.0f));
 	}
+	RegisterButton(Button, Text, MarkerBox, AHMenuStyle::Bone);
 
 	UVerticalBoxSlot* BoxSlot = Container->AddChildToVerticalBox(Button);
-	BoxSlot->SetPadding(FMargin(0.0f, 4.0f));
+	BoxSlot->SetPadding(FMargin(0.0f, 2.0f));
 
 	if (Action == TEXT("Primary")) { Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandlePrimary); PrimaryLabel = Text; }
 	else if (Action == TEXT("Continue")) { Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandleContinue); ContinueButton = Button; }
@@ -107,11 +242,23 @@ void UAHGameMenuWidget::BuildTree()
 	UOverlay* RootOverlay = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass(), TEXT("MenuRoot"));
 	WidgetTree->RootWidget = RootOverlay;
 
-	// Ground: opaque ink for the front end, smoked glass over the paused world.
-	UBorder* Background = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("MenuBackground"));
-	FLinearColor Ground = AHMenuStyle::Ink;
-	Ground.A = (Mode == EAHMenuMode::FrontEnd) ? 1.0f : 0.84f;
-	Background->SetBrushColor(Ground);
+	// Ground: solid ink under the text on the left, thinning so the level shows on the right. The
+	// front end stays darker because the world behind it may still be streaming in.
+	const bool bFrontEnd = Mode == EAHMenuMode::FrontEnd;
+	GroundTexture = AHMenuStyle::MakeGroundTexture(bFrontEnd ? 1.0f : 0.94f, bFrontEnd ? 0.62f : 0.30f);
+	UWidget* Background = nullptr;
+	if (GroundTexture)
+	{
+		UImage* Gradient = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass(), TEXT("MenuBackground"));
+		Gradient->SetBrushFromTexture(GroundTexture);
+		Background = Gradient;
+	}
+	else
+	{
+		UBorder* Flat = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("MenuBackground"));
+		Flat->SetBrushColor(AHMenuStyle::WithAlpha(AHMenuStyle::Ink, bFrontEnd ? 1.0f : 0.84f));
+		Background = Flat;
+	}
 	UOverlaySlot* BackgroundSlot = RootOverlay->AddChildToOverlay(Background);
 	BackgroundSlot->SetHorizontalAlignment(HAlign_Fill);
 	BackgroundSlot->SetVerticalAlignment(VAlign_Fill);
@@ -137,11 +284,11 @@ void UAHGameMenuWidget::BuildTree()
 	ColumnSlot->SetVerticalAlignment(VAlign_Center);
 	ColumnSlot->SetPadding(FMargin(72.0f, 0.0f, 0.0f, 0.0f));
 
-	UTextBlock* Title = MakeText(FText::FromString(TEXT("ASHES OF HEAVEN")), 44.0f, AHMenuStyle::Bone, 120.0f);
+	UTextBlock* Title = MakeText(FText::FromString(TEXT("ASHES OF HEAVEN")), 54.0f, AHMenuStyle::Bone, 40.0f);
 	Column->AddChildToVerticalBox(Title);
 	UTextBlock* Subtitle = MakeText(
 		FText::FromString(Mode == EAHMenuMode::FrontEnd ? TEXT("CHAPTER ONE  /  FOR A WHILE") : TEXT("PAUSED  /  FIELD OPERATIONS")),
-		13.0f, AHMenuStyle::Amber, 700.0f);
+		14.0f, AHMenuStyle::Amber, 220.0f);
 	UVerticalBoxSlot* SubtitleSlot = Column->AddChildToVerticalBox(Subtitle);
 	SubtitleSlot->SetPadding(FMargin(2.0f, 6.0f, 0.0f, 0.0f));
 
@@ -152,7 +299,7 @@ void UAHGameMenuWidget::BuildTree()
 	Rule->SetBrushColor(AHMenuStyle::Amber);
 	RuleBox->AddChild(Rule);
 	UVerticalBoxSlot* RuleSlot = Column->AddChildToVerticalBox(RuleBox);
-	RuleSlot->SetPadding(FMargin(2.0f, 18.0f, 0.0f, 26.0f));
+	RuleSlot->SetPadding(FMargin(2.0f, 16.0f, 0.0f, 22.0f));
 	RuleSlot->SetHorizontalAlignment(HAlign_Left);
 
 	USizeBox* PageBox = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
@@ -161,18 +308,25 @@ void UAHGameMenuWidget::BuildTree()
 	PageBox->AddChild(PageSwitcher);
 	UVerticalBoxSlot* PageSlot = Column->AddChildToVerticalBox(PageBox);
 	PageSlot->SetHorizontalAlignment(HAlign_Left);
+	MenuButtons.Reset();
+	BuildingPage = EAHMenuPage::Root;
 	PageSwitcher->AddChild(BuildRootPage());
+	BuildingPage = EAHMenuPage::Controls;
 	PageSwitcher->AddChild(BuildControlsPage());
+	BuildingPage = EAHMenuPage::Options;
 	PageSwitcher->AddChild(BuildOptionsPage());
+	BuildingPage = EAHMenuPage::Briefing;
 	PageSwitcher->AddChild(BuildBriefingPage());
+	// ShowPage may have been called before the tree existed.
+	PageSwitcher->SetActiveWidgetIndex(static_cast<int32>(CurrentPage));
 
 	UTextBlock* Footer = MakeText(
 		FText::FromString(Mode == EAHMenuMode::FrontEnd
 			? TEXT("EREBUS DEFENSE FORCE  /  MOURNER ACTUAL")
 			: TEXT("ESC  /  RETURN TO THE FIELD")),
-		11.0f, AHMenuStyle::Cool, 500.0f);
+		12.0f, AHMenuStyle::Cool, 180.0f);
 	UVerticalBoxSlot* FooterSlot = Column->AddChildToVerticalBox(Footer);
-	FooterSlot->SetPadding(FMargin(2.0f, 34.0f, 0.0f, 0.0f));
+	FooterSlot->SetPadding(FMargin(2.0f, 26.0f, 0.0f, 0.0f));
 }
 
 UWidget* UAHGameMenuWidget::BuildRootPage()
@@ -266,8 +420,8 @@ UWidget* UAHGameMenuWidget::BuildControlsPage()
 	for (const auto& Row : Rows)
 	{
 		UHorizontalBox* Line = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
-		UTextBlock* Action = MakeText(FText::FromString(Row[0]), 15.0f, AHMenuStyle::Cool, 400.0f);
-		UTextBlock* Key = MakeText(FText::FromString(Row[1]), 15.0f, AHMenuStyle::Bone, 400.0f);
+		UTextBlock* Action = MakeText(FText::FromString(Row[0]), 15.0f, AHMenuStyle::Cool, 90.0f);
+		UTextBlock* Key = MakeText(FText::FromString(Row[1]), 15.0f, AHMenuStyle::Bone, 90.0f);
 		UHorizontalBoxSlot* ActionSlot = Line->AddChildToHorizontalBox(Action);
 		ActionSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 		Line->AddChildToHorizontalBox(Key);
@@ -285,54 +439,75 @@ UWidget* UAHGameMenuWidget::BuildOptionsPage()
 	auto AddOptionRow = [this, Page](const TCHAR* Label, TObjectPtr<UTextBlock>& ValueOut, TFunction<void(UButton*, bool)> Bind)
 	{
 		UHorizontalBox* Line = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
-		UTextBlock* Name = MakeText(FText::FromString(Label), 15.0f, AHMenuStyle::Cool, 400.0f);
+		UTextBlock* Name = MakeText(FText::FromString(Label), 15.0f, AHMenuStyle::Cool, 90.0f);
 		UHorizontalBoxSlot* NameSlot = Line->AddChildToHorizontalBox(Name);
 		NameSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		NameSlot->SetVerticalAlignment(VAlign_Center);
 
 		auto MakeArrow = [this](const TCHAR* Glyph)
 		{
 			UButton* Arrow = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass());
-			FButtonStyle Style;
-			Style.SetNormal(FSlateColorBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.0f)));
-			Style.SetHovered(FSlateColorBrush(FLinearColor(AHMenuStyle::Amber.R, AHMenuStyle::Amber.G, AHMenuStyle::Amber.B, 0.2f)));
-			Style.SetPressed(FSlateColorBrush(FLinearColor(AHMenuStyle::Amber.R, AHMenuStyle::Amber.G, AHMenuStyle::Amber.B, 0.3f)));
-			Style.NormalPadding = FMargin(10.0f, 2.0f);
-			Style.PressedPadding = FMargin(10.0f, 2.0f);
-			Arrow->SetStyle(Style);
-			Arrow->AddChild(MakeText(FText::FromString(Glyph), 15.0f, AHMenuStyle::Amber, 0.0f));
+			Arrow->SetStyle(AHMenuStyle::ButtonStyle(FMargin(14.0f, 3.0f)));
+			UTextBlock* GlyphText = MakeText(FText::FromString(Glyph), 16.0f, AHMenuStyle::Amber, 0.0f);
+			Arrow->AddChild(GlyphText);
+			RegisterButton(Arrow, GlyphText, nullptr, AHMenuStyle::Cool);
 			return Arrow;
 		};
 		UButton* Left = MakeArrow(TEXT("<"));
 		Line->AddChildToHorizontalBox(Left);
-		ValueOut = MakeText(FText::GetEmpty(), 15.0f, AHMenuStyle::Bone, 300.0f);
-		UHorizontalBoxSlot* ValueSlot = Line->AddChildToHorizontalBox(ValueOut);
-		ValueSlot->SetPadding(FMargin(14.0f, 0.0f));
-		ValueSlot->SetHorizontalAlignment(HAlign_Center);
+		ValueOut = MakeText(FText::GetEmpty(), 15.0f, AHMenuStyle::Bone, 60.0f);
+		ValueOut->SetJustification(ETextJustify::Center);
+		// Fixed width, or the arrows slide under the cursor as the value changes length.
+		USizeBox* ValueBox = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+		ValueBox->SetWidthOverride(170.0f);
+		ValueBox->AddChild(ValueOut);
+		UHorizontalBoxSlot* ValueSlot = Line->AddChildToHorizontalBox(ValueBox);
+		ValueSlot->SetVerticalAlignment(VAlign_Center);
 		UButton* Right = MakeArrow(TEXT(">"));
 		Line->AddChildToHorizontalBox(Right);
 		Bind(Left, false);
 		Bind(Right, true);
 		UVerticalBoxSlot* LineSlot = Page->AddChildToVerticalBox(Line);
-		LineSlot->SetPadding(FMargin(2.0f, 7.0f, 40.0f, 7.0f));
+		LineSlot->SetPadding(FMargin(2.0f, 3.0f, 40.0f, 3.0f));
 	};
 
-	AddOptionRow(TEXT("WINDOW MODE"), WindowModeValue, [this](UButton* Button, bool)
+	AddOptionRow(TEXT("MASTER VOLUME"), VolumeValue, [this](UButton* Button, bool bRight)
 	{
-		Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandleCycleWindowMode);
+		if (bRight) { Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandleVolumeUp); }
+		else { Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandleVolumeDown); }
 	});
-	AddOptionRow(TEXT("QUALITY"), QualityValue, [this](UButton* Button, bool)
+	AddOptionRow(TEXT("LOOK SENSITIVITY"), SensitivityValue, [this](UButton* Button, bool bRight)
 	{
-		Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandleCycleQuality);
+		if (bRight) { Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandleSensitivityUp); }
+		else { Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandleSensitivityDown); }
+	});
+	AddOptionRow(TEXT("INVERT LOOK Y"), InvertLookValue, [this](UButton* Button, bool)
+	{
+		Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandleToggleInvertLook);
+	});
+	AddOptionRow(TEXT("FIELD OF VIEW"), FieldOfViewValue, [this](UButton* Button, bool bRight)
+	{
+		if (bRight) { Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandleFieldOfViewUp); }
+		else { Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandleFieldOfViewDown); }
+	});
+	AddOptionRow(TEXT("REDUCE FLASHES"), ReduceFlashesValue, [this](UButton* Button, bool)
+	{
+		Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandleToggleReduceFlashes);
+	});
+	AddOptionRow(TEXT("WINDOW MODE"), WindowModeValue, [this](UButton* Button, bool bRight)
+	{
+		if (bRight) { Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandleWindowModeNext); }
+		else { Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandleWindowModePrevious); }
+	});
+	AddOptionRow(TEXT("QUALITY"), QualityValue, [this](UButton* Button, bool bRight)
+	{
+		if (bRight) { Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandleQualityUp); }
+		else { Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandleQualityDown); }
 	});
 	AddOptionRow(TEXT("RESOLUTION SCALE"), ResolutionValue, [this](UButton* Button, bool bRight)
 	{
 		if (bRight) { Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandleResolutionUp); }
 		else { Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandleResolutionDown); }
-	});
-
-	AddOptionRow(TEXT("INVERT LOOK Y"), InvertLookValue, [this](UButton* Button, bool)
-	{
-		Button->OnClicked.AddDynamic(this, &UAHGameMenuWidget::HandleToggleInvertLook);
 	});
 
 	MakeMenuButton(FText::FromString(TEXT("BACK")), TEXT("Back"), Page);
@@ -342,8 +517,19 @@ UWidget* UAHGameMenuWidget::BuildOptionsPage()
 
 void UAHGameMenuWidget::RefreshOptionRows()
 {
-	// Read before the GameUserSettings guard: this row is stored in our own config section and
+	// Read before the GameUserSettings guard: these rows are stored in our own config sections and
 	// must still render if the engine settings object is unavailable.
+	auto SetValue = [](UTextBlock* Text, const FString& Value)
+	{
+		if (Text)
+		{
+			Text->SetText(FText::FromString(Value));
+		}
+	};
+	SetValue(VolumeValue, FString::Printf(TEXT("%d%%"), FMath::RoundToInt(AHPlayerPreferences::GetMasterVolume() * 100.0f)));
+	SetValue(SensitivityValue, FString::Printf(TEXT("%.1f"), AHPlayerPreferences::GetLookSensitivity()));
+	SetValue(FieldOfViewValue, FString::Printf(TEXT("%d"), FMath::RoundToInt(AHPlayerPreferences::GetFieldOfView())));
+	SetValue(ReduceFlashesValue, AHPlayerPreferences::GetReduceFlashes() ? TEXT("ON") : TEXT("OFF"));
 	if (InvertLookValue)
 	{
 		InvertLookValue->SetText(FText::FromString(
@@ -379,6 +565,17 @@ void UAHGameMenuWidget::RefreshOptionRows()
 
 void UAHGameMenuWidget::ShowPage(EAHMenuPage Page)
 {
+	if (CurrentPage == EAHMenuPage::Root && Page != EAHMenuPage::Root)
+	{
+		ReturnButton.Reset();
+		for (const FMenuButton& Entry : MenuButtons)
+		{
+			if (Entry.Page == EAHMenuPage::Root && Entry.Button.IsValid() && Entry.Button->HasKeyboardFocus())
+			{
+				ReturnButton = Entry.Button;
+			}
+		}
+	}
 	CurrentPage = Page;
 	if (PageSwitcher)
 	{
@@ -387,6 +584,11 @@ void UAHGameMenuWidget::ShowPage(EAHMenuPage Page)
 	if (Page == EAHMenuPage::Options)
 	{
 		RefreshOptionRows();
+	}
+	// The button that was focused has just been hidden with its page.
+	if (UButton* Button = IsInViewport() ? GetPageFocusButton() : nullptr)
+	{
+		Button->SetKeyboardFocus();
 	}
 }
 
@@ -410,7 +612,7 @@ bool UAHGameMenuWidget::ActivateAction(const FString& ActionName)
 
 FReply UAHGameMenuWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
 {
-	if (InKeyEvent.GetKey() == EKeys::Escape)
+	if (InKeyEvent.GetKey() == EKeys::Escape || InKeyEvent.GetKey() == EKeys::Gamepad_FaceButton_Right)
 	{
 		if (CurrentPage != EAHMenuPage::Root)
 		{
@@ -501,40 +703,97 @@ void UAHGameMenuWidget::HandleExit()
 	}
 }
 
-void UAHGameMenuWidget::HandleCycleWindowMode()
+void UAHGameMenuWidget::FinishOptionChange()
 {
-	if (UGameUserSettings* Settings = GEngine ? GEngine->GetGameUserSettings() : nullptr)
-	{
-		const EWindowMode::Type Current = Settings->GetFullscreenMode();
-		const EWindowMode::Type Next =
-			Current == EWindowMode::Fullscreen ? EWindowMode::WindowedFullscreen :
-			Current == EWindowMode::WindowedFullscreen ? EWindowMode::Windowed : EWindowMode::Fullscreen;
-		Settings->SetFullscreenMode(Next);
-		Settings->ApplySettings(false);
-		Settings->SaveSettings();
-	}
 	PlayMenuClick(this);
 	RefreshOptionRows();
 }
 
-void UAHGameMenuWidget::HandleCycleQuality()
+void UAHGameMenuWidget::StepWindowMode(int32 Direction)
 {
 	if (UGameUserSettings* Settings = GEngine ? GEngine->GetGameUserSettings() : nullptr)
 	{
-		const int32 Next = (FMath::Clamp(Settings->GetOverallScalabilityLevel(), 0, 3) + 1) % 4;
+		static const EWindowMode::Type Modes[] = { EWindowMode::Fullscreen, EWindowMode::WindowedFullscreen, EWindowMode::Windowed };
+		constexpr int32 Count = UE_ARRAY_COUNT(Modes);
+		int32 Index = 0;
+		for (int32 Candidate = 0; Candidate < Count; ++Candidate)
+		{
+			if (Modes[Candidate] == Settings->GetFullscreenMode())
+			{
+				Index = Candidate;
+			}
+		}
+		Settings->SetFullscreenMode(Modes[(Index + Direction + Count) % Count]);
+		Settings->ApplySettings(false);
+		Settings->SaveSettings();
+	}
+	FinishOptionChange();
+}
+
+void UAHGameMenuWidget::StepQuality(int32 Direction)
+{
+	if (UGameUserSettings* Settings = GEngine ? GEngine->GetGameUserSettings() : nullptr)
+	{
+		// Both arrows used to move up, so stepping back one level meant going all the way round.
+		const int32 Next = (FMath::Clamp(Settings->GetOverallScalabilityLevel(), 0, 3) + Direction + 4) % 4;
 		Settings->SetOverallScalabilityLevel(Next);
 		Settings->ApplySettings(false);
 		Settings->SaveSettings();
 	}
-	PlayMenuClick(this);
-	RefreshOptionRows();
+	FinishOptionChange();
 }
+
+void UAHGameMenuWidget::HandleWindowModePrevious() { StepWindowMode(-1); }
+void UAHGameMenuWidget::HandleWindowModeNext() { StepWindowMode(1); }
+void UAHGameMenuWidget::HandleQualityDown() { StepQuality(-1); }
+void UAHGameMenuWidget::HandleQualityUp() { StepQuality(1); }
 
 void UAHGameMenuWidget::HandleToggleInvertLook()
 {
 	UAHPlatformManagerSubsystem::SetLookYInverted(!UAHPlatformManagerSubsystem::IsLookYInverted());
-	PlayMenuClick(this);
-	RefreshOptionRows();
+	FinishOptionChange();
+}
+
+void UAHGameMenuWidget::HandleToggleReduceFlashes()
+{
+	AHPlayerPreferences::SetReduceFlashes(!AHPlayerPreferences::GetReduceFlashes());
+	FinishOptionChange();
+}
+
+void UAHGameMenuWidget::HandleVolumeDown()
+{
+	AHPlayerPreferences::SetMasterVolume(AHPlayerPreferences::GetMasterVolume() - 0.1f);
+	FinishOptionChange();
+}
+
+void UAHGameMenuWidget::HandleVolumeUp()
+{
+	AHPlayerPreferences::SetMasterVolume(AHPlayerPreferences::GetMasterVolume() + 0.1f);
+	FinishOptionChange();
+}
+
+void UAHGameMenuWidget::HandleSensitivityDown()
+{
+	AHPlayerPreferences::SetLookSensitivity(AHPlayerPreferences::GetLookSensitivity() - 0.1f);
+	FinishOptionChange();
+}
+
+void UAHGameMenuWidget::HandleSensitivityUp()
+{
+	AHPlayerPreferences::SetLookSensitivity(AHPlayerPreferences::GetLookSensitivity() + 0.1f);
+	FinishOptionChange();
+}
+
+void UAHGameMenuWidget::HandleFieldOfViewDown()
+{
+	AHPlayerPreferences::SetFieldOfView(AHPlayerPreferences::GetFieldOfView() - 5.0f);
+	FinishOptionChange();
+}
+
+void UAHGameMenuWidget::HandleFieldOfViewUp()
+{
+	AHPlayerPreferences::SetFieldOfView(AHPlayerPreferences::GetFieldOfView() + 5.0f);
+	FinishOptionChange();
 }
 
 void UAHGameMenuWidget::HandleResolutionDown()

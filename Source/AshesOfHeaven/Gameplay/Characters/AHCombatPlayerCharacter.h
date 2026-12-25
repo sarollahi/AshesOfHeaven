@@ -44,9 +44,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Movement", meta=(ClampMin=0.0))
 	float MantleDistance = 110.0f;
 
+	/** Hip field of view that ADSFOV was tuned against. The camera itself uses the player's own
+	 *  setting; this pair only fixes the zoom ratio. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Camera")
 	float HipFOV = 90.0f;
 
+	/** Aimed field of view at the default 90-degree hip setting. Scaled with the hip value, so
+	 *  aiming gives the same zoom whatever the player picks. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Camera")
 	float ADSFOV = 67.0f;
 
@@ -88,11 +92,18 @@ public:
 	virtual void OnDeathStarted() override;
 
 	bool IsSprinting() const { return bSprinting; }
+	/** Centimetres per step in the current stance. The weapon bob walks with it. */
+	float GetCurrentStride() const { return FootstepStride; }
+	/** Field of view the camera is heading for, from the player's setting and the aim state. */
+	float GetTargetFieldOfView() const;
 	bool IsCrouchedForCombat() const { return bCrouched; }
 	void SetGodMode(bool bEnabled) { bGodMode = bEnabled; }
 
 protected:
 	bool TryMantle();
+	/** Drains colour and closes the edges in as health runs out, with a short pulse per hit. */
+	void UpdateWoundedView(float DeltaSeconds);
+	float HurtPulse = 0.0f;
 	void RefreshMovementSpeed();
 
 	bool bSprinting = false;

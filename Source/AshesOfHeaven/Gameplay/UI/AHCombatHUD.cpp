@@ -1,5 +1,6 @@
 #include "Gameplay/UI/AHCombatHUD.h"
 
+#include "Gameplay/Game/AHCombatPlayerController.h"
 #include "Gameplay/UI/AHHUDRootWidget.h"
 #include "UObject/SoftObjectPath.h"
 
@@ -31,6 +32,9 @@ void AAHCombatHUD::BeginPlay()
 		{
 			RootWidget->SetPossessedPawn(GetOwningPawn());
 		}
+		// The front end opens from the controller's BeginPlay, which can run before this one.
+		const AAHCombatPlayerController* Controller = Cast<AAHCombatPlayerController>(GetOwningPlayerController());
+		SetHiddenForMenu(Controller && Controller->IsGameMenuOpen());
 	}
 }
 
@@ -59,11 +63,21 @@ void AAHCombatHUD::SetPossessedPawn(APawn* NewPawn)
 	}
 }
 
-void AAHCombatHUD::ShowHitMarker(bool bHeadshot)
+void AAHCombatHUD::ShowHitMarker(bool bHeadshot, bool bKill)
 {
 	if (RootWidget)
 	{
-		RootWidget->ShowHitMarker(bHeadshot);
+		RootWidget->ShowHitMarker(bHeadshot, bKill);
+	}
+}
+
+void AAHCombatHUD::SetHiddenForMenu(bool bHidden)
+{
+	// Opacity rather than visibility: a collapsed widget stops ticking, and the opening reveal
+	// and every element's own visibility have to be where they were when the menu closes.
+	if (RootWidget)
+	{
+		RootWidget->SetRenderOpacity(bHidden ? 0.0f : 1.0f);
 	}
 }
 

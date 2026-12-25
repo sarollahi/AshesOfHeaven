@@ -6,6 +6,7 @@
 #include "Gameplay/Chapter/AHChapterSubsystem.h"
 #include "Gameplay/Chapter/AHChapterTypes.h"
 #include "Gameplay/Chapter/AHDialogueSubsystem.h"
+#include "Platform/AHPlayerPreferences.h"
 #include "Components/AudioComponent.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
@@ -58,6 +59,7 @@ void UAHAudioSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		return;
 	}
+	AHPlayerPreferences::ApplyMasterVolume();
 	if (UAHChapterSubsystem* Chapter = InWorld.GetGameInstance() ? InWorld.GetGameInstance()->GetSubsystem<UAHChapterSubsystem>() : nullptr)
 	{
 		// The game instance is attached by BeginPlay, but may not exist at Initialize.

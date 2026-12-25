@@ -1,11 +1,15 @@
 #include "Gameplay/Weapons/AHWeaponBase.h"
 #include "AshesOfHeaven.h"
+#include "Gameplay/Characters/AHCombatPlayerCharacter.h"
 #include "Gameplay/Combat/AHCombatantCharacter.h"
+#include "Gameplay/Weapons/AHViewmodelPose.h"
+#include "Platform/AHPlayerPreferences.h"
 #include "EngineUtils.h"
 #include "Gameplay/AI/AHCombatAIController.h"
 #include "Gameplay/Audio/AHAudioSubsystem.h"
 #include "Gameplay/Enemies/AHEnemyDefinition.h"
 #include "Camera/CameraComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -14,7 +18,10 @@
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
 #include "Engine/DamageEvents.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/PackageName.h"
+#include "NiagaraComponent.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
 #include "Materials/MaterialInterface.h"
@@ -40,6 +47,20 @@ AAHWeaponBase::AAHWeaponBase()
 	CapacitorMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	CapacitorMesh->SetOnlyOwnerSee(true);
 	CapacitorMesh->FirstPersonPrimitiveType = EFirstPersonPrimitiveType::FirstPerson;
+	DefaultMuzzleFlash = TSoftObjectPtr<UNiagaraSystem>(
+		FSoftObjectPath(TEXT("/Game/NW_MuzzleFX/Particle_FX/FXS_NS_MuzzleFlash_02.FXS_NS_MuzzleFlash_02")));
+	DefaultImpact = TSoftObjectPtr<UNiagaraSystem>(
+		FSoftObjectPath(TEXT("/Game/Ashes/VFX/NS_ImpactSparks.NS_ImpactSparks")));
+	MuzzleLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("MuzzleLight"));
+	MuzzleLight->SetupAttachment(WeaponMesh);
+	MuzzleLight->SetMobility(EComponentMobility::Movable);
+	MuzzleLight->SetIntensityUnits(ELightUnits::Candelas);
+	MuzzleLight->SetIntensity(0.0f);
+	MuzzleLight->SetAttenuationRadius(1100.0f);
+	MuzzleLight->SetLightColor(FLinearColor(1.0f, 0.62f, 0.28f));
+	// A shadow-casting light that exists for three frames costs a shadow setup every shot.
+	MuzzleLight->SetCastShadows(false);
+	MuzzleLight->SetVisibility(false);
 }
 
 namespace
@@ -80,6 +101,7 @@ void AAHWeaponBase::BeginPlay()
 	{
 		RequestLegacyPresentationAsync();
 	}
+	RequestDefaultEffectsAsync();
 	Ammo.MagazineCapacity = MagazineCapacity;
 	Ammo.ReserveCapacity = ReserveCapacity;
 	Ammo.Magazine = MagazineCapacity;
@@ -112,8 +134,16 @@ void AAHWeaponBase::ApplyStreamedLoadout(const FAHEnemyLoadout& Loadout)
 	ReloadSound = Loadout.ReloadSound.Get();
 	EmptySound = Loadout.EmptySound.Get();
 	ImpactSound = Loadout.ImpactSound.Get();
-	MuzzleFlashEffect = Loadout.MuzzleFlashEffect.Get();
-	ImpactEffect = Loadout.ImpactEffect.Get();
+	// No authored loadout sets either effect yet. Assigning them unconditionally replaced the
+	// defaults with null and left every enemy rifle firing without a flash.
+	if (UNiagaraSystem* Flash = Loadout.MuzzleFlashEffect.Get())
+	{
+		MuzzleFlashEffect = Flash;
+	}
+	if (UNiagaraSystem* Impact = Loadout.ImpactEffect.Get())
+	{
+		ImpactEffect = Impact;
+	}
 }
 
 void AAHWeaponBase::RequestLegacyPresentationAsync()
@@ -157,6 +187,39 @@ void AAHWeaponBase::HandleLegacyPresentationLoaded()
 	LegacyPresentationHandle.Reset();
 }
 
+void AAHWeaponBase::RequestDefaultEffectsAsync()
+{
+	// Separate from the mesh request on purpose: a missing optional effect pack must not be able
+	// to delay or fail the load that makes the weapon itself visible.
+	TArray<FSoftObjectPath> Paths;
+	for (const TSoftObjectPtr<UNiagaraSystem>* Effect : { &DefaultMuzzleFlash, &DefaultImpact })
+	{
+		if (!Effect->IsNull() && FPackageName::DoesPackageExist(Effect->GetLongPackageName()))
+		{
+			Paths.Add(Effect->ToSoftObjectPath());
+		}
+	}
+	if (Paths.Num() > 0)
+	{
+		DefaultEffectsHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
+			Paths, FStreamableDelegate::CreateUObject(this, &ThisClass::HandleDefaultEffectsLoaded));
+	}
+}
+
+void AAHWeaponBase::HandleDefaultEffectsLoaded()
+{
+	// A loadout that brings its own effect wins, whichever of the two finished first.
+	if (!MuzzleFlashEffect)
+	{
+		MuzzleFlashEffect = DefaultMuzzleFlash.Get();
+	}
+	if (!ImpactEffect)
+	{
+		ImpactEffect = DefaultImpact.Get();
+	}
+	DefaultEffectsHandle.Reset();
+}
+
 FRotator AAHWeaponBase::GetRestRotation() const
 {
 	if (bUsingFirstPersonHold)
@@ -169,7 +232,12 @@ FRotator AAHWeaponBase::GetRestRotation() const
 void AAHWeaponBase::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	if (WeaponMesh)
+	UpdateMuzzleFlash(DeltaSeconds);
+	if (bUsingFirstPersonHold)
+	{
+		UpdateFirstPersonPose(DeltaSeconds);
+	}
+	else if (WeaponMesh)
 	{
 		// Recoil settles back to the rest pose. With a hand socket that rest pose is zero,
 		// because the socket already orients the weapon; without one it is the hold rotation,
@@ -178,6 +246,181 @@ void AAHWeaponBase::Tick(float DeltaSeconds)
 		const FRotator Current = WeaponMesh->GetRelativeRotation();
 		WeaponMesh->SetRelativeRotation(FMath::RInterpTo(Current, RestRotation, DeltaSeconds, 14.0f));
 	}
+}
+
+void AAHWeaponBase::UpdateFirstPersonPose(float DeltaSeconds)
+{
+	const AAHCombatantCharacter* Combatant = GetCombatantOwner();
+	if (!WeaponMesh || !Combatant || DeltaSeconds <= UE_KINDA_SMALL_NUMBER)
+	{
+		return;
+	}
+
+	const AAHCombatPlayerCharacter* Player = Cast<AAHCombatPlayerCharacter>(Combatant);
+	const UCharacterMovementComponent* Movement = Combatant->GetCharacterMovement();
+	const float Speed = Combatant->GetVelocity().Size2D();
+	const bool bAiming = Combatant->IsAimingDownSights() && !bIsReloading;
+	const bool bSprintPose = Player && Player->IsSprinting() && Speed > 100.0f && !bAiming && !bIsReloading && !bWantsToFire;
+
+	AimAlpha = FMath::FInterpTo(AimAlpha, bAiming ? 1.0f : 0.0f, DeltaSeconds, 14.0f);
+	SprintAlpha = FMath::FInterpTo(SprintAlpha, bSprintPose ? 1.0f : 0.0f, DeltaSeconds, 9.0f);
+	KickAlpha = FMath::FInterpTo(KickAlpha, 0.0f, DeltaSeconds, 16.0f);
+
+	// Phase follows distance walked, not time, so the weapon moves with the footsteps.
+	const float TargetBob = Movement && Movement->IsMovingOnGround() ? FMath::Clamp(Speed / 420.0f, 0.0f, 1.5f) : 0.0f;
+	BobStrength = FMath::FInterpTo(BobStrength, TargetBob, DeltaSeconds, 8.0f);
+	const float Stride = Player ? FMath::Max(Player->GetCurrentStride(), 20.0f) : 145.0f;
+	BobPhase = FMath::Fmod(BobPhase + (Speed * DeltaSeconds / (Stride * 2.0f)) * UE_TWO_PI, UE_TWO_PI);
+
+	const FRotator View = Combatant->GetControlRotation();
+	FRotator TargetSway = FRotator::ZeroRotator;
+	if (bHasLastViewRotation)
+	{
+		// Degrees per second, so the lag is the same at 30 and 144 frames a second.
+		const FRotator Turn = (View - LastViewRotation).GetNormalized();
+		TargetSway.Pitch = FMath::Clamp(-Turn.Pitch / DeltaSeconds * 0.012f, -2.5f, 2.5f);
+		TargetSway.Yaw = FMath::Clamp(-Turn.Yaw / DeltaSeconds * 0.012f, -3.0f, 3.0f);
+	}
+	LastViewRotation = View;
+	bHasLastViewRotation = true;
+	Sway = FMath::RInterpTo(Sway, TargetSway, DeltaSeconds, 10.0f);
+
+	AHViewmodel::FPoseInputs Inputs;
+	Inputs.HipOffset = FirstPersonHoldOffset;
+	Inputs.HipRotation = FirstPersonHoldRotation;
+	Inputs.AimOffset = FirstPersonHoldOffset;
+	Inputs.AimRotation = FRotator(0.0f, FirstPersonHoldRotation.Yaw, 0.0f);
+	if (const USkeletalMesh* Mesh = WeaponMesh->GetSkeletalMeshAsset())
+	{
+		const FBoxSphereBounds Bounds = Mesh->GetBounds();
+		Inputs.AimOffset = AHViewmodel::AimOffsetFromBounds(
+			Bounds.Origin, Bounds.BoxExtent, FirstPersonHoldScale, AimForwardOffset, AimSightClearance);
+	}
+	Inputs.AimAlpha = AimAlpha;
+	Inputs.SprintAlpha = SprintAlpha;
+	Inputs.ReloadProgress = GetReloadProgress();
+	Inputs.BobPhase = BobPhase;
+	Inputs.BobStrength = BobStrength;
+	Inputs.KickAlpha = KickAlpha;
+	Inputs.Sway = Sway;
+
+	const AHViewmodel::FPose Pose = AHViewmodel::Evaluate(Inputs);
+	WeaponMesh->SetRelativeLocationAndRotation(Pose.Location, Pose.Rotation);
+}
+
+void AAHWeaponBase::PlayMuzzleFlash()
+{
+	MuzzleFlashRemaining = MuzzleFlashSeconds;
+	if (!WeaponMesh)
+	{
+		return;
+	}
+
+	static const FName MuzzleSocket(TEXT("Muzzle"));
+	const bool bHasMuzzle = WeaponMesh->DoesSocketExist(MuzzleSocket);
+	const FVector MuzzleOnMesh = bHasMuzzle
+		? WeaponMesh->GetSocketTransform(MuzzleSocket, RTS_Component).GetLocation()
+		: FVector(0.0f, 60.0f, 0.0f);
+
+	// The player's rifle is drawn with its own FOV and scale; the flash and light are not. They
+	// go where the muzzle appears on screen, hung off the camera so they stay there.
+	USceneComponent* EffectParent = WeaponMesh;
+	FVector EffectLocation = MuzzleOnMesh;
+	// Barrels are authored along the mesh's +Y; effects fire along +X.
+	FRotator EffectRotation(0.0f, 90.0f, 0.0f);
+	const AAHCombatantCharacter* Combatant = GetCombatantOwner();
+	UCameraComponent* Camera = Combatant ? Combatant->GetFirstPersonCameraComponent() : nullptr;
+	if (bUsingFirstPersonHold && Camera)
+	{
+		const FVector InCamera = Camera->GetComponentTransform().InverseTransformPosition(
+			WeaponMesh->GetComponentTransform().TransformPosition(MuzzleOnMesh));
+		EffectParent = Camera;
+		EffectLocation = AHViewmodel::ToRenderedPosition(
+			InCamera, Camera->FieldOfView, Camera->FirstPersonFieldOfView, Camera->FirstPersonScale);
+		EffectRotation = FRotator::ZeroRotator;
+	}
+
+	if (MuzzleLight && !AHPlayerPreferences::GetReduceFlashes())
+	{
+		if (MuzzleLight->GetAttachParent() != EffectParent)
+		{
+			MuzzleLight->AttachToComponent(EffectParent, FAttachmentTransformRules::KeepRelativeTransform);
+		}
+		MuzzleLight->SetRelativeLocation(EffectLocation);
+		MuzzleLight->SetIntensity(MuzzleLightIntensity);
+		MuzzleLight->SetVisibility(true);
+	}
+
+	if (!MuzzleFlashEffect)
+	{
+		return;
+	}
+	if (!MuzzleFlashComponent)
+	{
+		MuzzleFlashComponent = UNiagaraFunctionLibrary::SpawnSystemAttached(
+			MuzzleFlashEffect, EffectParent, NAME_None, EffectLocation, EffectRotation,
+			EAttachLocation::KeepRelativeOffset, false, false, ENCPoolMethod::None);
+	}
+	if (MuzzleFlashComponent)
+	{
+		if (MuzzleFlashComponent->GetAttachParent() != EffectParent)
+		{
+			MuzzleFlashComponent->AttachToComponent(EffectParent, FAttachmentTransformRules::KeepRelativeTransform);
+		}
+		MuzzleFlashComponent->SetRelativeLocationAndRotation(EffectLocation, EffectRotation);
+		MuzzleFlashComponent->Activate(true);
+	}
+}
+
+void AAHWeaponBase::UpdateMuzzleFlash(float DeltaSeconds)
+{
+	if (MuzzleFlashRemaining <= 0.0f)
+	{
+		return;
+	}
+	MuzzleFlashRemaining = FMath::Max(0.0f, MuzzleFlashRemaining - DeltaSeconds);
+	if (MuzzleLight)
+	{
+		MuzzleLight->SetIntensity(MuzzleLightIntensity * MuzzleFlashRemaining / FMath::Max(MuzzleFlashSeconds, 0.01f));
+		MuzzleLight->SetVisibility(MuzzleFlashRemaining > 0.0f);
+	}
+	if (MuzzleFlashRemaining <= 0.0f && MuzzleFlashComponent)
+	{
+		MuzzleFlashComponent->Deactivate();
+	}
+}
+
+void AAHWeaponBase::PlayImpactEffect(const FHitResult& Hit)
+{
+	if (!ImpactEffect)
+	{
+		return;
+	}
+	UNiagaraComponent* Impact = UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+		this, ImpactEffect, Hit.ImpactPoint, Hit.ImpactNormal.Rotation(), FVector(0.4f), true, true, ENCPoolMethod::None);
+	if (Impact && GetWorld())
+	{
+		// NS_ImpactSparks emits at a rate rather than in a burst, so left alone it never
+		// completes and every round fired would leave an emitter running on the wall.
+		FTimerHandle StopTimer;
+		GetWorld()->GetTimerManager().SetTimer(StopTimer, [WeakImpact = TWeakObjectPtr<UNiagaraComponent>(Impact)]()
+		{
+			if (UNiagaraComponent* Live = WeakImpact.Get())
+			{
+				Live->Deactivate();
+			}
+		}, 0.1f, false);
+	}
+}
+
+float AAHWeaponBase::GetReloadProgress() const
+{
+	if (!bIsReloading || ReloadDuration <= 0.0f || !GetWorld())
+	{
+		return -1.0f;
+	}
+	const float Elapsed = GetWorld()->GetTimerManager().GetTimerElapsed(ReloadTimer);
+	return Elapsed < 0.0f ? -1.0f : FMath::Clamp(Elapsed / ReloadDuration, 0.0f, 1.0f);
 }
 
 USceneComponent* AAHWeaponBase::GetFirstPersonHoldParent(AAHCombatantCharacter* Combatant, USkeletalMeshComponent* AttachTarget) const
@@ -330,6 +573,7 @@ void AAHWeaponBase::Reload()
 		}
 	}
 	GetWorld()->GetTimerManager().SetTimer(ReloadTimer, this, &AAHWeaponBase::FinishReload, ReloadDuration, false);
+	OnReloadStarted.Broadcast();
 }
 
 void AAHWeaponBase::FinishReload()
@@ -425,10 +669,20 @@ void AAHWeaponBase::FireShot()
 	Params.AddIgnoredActor(this);
 	FHitResult Hit;
 	const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, TraceStart, TraceEnd, ECC_Visibility, Params);
+	EAHShotResult Result = EAHShotResult::NoTarget;
 	if (bHit && Hit.GetActor())
 	{
+		// Read before the damage lands: afterwards a fresh kill and an old corpse look the same.
+		const AAHCombatantCharacter* Victim = Cast<AAHCombatantCharacter>(Hit.GetActor());
+		const bool bLiveHostile = Victim && !Victim->IsCombatantDead() && Combatant->IsHostileTo(Victim);
 		const float Damage = GetDamageAtDistance(FVector::Distance(TraceStart, Hit.ImpactPoint));
 		UGameplayStatics::ApplyPointDamage(Hit.GetActor(), Damage, AimRotation.Vector(), Hit, Combatant->GetController(), this, nullptr);
+		if (bLiveHostile)
+		{
+			Result = Victim->IsCombatantDead() ? EAHShotResult::Kill
+				: Hit.BoneName.ToString().Contains(TEXT("head"), ESearchCase::IgnoreCase) ? EAHShotResult::Headshot
+				: EAHShotResult::Hit;
+		}
 		if (ImpactSound)
 		{
 			UGameplayStatics::PlaySoundAtLocation(this, ImpactSound, Hit.ImpactPoint);
@@ -440,10 +694,9 @@ void AAHWeaponBase::FireShot()
 				Audio->PlayWorldCue(EAHAudioCue::Impact, Hit.ImpactPoint, 0.65f);
 			}
 		}
-		if (ImpactEffect)
+		if (!Victim)
 		{
-			UNiagaraFunctionLibrary::SpawnSystemAtLocation(
-				this, ImpactEffect, Hit.ImpactPoint, Hit.ImpactNormal.Rotation(), FVector::OneVector, true, true, ENCPoolMethod::AutoRelease);
+			PlayImpactEffect(Hit);
 		}
 	}
 	if (TracerEffect)
@@ -451,31 +704,34 @@ void AAHWeaponBase::FireShot()
 		UNiagaraFunctionLibrary::SpawnSystemAtLocation(
 			this, TracerEffect, TraceStart, AimRotation, FVector::OneVector, true, true, ENCPoolMethod::AutoRelease);
 	}
-	if (MuzzleFlashEffect && WeaponMesh)
-	{
-		UNiagaraFunctionLibrary::SpawnSystemAttached(
-			MuzzleFlashEffect, WeaponMesh, NAME_None, FVector::ZeroVector, FRotator::ZeroRotator,
-			EAttachLocation::KeepRelativeOffset, true, true, ENCPoolMethod::AutoRelease);
-	}
+	PlayMuzzleFlash();
 
 	--Ammo.Magazine;
 	OnAmmoChanged.Broadcast(Ammo);
 	OnShot.Broadcast();
 	Combatant->ApplyCameraRecoil(VerticalRecoil, HorizontalRecoil);
-	Combatant->NotifyWeaponShot(Hit, bHit);
+	Combatant->NotifyWeaponShot(Hit, Result);
 
+	// One sample at 700 rounds a minute turns into a tone. A few percent of drift per round is
+	// enough to hear separate shots, and the last rounds climb slightly to warn of a dry magazine.
+	const float ShotPitch = FMath::FRandRange(0.97f, 1.03f) + (Ammo.Magazine < 5 ? 0.012f * (5 - Ammo.Magazine) : 0.0f);
 	if (ShotSound)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, ShotSound, GetActorLocation());
+		UGameplayStatics::PlaySoundAtLocation(this, ShotSound, GetActorLocation(), FMath::FRandRange(0.94f, 1.0f), ShotPitch);
 	}
 	else if (GetWorld())
 	{
 		if (UAHAudioSubsystem* Audio = GetWorld()->GetSubsystem<UAHAudioSubsystem>())
 		{
-			Audio->PlayWorldCue(EAHAudioCue::Shot, GetActorLocation(), 0.9f);
+			Audio->PlayWorldCue(EAHAudioCue::Shot, GetActorLocation(), 0.9f, ShotPitch);
 		}
 	}
-	if (WeaponMesh)
+	if (bUsingFirstPersonHold)
+	{
+		// Successive rounds stack a little, then UpdateFirstPersonPose settles it.
+		KickAlpha = FMath::Min(KickAlpha + 1.0f, 1.5f);
+	}
+	else if (WeaponMesh)
 	{
 		// Kick on top of the rest pose, in the parent's frame, so it reads as muzzle rise no
 		// matter how the mesh's own axes sit. Setting the kick as the relative rotation would

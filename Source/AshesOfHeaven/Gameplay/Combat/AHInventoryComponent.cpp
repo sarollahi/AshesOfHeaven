@@ -84,6 +84,7 @@ void UAHInventoryComponent::DestroyWeaponsForCorpseCleanup()
 		Weapon->OnAmmoChanged.Clear();
 		Weapon->OnShot.Clear();
 		Weapon->OnReloaded.Clear();
+		Weapon->OnReloadStarted.Clear();
 		Weapon->Destroy();
 	}
 	Weapons.Reset();

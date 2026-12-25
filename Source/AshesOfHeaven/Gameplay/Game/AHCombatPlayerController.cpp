@@ -120,6 +120,10 @@ void AAHCombatPlayerController::OpenGameMenu(EAHMenuMode MenuMode)
 	}
 	GameMenu->InitializeMenu(MenuMode);
 	GameMenu->AddToViewport(120);
+	if (AAHCombatHUD* HUD = GetCombatHUD())
+	{
+		HUD->SetHiddenForMenu(true);
+	}
 	SetPause(true);
 	SetShowMouseCursor(true);
 	FInputModeUIOnly InputMode;
@@ -138,6 +142,10 @@ void AAHCombatPlayerController::CloseGameMenu()
 	}
 	GameMenu->RemoveFromParent();
 	GameMenu = nullptr;
+	if (AAHCombatHUD* HUD = GetCombatHUD())
+	{
+		HUD->SetHiddenForMenu(false);
+	}
 	SetPause(false);
 	SetShowMouseCursor(false);
 	SetInputMode(FInputModeGameOnly());
@@ -384,13 +392,15 @@ void AAHCombatPlayerController::HandleDamageFeedback(float Damage, bool bHeadsho
 	}
 }
 
-void AAHCombatPlayerController::HandleWeaponShot(const FHitResult& Hit, bool bHit)
+void AAHCombatPlayerController::HandleWeaponShot(const FHitResult& Hit, EAHShotResult Result)
 {
-	if (bHit)
+	// Only a live enemy confirms. This used to fire for walls and corpses too, which taught the
+	// player to ignore it.
+	if (Result != EAHShotResult::NoTarget)
 	{
 		if (AAHCombatHUD* HUD = GetCombatHUD())
 		{
-			HUD->ShowHitMarker(Hit.BoneName.ToString().Contains(TEXT("head"), ESearchCase::IgnoreCase));
+			HUD->ShowHitMarker(Result == EAHShotResult::Headshot, Result == EAHShotResult::Kill);
 		}
 	}
 	if (bInfiniteAmmo)

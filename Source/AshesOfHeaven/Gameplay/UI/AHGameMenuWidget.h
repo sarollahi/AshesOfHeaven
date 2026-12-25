@@ -7,6 +7,7 @@
 class UBorder;
 class UButton;
 class UTextBlock;
+class UTexture2D;
 class UVerticalBox;
 class UWidgetSwitcher;
 
@@ -52,6 +53,8 @@ public:
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual FReply NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;
+	virtual FReply NativeOnFocusReceived(const FGeometry& InGeometry, const FFocusEvent& InFocusEvent) override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 	void BuildTree();
 	UWidget* BuildRootPage();
@@ -59,7 +62,11 @@ protected:
 	UWidget* BuildOptionsPage();
 	UWidget* BuildBriefingPage();
 	UButton* MakeMenuButton(const FText& Label, FName Action, UVerticalBox* Container);
-	UTextBlock* MakeText(const FText& Value, float Size, const FLinearColor& Color, float LetterSpacing = 300.0f);
+	UTextBlock* MakeText(const FText& Value, float Size, const FLinearColor& Color, float LetterSpacing = 60.0f);
+	/** Registers a button for the shared focus highlight. Returns it for chaining. */
+	UButton* RegisterButton(UButton* Button, UTextBlock* Label, UWidget* Marker, const FLinearColor& RestColor);
+	/** The button that should hold focus on the current page, or null before the tree exists. */
+	UButton* GetPageFocusButton() const;
 	void RefreshOptionRows();
 
 	UFUNCTION() void HandlePrimary();
@@ -70,11 +77,25 @@ protected:
 	UFUNCTION() void HandleBriefing();
 	UFUNCTION() void HandleExit();
 	UFUNCTION() void HandleBack();
-	UFUNCTION() void HandleCycleWindowMode();
-	UFUNCTION() void HandleCycleQuality();
+	UFUNCTION() void HandleButtonHovered();
+	UFUNCTION() void HandleWindowModePrevious();
+	UFUNCTION() void HandleWindowModeNext();
+	UFUNCTION() void HandleQualityDown();
+	UFUNCTION() void HandleQualityUp();
 	UFUNCTION() void HandleResolutionDown();
 	UFUNCTION() void HandleResolutionUp();
 	UFUNCTION() void HandleToggleInvertLook();
+	UFUNCTION() void HandleToggleReduceFlashes();
+	UFUNCTION() void HandleVolumeDown();
+	UFUNCTION() void HandleVolumeUp();
+	UFUNCTION() void HandleSensitivityDown();
+	UFUNCTION() void HandleSensitivityUp();
+	UFUNCTION() void HandleFieldOfViewDown();
+	UFUNCTION() void HandleFieldOfViewUp();
+
+	void StepWindowMode(int32 Direction);
+	void StepQuality(int32 Direction);
+	void FinishOptionChange();
 
 	class AAHCombatPlayerController* GetOwningCombatController() const;
 
@@ -86,6 +107,26 @@ protected:
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> QualityValue;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> ResolutionValue;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> InvertLookValue;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ReduceFlashesValue;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> VolumeValue;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> SensitivityValue;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> FieldOfViewValue;
+	UPROPERTY(Transient) TObjectPtr<UTexture2D> GroundTexture;
 	UPROPERTY(Transient) TObjectPtr<UButton> ContinueButton;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> PrimaryLabel;
+
+	/** The widget tree owns all of these; this only remembers which belong together. */
+	struct FMenuButton
+	{
+		TWeakObjectPtr<UButton> Button;
+		TWeakObjectPtr<UTextBlock> Label;
+		TWeakObjectPtr<UWidget> Marker;
+		FLinearColor RestColor = FLinearColor::White;
+		EAHMenuPage Page = EAHMenuPage::Root;
+	};
+	TArray<FMenuButton> MenuButtons;
+	/** Page the builders are filling, so each button knows where it lives. */
+	EAHMenuPage BuildingPage = EAHMenuPage::Root;
+	/** Root entry that opened the current page. Going back returns to it, not to the top. */
+	TWeakObjectPtr<UButton> ReturnButton;
 };
