@@ -1,6 +1,7 @@
 #include "Gameplay/Level/AHHallShell.h"
 
 #include "AshesOfHeaven.h"
+#include "Components/BoxComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -18,6 +19,16 @@
 
 namespace AHHallLayout
 {
+	// The opening street runs along +X. South is +Y.
+	constexpr float StreetGround = -50.0f;
+	constexpr float SouthWallY = 919.0f;
+	constexpr float NorthWallY = -989.0f;
+	constexpr float SouthFrontY = 1075.0f;
+	constexpr float NorthFrontY = -1125.0f;
+	constexpr float FirstBlockX = -1550.0f;
+	constexpr float BlockPitch = 900.0f;
+	constexpr int32 StreetBlockCount = 5;
+
 	// The Cathedral bays stand on the authored columns: seven a side, 9 m apart, 10.5 m off the route.
 	constexpr float DeckTop = 790.0f;
 	constexpr float FirstPier = 14200.0f;
@@ -60,7 +71,7 @@ int32 AAHHallShell::Build(UWorld* World)
 	{
 		return 0;
 	}
-	const int32 Pieces = Shell->BuildCathedral() + Shell->BuildStation();
+	const int32 Pieces = Shell->BuildStreet() + Shell->BuildStation() + Shell->BuildCathedral();
 	if (Pieces == 0)
 	{
 		Shell->Destroy();
@@ -76,14 +87,17 @@ bool AAHHallShell::IsUnderRoof(const FVector& Location)
 		|| (Location.X > StationFrontX && Location.X < StationEndX && FMath::Abs(Location.Y) < 840.0f && Location.Z < 1000.0f);
 }
 
-bool AAHHallShell::Place(const TCHAR* MeshName, const FVector& Location, float Yaw)
+bool AAHHallShell::Place(const TCHAR* MeshPath, const FVector& Location, float Yaw, float DrawDistance)
 {
-	const FString Package = FString::Printf(TEXT("/Game/Ashes/Environment/Halls/SM_%s"), MeshName);
+	FString Folder;
+	FString Name;
+	FString(MeshPath).Split(TEXT("/"), &Folder, &Name);
+	const FString Package = FString::Printf(TEXT("/Game/Ashes/Environment/%s/SM_%s"), *Folder, *Name);
 	if (!FPackageName::DoesPackageExist(Package))
 	{
 		return false;
 	}
-	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s.SM_%s"), *Package, MeshName));
+	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s.SM_%s"), *Package, *Name));
 	if (!Mesh)
 	{
 		return false;
@@ -96,6 +110,7 @@ bool AAHHallShell::Place(const TCHAR* MeshName, const FVector& Location, float Y
 	Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Piece->SetGenerateOverlapEvents(false);
 	Piece->SetCanEverAffectNavigation(false);
+	Piece->SetCullDistance(DrawDistance);
 	Piece->RegisterComponent();
 	AddInstanceComponent(Piece);
 	return true;
@@ -160,6 +175,68 @@ void AAHHallShell::AddSign(const FVector& Location, const TCHAR* Text, float Siz
 	AddInstanceComponent(Sign);
 }
 
+void AAHHallShell::AddSolid(const FVector& Center, const FVector& HalfSize)
+{
+	UBoxComponent* Solid = NewObject<UBoxComponent>(this);
+	Solid->SetupAttachment(GetRootComponent());
+	Solid->SetMobility(EComponentMobility::Movable);
+	Solid->SetRelativeLocation(Center);
+	Solid->SetBoxExtent(HalfSize, false);
+	Solid->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	Solid->SetCollisionObjectType(ECC_WorldStatic);
+	Solid->SetCollisionResponseToAllChannels(ECR_Block);
+	Solid->SetGenerateOverlapEvents(false);
+	Solid->SetCanEverAffectNavigation(false);
+	Solid->RegisterComponent();
+	AddInstanceComponent(Solid);
+}
+
+int32 AAHHallShell::BuildStreet()
+{
+	using namespace AHHallLayout;
+	// Shelled buildings stand right behind the barrier walls. Tall and low alternate on the sunny side,
+	// so the light falls on the road between them.
+	const TCHAR* const NorthRow[StreetBlockCount] = {
+		TEXT("Street/Street_Block_B"), TEXT("Street/Street_Block_A"), TEXT("Street/Street_Block_C"), TEXT("Street/Street_Block_D"), TEXT("Street/Street_Block_B")};
+	const TCHAR* const SouthRow[StreetBlockCount] = {
+		TEXT("Street/Street_Block_D"), TEXT("Street/Street_Block_A"), TEXT("Street/Street_Block_B"), TEXT("Street/Street_Block_C"), TEXT("Street/Street_Block_A")};
+	int32 Pieces = 0;
+	for (int32 Block = 0; Block < StreetBlockCount; ++Block)
+	{
+		const float X = FirstBlockX + Block * BlockPitch;
+		// Modelled facing -Y.
+		if (Place(SouthRow[Block], FVector(X, SouthFrontY, StreetGround)))
+		{
+			AddSolid(FVector(X, SouthFrontY + 240.0f, StreetGround + 400.0f), FVector(BlockPitch * 0.5f, 240.0f, 400.0f));
+			++Pieces;
+		}
+		if (Place(NorthRow[Block], FVector(X, NorthFrontY, StreetGround), 180.0f))
+		{
+			AddSolid(FVector(X, NorthFrontY - 240.0f, StreetGround + 400.0f), FVector(BlockPitch * 0.5f, 240.0f, 400.0f));
+			++Pieces;
+		}
+	}
+	if (Pieces == 0)
+	{
+		return 0;
+	}
+	// Fittings, a lamp and fallen masonry along the barrier walls. Nearest the start there is no
+	// barrier wall, so there they dress the buildings themselves.
+	const FVector2D Trims[] = {
+		{-1550.0f, SouthFrontY}, {-300.0f, SouthWallY}, {600.0f, SouthWallY}, {1500.0f, SouthWallY},
+		{-1700.0f, NorthFrontY}, {-780.0f, NorthWallY}, {120.0f, NorthWallY}, {1020.0f, NorthWallY}, {1920.0f, NorthWallY}};
+	for (const FVector2D& Trim : Trims)
+	{
+		const float Side = Trim.Y > 0.0 ? 1.0f : -1.0f;
+		const float Yaw = Side > 0.0f ? 0.0f : 180.0f;
+		const FVector Base(Trim.X, Trim.Y, StreetGround);
+		Pieces += Place(TEXT("Street/Street_WallTrim"), Base, Yaw, 9000.0f);
+		Pieces += Place(TEXT("Street/Street_Rubble"), Base, Yaw, 5000.0f);
+		AddLamp(Base + FVector(Side * 40.0f, Side * -75.0f, 190.0f), FLinearColor(1.0f, 0.62f, 0.30f), 60.0f, 620.0f, StreetLights);
+	}
+	return Pieces;
+}
+
 int32 AAHHallShell::BuildCathedral()
 {
 	using namespace AHHallLayout;
@@ -171,16 +248,16 @@ int32 AAHHallShell::BuildCathedral()
 		{
 			// Modelled for the +Y side, facing the route.
 			const float Yaw = Side > 0.0f ? 0.0f : 180.0f;
-			Pieces += Place(TEXT("Cathedral_Pier"), FVector(X, Side * PierY, DeckTop), Yaw);
-			Pieces += Place(TEXT("Cathedral_Wall"), FVector(X + PierPitch * 0.5f, Side * WallY, DeckTop), Yaw);
+			Pieces += Place(TEXT("Halls/Cathedral_Pier"), FVector(X, Side * PierY, DeckTop), Yaw);
+			Pieces += Place(TEXT("Halls/Cathedral_Wall"), FVector(X + PierPitch * 0.5f, Side * WallY, DeckTop), Yaw);
 		}
-		Pieces += Place(TEXT("Cathedral_Vault"), FVector(X, 0.0f, DeckTop));
+		Pieces += Place(TEXT("Halls/Cathedral_Vault"), FVector(X, 0.0f, DeckTop));
 	}
-	Pieces += Place(TEXT("Cathedral_Front"), FVector(FrontX, 0.0f, DeckTop), 180.0f);
-	Pieces += Place(TEXT("Cathedral_End"), FVector(EndX, 0.0f, DeckTop));
+	Pieces += Place(TEXT("Halls/Cathedral_Front"), FVector(FrontX, 0.0f, DeckTop), 180.0f);
+	Pieces += Place(TEXT("Halls/Cathedral_End"), FVector(EndX, 0.0f, DeckTop));
 	for (const FVector& Hanging : {FVector(15350.0f, 430.0f, 3500.0f), FVector(16700.0f, -470.0f, 3300.0f), FVector(17950.0f, 480.0f, 3700.0f)})
 	{
-		Pieces += Place(TEXT("Cathedral_HangingSlab"), Hanging);
+		Pieces += Place(TEXT("Halls/Cathedral_HangingSlab"), Hanging);
 	}
 	if (Pieces == 0)
 	{
@@ -205,14 +282,14 @@ int32 AAHHallShell::BuildStation()
 	int32 Pieces = 0;
 	for (int32 Bay = 0; Bay < RoofCount; ++Bay)
 	{
-		Pieces += Place(TEXT("Station_Roof"), FVector(StationFrontX + (Bay + 0.5f) * RoofPitch, 0.0f, 0.0f));
+		Pieces += Place(TEXT("Halls/Station_Roof"), FVector(StationFrontX + (Bay + 0.5f) * RoofPitch, 0.0f, 0.0f));
 	}
 	if (Pieces == 0)
 	{
 		return 0;
 	}
-	Pieces += Place(TEXT("Station_Portal"), FVector(StationFrontX, 0.0f, 0.0f));
-	Pieces += Place(TEXT("Station_Portal"), FVector(StationEndX, 0.0f, 0.0f), 180.0f);
+	Pieces += Place(TEXT("Halls/Station_Portal"), FVector(StationFrontX, 0.0f, 0.0f));
+	Pieces += Place(TEXT("Halls/Station_Portal"), FVector(StationEndX, 0.0f, 0.0f), 180.0f);
 
 	const TCHAR* const BaySigns[RoofCount] = {
 		TEXT("NORTH LINE   PLATFORM 02"), TEXT("CIVIL DEFENSE   EVACUATION"), TEXT("SERVICE SUSPENDED"),
@@ -252,6 +329,7 @@ void AAHHallShell::Tick(float DeltaSeconds)
 			}
 		}
 	};
+	Switch(StreetLights, -10000.0f, AHHallLayout::StationFrontX + 1500.0f);
 	Switch(CathedralLights, AHHallLayout::FrontX - 2600.0f, AHHallLayout::EndX + 1500.0f);
 	Switch(StationLights, AHHallLayout::StationFrontX - 3600.0f, AHHallLayout::StationEndX + 2500.0f);
 

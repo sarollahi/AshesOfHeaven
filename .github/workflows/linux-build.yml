@@ -93,6 +93,7 @@ jobs:
           path: |
             Content/Ashes/Characters/Soldier
             Content/Ashes/Environment/Halls
+            Content/Ashes/Environment/Street
           if-no-files-found: warn
 
       # A plain artifact loses the executable bits, so the game goes in as a tar archive.

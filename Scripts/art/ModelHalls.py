@@ -2,51 +2,17 @@
 
     blender -b --factory-startup -P Scripts/art/ModelHalls.py [-- preview folder [cathedral|station]]
 
-Writes Scripts/art/halls.json.gz for Scripts/AuthorModelledMeshes.py. X runs along the hall, Z is up
-and units are centimetres. AHHallShell.cpp places the bays; its spacing has to match PITCH here.
+Writes Scripts/art/halls.json.gz for Scripts/AuthorModelledMeshes.py. AHHallShell.cpp places the bays;
+its spacing has to match PITCH and STATION here.
 """
-import bpy,bmesh,gzip,json,math,os,random,sys
-from mathutils import Euler,Matrix,Vector
-ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..'))
+import bmesh,math,os,random,sys
+from mathutils import Vector
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from modelkit import INST,Preview,add,bar,box,export,strip
 ARGS=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 STONE,METAL,GLOW,PANEL,LAMP=0,1,2,3,4
-INST='/Game/Ashes/Materials/Instances/'
 SLOTS=[['Stone',INST+'MI_Erebus_RuinDark'],['Metal',INST+'MI_Erebus_Steel_Dark'],['Glow',INST+'MI_EmissiveGlyph_Cyan'],['Panel',INST+'MI_Erebus_Concrete_Panels'],['Lamp',INST+'MI_FireGlow_Orange']]
 PITCH=900.; STATION=800.
-PARTS={}
-
-def add(name,bm,mat,at=None):
-    for f in bm.faces: f.material_index=mat
-    if at is not None: bm.transform(at)
-    PARTS.setdefault(name,[]).append(bm)
-def bevel(bm,w,ang=40):
-    if w>0:
-        e=[x for x in bm.edges if len(x.link_faces)==2 and x.calc_face_angle(0)>math.radians(ang)]
-        bmesh.ops.bevel(bm,geom=e,offset=w,segments=1,affect='EDGES',clamp_overlap=True)
-def box(name,lo,hi,mat=STONE,bev=4.,top=1.,rot=None):
-    """top scales the upper end, for tapering"""
-    bm=bmesh.new(); bmesh.ops.create_cube(bm,size=1.); lo,hi=Vector(lo),Vector(hi); s=hi-lo
-    for v in bm.verts:
-        k=top if v.co.z>0 else 1.; v.co=Vector((v.co.x*s.x*k,v.co.y*s.y*k,v.co.z*s.z))
-    bevel(bm,min(bev,min(s)*.3))
-    m=Matrix.Translation((lo+hi)/2)
-    if rot: m=m@Euler([math.radians(a) for a in rot]).to_matrix().to_4x4()
-    add(name,bm,mat,m)
-def bar(name,a,b,r,mat=METAL,seg=10):
-    a,b=Vector(a),Vector(b); bm=bmesh.new(); bmesh.ops.create_cone(bm,cap_ends=True,segments=seg,radius1=r,radius2=r,depth=(b-a).length)
-    add(name,bm,mat,Matrix.Translation((a+b)/2)@(b-a).to_track_quat('Z','Y').to_matrix().to_4x4())
-def strip(name,pts,x0,x1,t,mat=STONE,bev=0.):
-    """a slab of thickness t that follows (y,z) points and runs from x0 to x1"""
-    bm=bmesh.new(); n=len(pts); out=[]
-    for i,(y,z) in enumerate(pts):
-        a=Vector(pts[max(i-1,0)]); b=Vector(pts[min(i+1,n-1)]); d=(b-a).normalized(); nrm=Vector((-d.y,d.x))
-        if nrm.y<0: nrm=-nrm
-        out.append((y+nrm.x*t,z+nrm.y*t))
-    R=[[bm.verts.new((x,y,z)) for y,z in r] for x in (x0,x1) for r in (pts,out)]
-    for i in range(n-1):
-        for q in ((R[0][i],R[0][i+1],R[2][i+1],R[2][i]),(R[1][i],R[3][i],R[3][i+1],R[1][i+1]),(R[0][i],R[1][i],R[1][i+1],R[0][i+1]),(R[2][i],R[2][i+1],R[3][i+1],R[3][i])): bm.faces.new(q)
-    for i in (0,n-1): bm.faces.new((R[0][i],R[2][i],R[3][i],R[1][i]))
-    bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bevel(bm,bev); add(name,bm,mat)
 
 def pier():
     n='Cathedral_Pier'; g=random.Random(11)      # the hall is towards -Y
@@ -170,51 +136,25 @@ def station_portal():
     for y in range(-700,701,200): box(n,(-160,y-20,1250),(0,y+20,1420),PANEL,8)
 
 pier(); wall(); vault(); slab(); endwall('Cathedral_Front',380,1000); endwall('Cathedral_End',670,900); station_roof(); station_portal()
-pieces={}; objs={}; total=0
-for n,bms in PARTS.items():
-    bm=bmesh.new()
-    for x in bms: m=bpy.data.meshes.new('t'); x.to_mesh(m); bm.from_mesh(m); x.free()
-    bmesh.ops.triangulate(bm,faces=bm.faces[:]); bm.verts.index_update()
-    pieces[n]=dict(v=[[round(c,1) for c in v.co] for v in bm.verts],t=[[v.index for v in f.verts] for f in bm.faces],m=[f.material_index for f in bm.faces]); total+=len(bm.faces); print(n,len(bm.faces))
-    m=bpy.data.meshes.new(n); bm.to_mesh(m); objs[n]=m; bm.free()
-out=dict(folder='/Game/Ashes/Environment/Halls',prefix='SM_',slots=SLOTS,pieces=pieces)
-with open(os.path.join(ROOT,'Scripts','art','halls.json.gz'),'wb') as f: f.write(gzip.compress(json.dumps(out,separators=(',',':')).encode(),9,mtime=0))
-print('TOTAL',total)
+objs=export('halls.json.gz','/Game/Ashes/Environment/Halls',SLOTS)
 if not ARGS: sys.exit(0)
 
-# ---- preview
-S=bpy.context.scene; [bpy.data.objects.remove(o) for o in list(S.objects)]
-def mat(n,c,r,metal=0.,em=0.):
-    m=bpy.data.materials.new(n); m.use_nodes=True; p=m.node_tree.nodes['Principled BSDF']; p.inputs['Base Color'].default_value=(*c,1); p.inputs['Roughness'].default_value=r; p.inputs['Metallic'].default_value=metal
-    if em: p.inputs['Emission Color'].default_value=(*c,1); p.inputs['Emission Strength'].default_value=em
-    return m
-which=ARGS[1] if len(ARGS)>1 else 'cathedral'; M=[mat('s',(.105,.108,.115),.9),mat('m',(.085,.088,.094),.6,.6),mat('g',(.45,.75,1.),.5,0,9. if which=='cathedral' else 3.),mat('p',(.165,.168,.166),.85),mat('l',(1.,.5,.16),.5,0,14.)]
-for m in objs.values(): [m.materials.append(x) for x in M]
-def put(n,loc,yaw=0): o=bpy.data.objects.new(n,objs[n]); o.location=loc; o.rotation_euler=(0,0,math.radians(yaw)); S.collection.objects.link(o)
-def floor(lo,hi,m):
-    bpy.ops.mesh.primitive_cube_add(size=1,location=((lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2)); o=bpy.context.object; o.scale=[b-a for a,b in zip(lo,hi)]; o.data.materials.append(m)
-def lamp(loc,e,c,size=60):
-    l=bpy.data.lights.new('l','POINT'); l.energy=e; l.color=c; l.shadow_soft_size=size; o=bpy.data.objects.new('l',l); o.location=loc; S.collection.objects.link(o)
+which=ARGS[1] if len(ARGS)>1 else 'cathedral'
+P=Preview(objs,[((.105,.108,.115),.9),((.085,.088,.094),.6,.6),((.45,.75,1.),.5,0,9. if which=='cathedral' else 3.),((.165,.168,.166),.85),((1.,.5,.16),.5,0,14.)])
 if which=='cathedral':
     for k in range(7):
         x=14200+900*k
-        for s in (-1,1): put('Cathedral_Pier',(x,s*1050,790),0 if s>0 else 180)
-        put('Cathedral_Vault',(x,0,790))
-        for s in (-1,1): put('Cathedral_Wall',(x+450,s*1240,790),0 if s>0 else 180)
-    put('Cathedral_End',(19950,0,790)); put('Cathedral_Front',(13950,0,790),180)
-    for x,y,z in ((15350,430,3500),(16700,-470,3300),(17950,480,3700)): put('Cathedral_HangingSlab',(x,y,z))
-    floor((14000,-300,740),(17200,300,790),M[1]); floor((17200,-600,740),(20100,600,790),M[1])
-    for s in (-1,1): floor((14000,s*320-20,790),(17200,s*320+20,900),M[1])
-    for k in range(6): lamp((14650+900*k,0,3300),4.e7,(.55,.75,1.),200)
-    cam,aim=(14500,-60,960),(19950,0,2050); size=(560,700)
+        for s in (-1,1): P.put('Cathedral_Pier',(x,s*1050,790),0 if s>0 else 180); P.put('Cathedral_Wall',(x+450,s*1240,790),0 if s>0 else 180)
+        P.put('Cathedral_Vault',(x,0,790))
+    P.put('Cathedral_End',(19950,0,790)); P.put('Cathedral_Front',(13950,0,790),180)
+    for x,y,z in ((15350,430,3500),(16700,-470,3300),(17950,480,3700)): P.put('Cathedral_HangingSlab',(x,y,z))
+    P.slab((14000,-300,740),(17200,300,790),1); P.slab((17200,-600,740),(20100,600,790),1)
+    for s in (-1,1): P.slab((14000,s*320-20,790),(17200,s*320+20,900),1)
+    for k in range(6): P.lamp((14650+900*k,0,3300),4.e7,(.55,.75,1.),200)
+    cam,aim,size=(14500,-60,960),(19950,0,2050),(560,700)
 else:
-    for k in range(5): put('Station_Roof',(2550+800*k,0,0))
-    put('Station_Portal',(2150,0,0)); put('Station_Portal',(6150,0,0),180)
-    floor((-500,-3000,-60),(7000,3000,-50),M[3])
-    for s in (-1,1): floor((2150,s*780-40,-50),(6150,s*780+40,600),M[3])
-    for k in range(5): lamp((2550+800*k,0,840),9.e6,(1.,.62,.3),100)
+    for k in range(5): P.put('Station_Roof',(2550+800*k,0,0)); P.lamp((2550+800*k,0,840),9.e6,(1.,.62,.3),100)
+    P.put('Station_Portal',(2150,0,0)); P.put('Station_Portal',(6150,0,0),180); P.slab((-500,-3000,-60),(7000,3000,-50),3)
+    for s in (-1,1): P.slab((2150,s*780-40,-50),(6150,s*780+40,600),3)
     cam,aim=((2350,-120,115),(5200,60,360)) if len(ARGS)<3 else ((300,-150,120),(2400,0,520)); size=(760,428)
-S.world=bpy.data.worlds.new('w'); S.world.use_nodes=True; S.world.node_tree.nodes['Background'].inputs[0].default_value=(.3,.36,.45,1); S.world.node_tree.nodes['Background'].inputs[1].default_value=.35
-S.render.engine='CYCLES'; S.cycles.samples=20; S.cycles.use_denoising=True; S.cycles.max_bounces=4; S.render.threads_mode='FIXED'; S.render.threads=4; S.render.resolution_x,S.render.resolution_y=size; S.view_settings.view_transform='AgX'; S.view_settings.exposure=0
-c=bpy.data.cameras.new('c'); c.lens=22; c.clip_end=1e6; o=bpy.data.objects.new('c',c); S.collection.objects.link(o); S.camera=o; o.location=cam; o.rotation_euler=(Vector(aim)-Vector(cam)).to_track_quat('-Z','Y').to_euler()
-S.render.filepath=os.path.join(ARGS[0],which+('2' if len(ARGS)>2 else '')+'.png'); bpy.ops.render.render(write_still=True)
+P.render(os.path.join(ARGS[0],which+('2' if len(ARGS)>2 else '')+'.png'),cam,aim,size)
