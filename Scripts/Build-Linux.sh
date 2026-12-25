@@ -43,6 +43,14 @@ echo "Building AshesOfHeaven Linux $CLIENT_CONFIG package..."
   "-archivedirectory=$OUTPUT_ROOT"
 
 PACKAGE="$OUTPUT_ROOT/Linux"
-[[ -x "$PACKAGE/AshesOfHeaven.sh" ]] || { echo "ERROR: no packaged game at $PACKAGE" >&2; exit 2; }
+if [[ ! -f "$PACKAGE/AshesOfHeaven.sh" ]]; then
+  echo "ERROR: no packaged game at $PACKAGE. The archive step wrote:" >&2
+  find "$OUTPUT_ROOT" -maxdepth 4 >&2
+  exit 2
+fi
+# The archive step copies file contents only, so the programs arrive without their executable bit.
+chmod +x "$PACKAGE"/*.sh
+find "$PACKAGE" -path '*/Binaries/Linux/*' -type f ! -name '*.*' -exec chmod +x {} +
+find "$PACKAGE" -path '*/Binaries/Linux/*' -type f -name 'AshesOfHeaven*' ! -name '*.debug' ! -name '*.sym' -exec chmod +x {} +
 install -m 755 "$SCRIPT_DIR/linux/play-low-spec.sh" "$PACKAGE/play-low-spec.sh"
 echo "Linux output: $PACKAGE ($(du -sh "$PACKAGE" | cut -f1))"
