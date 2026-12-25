@@ -218,6 +218,8 @@ protected:
 	void HandleEnemyLineupAssetsReady(FGuid RequestId, bool bSuccess, const TArray<UAHEnemyDefinition*>& Definitions, const FString& Error);
 	FGuid EnemyLineupLease;
 	TArray<TWeakObjectPtr<ACharacter>> EnemyLineupSubjects;
+	/** Shoots the lineup and photographs the fall, for judging deaths without playing. */
+	void ShootEnemyLineup();
 #endif
 	bool ValidateStageSpatialDefinition(const FAHStageSpatialDefinition& Definition, bool bLogDetails) const;
 	bool ValidateStageSpatialState(EAHChapterStage Stage, bool bLogDetails) const;

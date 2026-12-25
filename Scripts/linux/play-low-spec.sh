@@ -2,6 +2,10 @@
 set -euo pipefail
 
 # Starts the packaged game with everything turned down, for old or integrated graphics.
+#
+#   AH_QUALITY=2 ./play-low-spec.sh            0 is the lowest and the default, 3 is full quality.
+#   AH_WIDTH=1280 AH_HEIGHT=720 ./play-low-spec.sh
+#
 # Extra arguments go to the game, for example: ./play-low-spec.sh -NoFrontEnd
 #
 #   AH_SOFTWARE_VULKAN=1 ./play-low-spec.sh    draw on the processor instead. Far too slow to
@@ -18,9 +22,16 @@ if [[ "${AH_SOFTWARE_VULKAN:-0}" == "1" ]]; then
   extra+=(-AllowCPUDevices)
 fi
 
-low="sg.ViewDistanceQuality=0,sg.AntiAliasingQuality=0,sg.ShadowQuality=0"
-low+=",sg.GlobalIlluminationQuality=0,sg.ReflectionQuality=0,sg.PostProcessQuality=0"
-low+=",sg.TextureQuality=0,sg.EffectsQuality=0,sg.FoliageQuality=0,sg.ShadingQuality=0"
+quality="${AH_QUALITY:-0}"
+[[ "$quality" =~ ^[0-3]$ ]] || { echo "ERROR: AH_QUALITY must be 0, 1, 2 or 3." >&2; exit 2; }
+settings="sg.ResolutionQuality=$((60 + quality * 13))"
+for group in ViewDistance AntiAliasing Shadow GlobalIllumination Reflection PostProcess Texture Effects Foliage Shading; do
+  settings+=",sg.${group}Quality=$quality"
+done
+if (( quality < 2 )); then
+  # The cheaper of the two temporal filters. Without either, every edge crawls.
+  settings+=",r.AntiAliasingMethod=2"
+fi
 
 exec ./AshesOfHeaven.sh -vulkan -sm5 -windowed \
-  "-ResX=${AH_WIDTH:-960}" "-ResY=${AH_HEIGHT:-540}" "-dpcvars=$low" -log "${extra[@]}" "$@"
+  "-ResX=${AH_WIDTH:-960}" "-ResY=${AH_HEIGHT:-540}" "-dpcvars=$settings" -log "${extra[@]}" "$@"

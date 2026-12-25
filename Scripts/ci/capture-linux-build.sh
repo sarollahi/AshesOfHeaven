@@ -7,11 +7,12 @@ set -euo pipefail
 PACKAGE="$(cd "$1" && pwd)"
 mkdir -p "$2"
 OUTPUT="$(cd "$2" && pwd)"
+SAVED="$PACKAGE/AshesOfHeaven/Saved"
 
 sudo apt-get update -qq
 sudo apt-get install -y -qq xvfb xdotool imagemagick mesa-vulkan-drivers >/dev/null
 
-Xvfb :99 -screen 0 960x540x24 >/dev/null 2>&1 &
+Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 &
 XVFB=$!
 GAME=""
 stop() {
@@ -22,28 +23,74 @@ export DISPLAY=:99
 sleep 2
 
 status=0
-for scene in menu field; do
-  arguments=()
-  [[ "$scene" == "menu" ]] || arguments+=(-NoFrontEnd)
+
+# start <scene> <quality> <width> <height> [game arguments]
+start() {
+  scene="$1"
+  local quality="$2" width="$3" height="$4"
+  shift 4
   # Its own process group, so the game goes down with the script that started it.
-  AH_SOFTWARE_VULKAN=1 setsid "$PACKAGE/play-low-spec.sh" -nosound "${arguments[@]}" >"$OUTPUT/$scene.log" 2>&1 &
+  AH_SOFTWARE_VULKAN=1 AH_QUALITY="$quality" AH_WIDTH="$width" AH_HEIGHT="$height" \
+    setsid "$PACKAGE/play-low-spec.sh" -nosound "$@" >"$OUTPUT/$scene.log" 2>&1 &
   GAME=$!
-  for shot in 1 2 3 4; do
-    sleep 90
-    if ! kill -0 "$GAME" 2>/dev/null; then
-      echo "::warning::The game stopped by itself during the $scene run. See $scene.log."
-      status=1
-      break
-    fi
-    import -window root "$OUTPUT/$scene-$shot.png"
-    if [[ "$scene" == "field" && "$shot" == 3 ]]; then
-      # Without a window manager nothing has the keyboard until it is told to.
-      xdotool search --onlyvisible --name Ashes windowfocus --sync 2>/dev/null || true
-      xdotool keydown m sleep 2 keyup m
-    fi
-  done
+}
+
+alive() {
+  kill -0 "$GAME" 2>/dev/null && return 0
+  echo "::warning::The game stopped by itself during the $scene run. See $scene.log."
+  status=1
+  return 1
+}
+
+finish() {
   stop
   wait "$GAME" 2>/dev/null || true
   GAME=""
-done
+}
+
+photograph() { import -window root "$OUTPUT/$scene-$1.png"; }
+
+# wait_for <seconds> <file the game writes>
+wait_for() {
+  local end=$((SECONDS + $1))
+  while (( SECONDS < end )) && [[ ! -s "$2" ]]; do
+    kill -0 "$GAME" 2>/dev/null || break
+    sleep 3
+  done
+  sleep 3
+}
+
+# What the oldest supported computer shows: everything turned down.
+start menu 0 960 540
+sleep 80
+alive && photograph 1
+finish
+
+start field 0 960 540 -NoFrontEnd
+sleep 90
+if alive; then
+  photograph 1
+  # Without a window manager nothing has the keyboard until it is told to.
+  xdotool search --onlyvisible --name Ashes windowfocus --sync 2>/dev/null || true
+  xdotool keydown m sleep 2 keyup m
+  sleep 15
+  photograph map
+fi
+finish
+
+# Every frame counts as a tenth of a second however long it takes to draw, so slow drawing cannot
+# skip the moments these scenes are about.
+start enemies 1 960 540 -NoFrontEnd -ArtTarget=Enemies -ArtShoot -benchmark -fps=10
+wait_for 260 "$SAVED/EnemyDeath_4.png"
+alive || true
+finish
+
+# The street as a real graphics card would show it.
+start street 3 1280 720 -NoFrontEnd -ArtTarget=Erebus -benchmark -fps=8
+wait_for 420 "$SAVED/ArtTarget_Erebus.png"
+[[ -s "$SAVED/ArtTarget_Erebus.png" ]] || { alive && photograph 1; } || true
+finish
+
+cp "$SAVED"/EnemyLineup.png "$SAVED"/EnemyDeath_*.png "$SAVED"/ArtTarget_*.png "$OUTPUT/" 2>/dev/null || true
+ls -la "$OUTPUT"
 exit "$status"

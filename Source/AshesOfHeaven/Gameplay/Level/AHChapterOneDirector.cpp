@@ -37,6 +37,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/VolumetricCloudComponent.h"
+#include "Engine/DamageEvents.h"
 #include "Engine/PostProcessVolume.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/TextRenderComponent.h"
@@ -2790,6 +2791,43 @@ void AAHChapterOneDirector::HandleEnemyLineupAssetsReady(FGuid RequestId, bool b
 			UE_LOG(LogAshesOfHeaven, Display,
 				TEXT("[Phase4][ArtTarget] enemy_lineup screenshot requested: %s"), *ShotPath);
 		}), 8.0f, false);
+	if (FParse::Param(FCommandLine::Get(), TEXT("ArtShoot")))
+	{
+		ShootEnemyLineup();
+	}
+}
+
+void AAHChapterOneDirector::ShootEnemyLineup()
+{
+	constexpr float ShootAt = 9.0f;
+	FTimerHandle KillHandle;
+	GetWorldTimerManager().SetTimer(KillHandle, FTimerDelegate::CreateWeakLambda(this,
+		[this]()
+		{
+			for (int32 Index = 0; Index < EnemyLineupSubjects.Num(); ++Index)
+			{
+				AAHCombatantCharacter* Subject = Cast<AAHCombatantCharacter>(EnemyLineupSubjects[Index].Get());
+				if (!Subject)
+				{
+					continue;
+				}
+				// Alternating sides, so the picture shows bodies falling with the shot.
+				FHitResult Hit;
+				Hit.ImpactPoint = Subject->GetActorLocation() + FVector(-15.0f, 0.0f, 25.0f);
+				Hit.Location = Hit.ImpactPoint;
+				const FVector Direction = FVector(1.0f, Index % 2 == 0 ? 0.6f : -0.6f, 0.0f).GetSafeNormal();
+				Subject->TakeDamage(10000.0f, FPointDamageEvent(10000.0f, Hit, Direction, nullptr), nullptr, nullptr);
+			}
+		}), ShootAt, false);
+
+	const float Moments[] { 0.3f, 0.7f, 1.2f, 3.0f };
+	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Moments); ++Index)
+	{
+		FTimerHandle PhotoHandle;
+		const FString ShotPath = FPaths::Combine(FPaths::ProjectSavedDir(), FString::Printf(TEXT("EnemyDeath_%d.png"), Index + 1));
+		GetWorldTimerManager().SetTimer(PhotoHandle, FTimerDelegate::CreateWeakLambda(this,
+			[ShotPath]() { FScreenshotRequest::RequestScreenshot(ShotPath, false, false); }), ShootAt + Moments[Index], false);
+	}
 }
 #endif
 
