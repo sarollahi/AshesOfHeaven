@@ -14,6 +14,8 @@
 #include "Gameplay/Combat/AHInventoryComponent.h"
 #include "Gameplay/Checkpoints/AHCheckpointSubsystem.h"
 #include "Gameplay/Encounters/AHCombatEncounter.h"
+#include "Gameplay/Characters/AHSoldierArmor.h"
+#include "Gameplay/Level/AHHallShell.h"
 #include "Gameplay/Combat/AHCombatantCharacter.h"
 #include "Gameplay/Enemies/AHEnemyAssetSubsystem.h"
 #include "Gameplay/Enemies/AHEnemyDefinition.h"
@@ -1412,6 +1414,7 @@ void AAHChapterOneDirector::BuildVisualArtTargets()
 	// survives being saved into a streamed level.
 	BuildTransitSignage();
 	BuildCathedralGlyphs();
+	AAHHallShell::Build(GetWorld());
 	if (!IsAuthoredZoneActive(FName(TEXT("PresentDay"))))
 	{
 		BuildPresentDayArtTarget();
@@ -2289,6 +2292,25 @@ ASkeletalMeshActor* AAHChapterOneDirector::SpawnVisualCharacter(const TCHAR* Mes
 	{
 		Character->Tags.Add(DisplayId);
 	}
+	if (DisplayId == TEXT("MayaSerrin"))
+	{
+		FAHSoldierArmorLook Look;
+		Look.Plate = FLinearColor(0.110f, 0.120f, 0.130f);
+		AHSoldierArmor::Wear(*Mesh, Look);
+	}
+	else if (DisplayId == TEXT("LucianPresentDay") || DisplayId == TEXT("OtherLucian"))
+	{
+		FAHSoldierArmorLook Look;
+		Look.Plate = FLinearColor(0.022f, 0.023f, 0.026f);
+		Look.Trim = FLinearColor(0.012f, 0.012f, 0.014f);
+		Look.Cloth = FLinearColor(0.020f, 0.018f, 0.017f);
+		Look.bFieldPack = false;
+		if (DisplayId == TEXT("OtherLucian"))
+		{
+			Look.Visor = FLinearColor(0.16f, 0.52f, 0.62f);
+		}
+		AHSoldierArmor::Wear(*Mesh, Look);
+	}
 	return Character;
 }
 
@@ -3080,19 +3102,24 @@ void AAHChapterOneDirector::SpawnGreyboxLighting()
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
+	// Ahead of the player and a little to the right. Of the angles tried against the real street it is
+	// the one that lights the road and both rows of buildings about equally (roughly 30% of each).
+	// Lower or more sideways and the buildings shade the whole street.
+	const FRotator SunAngle(-32.0f, -160.0f, 0.0f);
 	if (ADirectionalLight* SunLight = GetWorld()->SpawnActor<ADirectionalLight>(
-		ADirectionalLight::StaticClass(), FVector(0.0f, 0.0f, 6000.0f), FRotator(-15.0f, -150.0f, 0.0f), SpawnParams))
+		ADirectionalLight::StaticClass(), FVector(0.0f, 0.0f, 6000.0f), SunAngle, SpawnParams))
 	{
 		SunLight->SetMobility(EComponentMobility::Movable);
 		// Re-assert the key angle after mobility: in-editor sessions have been observed
-		// with the spawn rotation replaced (pitch -61 toplight), which flattens the
-		// entire tonal recipe. The raking -15 pitch is load-bearing for the look.
-		SunLight->SetActorRotation(FRotator(-15.0f, -150.0f, 0.0f));
+		// with the spawn rotation replaced (pitch -61 toplight).
+		SunLight->SetActorRotation(SunAngle);
 		if (UDirectionalLightComponent* SunComponent = Cast<UDirectionalLightComponent>(SunLight->GetLightComponent()))
 		{
-			// A low, cloud-diffused key; exposure and local practicals are calibrated together.
-			SunComponent->SetIntensity(320.0f);
-			SunComponent->SetLightColor(FLinearColor(0.82f, 0.86f, 0.95f));
+			// A break in the storm: slightly warm against the cool sky, and about half of it reaches
+			// the ground. Dim for a sun, so the fires and lamps still count.
+			SunComponent->SetIntensity(150.0f);
+			SunComponent->SetLightColor(FLinearColor(1.0f, 0.89f, 0.76f));
+			SunComponent->CloudScatteredLuminanceScale = FLinearColor(0.45f, 0.52f, 0.64f);
 			SunComponent->SetAtmosphereSunLight(true);
 			SunComponent->SetCastShadows(true);
 			SunComponent->DynamicShadowCascades = 4;
@@ -3104,18 +3131,19 @@ void AAHChapterOneDirector::SpawnGreyboxLighting()
 	{
 		if (USkyAtmosphereComponent* Atmosphere = SkyAtmosphere->GetComponent())
 		{
-			// Overcast gray war sky, not a black void: packaged captures with heavy Mie
-			// absorption rendered the deck near-black with a visible sun disk. Scattering
-			// up, absorption down, multiscatter up = diffuse gray dome the clouds sit in.
+			// Grey rather than blue, at about the density of real air. The scale used to be 2.2, some
+			// twenty times that, and let less than one part in 25,000 of the sunlight through: no
+			// shadows, no lit side to anything, only an even grey.
 			Atmosphere->GroundAlbedo = FColor(60, 62, 66);
 			Atmosphere->RayleighScattering = FLinearColor(0.30f, 0.32f, 0.36f);
-			Atmosphere->RayleighScatteringScale = 2.2f;
+			Atmosphere->RayleighScatteringScale = 0.10f;
 			Atmosphere->MieScattering = FLinearColor(0.150f, 0.155f, 0.165f);
 			Atmosphere->MieScatteringScale = 0.6f;
 			Atmosphere->MieAbsorption = FLinearColor(0.007f, 0.008f, 0.009f);
 			Atmosphere->MieAbsorptionScale = 0.015f;
 			Atmosphere->MieAnisotropy = 0.75f;
-			Atmosphere->MultiScatteringFactor = 4.0f;
+			Atmosphere->MultiScatteringFactor = 1.0f;
+			Atmosphere->SkyLuminanceFactor = FLinearColor(0.65f, 0.80f, 1.05f);
 			Atmosphere->MarkRenderStateDirty();
 		}
 	}
@@ -3147,17 +3175,10 @@ void AAHChapterOneDirector::SpawnGreyboxLighting()
 			// Real-time capture sources ambient from the atmosphere; a static capture of an
 			// unlit scene would just bake black.
 			SkyComponent->SetRealTimeCapture(true);
-			// The only midtone knob that is nearly free on the fog aperture: a SkyLight is a
-			// lighting-only actor, so it lifts road and walls without rendering the sky the
-			// aperture is made of (that is SkyAtmosphere + VolumetricCloud, untouched). At 0.75
-			// the ground was receiving ~7 lux against surfaces returning 1% of it, which is what
-			// put 75% of the frame below V=0.08.
-			// Back to 1.30, and it stays there. 1.30 -> 1.65 was measured in isolation and moved
-			// the frame median by less than one 8-bit code value: auto-exposure is free to adapt
-			// between 0.03 and 3.0 EV100, so it meters away whatever extra light is added. Adding
-			// SkyLight is a dead lever for tone here; it only costs Lumen. The exposure target and
-			// the tone curve are the levers that survive metering.
-			SkyComponent->SetIntensity(1.30f);
+			// Sets how dark the shade is compared with the sun. It did nothing visible while the haze
+			// blocked the sun, because then it was the only light and exposure cancelled any change.
+			SkyComponent->SetIntensity(3.2f);
+			SkyComponent->SetLightColor(FLinearColor(0.61f, 0.77f, 1.0f));
 			// Grey uplight instead of a second directional: lifts vertical architecture
 			// without competing for the single forward-shading directional slot (the
 			// competition warning renders on screen in Development builds).
@@ -3197,30 +3218,30 @@ void AAHChapterOneDirector::SpawnGreyboxLighting()
 		}
 	}
 
-	// One unbound post volume unifies grade across the chapter: restrained saturation,
-	// slight contrast, low bloom so emissives stay embers rather than neon.
+	// One unbound post volume unifies grade across the chapter: slight contrast and saturation,
+	// low bloom so emissives stay embers rather than neon.
 	if (APostProcessVolume* Post = GetWorld()->SpawnActor<APostProcessVolume>(APostProcessVolume::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams))
 	{
 		Post->bUnbound = true;
 		Post->BlendWeight = 1.0f;
 		Post->Settings.bOverride_ColorSaturation = true;
-		Post->Settings.ColorSaturation = FVector4(0.88f, 0.90f, 0.96f, 1.0f);
+		Post->Settings.ColorSaturation = FVector4(1.10f, 1.10f, 1.10f, 1.0f);
 		Post->Settings.bOverride_ColorContrast = true;
-		Post->Settings.ColorContrast = FVector4(1.02f, 1.02f, 1.02f, 1.0f);
+		Post->Settings.ColorContrast = FVector4(1.05f, 1.05f, 1.05f, 1.0f);
 		Post->Settings.bOverride_BloomIntensity = true;
 		Post->Settings.BloomIntensity = 0.42f;
 		Post->Settings.bOverride_VignetteIntensity = true;
 		Post->Settings.VignetteIntensity = 0.20f;
-		// EV100 range for the 320-lux key. Preserve practical-light color and readable
-		// foreground shadows while the sky retains a darker storm ceiling.
+		// The low end is for the station and the Cathedral, which are lit by their own lamps. The
+		// high end is the sunlit street.
 		Post->Settings.bOverride_AutoExposureMinBrightness = true;
 		Post->Settings.AutoExposureMinBrightness = 3.2f;
 		Post->Settings.bOverride_AutoExposureMaxBrightness = true;
-		Post->Settings.AutoExposureMaxBrightness = 6.0f;
+		Post->Settings.AutoExposureMaxBrightness = 7.0f;
 		Post->Settings.bOverride_FilmToe = true;
-		Post->Settings.FilmToe = 0.40f;
+		Post->Settings.FilmToe = 0.45f;
 		Post->Settings.bOverride_AutoExposureBias = true;
-		Post->Settings.AutoExposureBias = 0.35f;
+		Post->Settings.AutoExposureBias = -0.35f;
 	}
 
 	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Phase4.5][Presentation] lighting profile=ErebusWar clouds=volumetric fog=volumetric post=graded"));

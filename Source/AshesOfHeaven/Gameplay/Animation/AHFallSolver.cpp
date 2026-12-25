@@ -205,7 +205,8 @@ bool FAHFallSolver::Build(TConstArrayView<int32> Parents, TConstArrayView<FAHJoi
 		Trunk = KnownTrunk;
 		Used[Trunk] = true;
 	}
-	for (int32 Joint = 0; Joint < Count && KnownTrunk != Trunk; ++Joint)
+	const bool bSearch = Trunk == INDEX_NONE;
+	for (int32 Joint = 0; bSearch && Joint < Count; ++Joint)
 	{
 		if (Used[Joint] && FindUsedAncestor(Joint) < 0 && (Trunk == INDEX_NONE || Carried[Joint] > Carried[Trunk]))
 		{
@@ -459,6 +460,10 @@ void FAHFallSolver::Advance(double Seconds)
 	{
 		return;
 	}
+	if (Elapsed <= 0.0)
+	{
+		MakeRoom();
+	}
 	// A long hitch drops the body a little late rather than through the floor.
 	Remainder = FMath::Min(Remainder + Seconds, 0.25);
 	bool bMoved = false;
@@ -474,6 +479,43 @@ void FAHFallSolver::Advance(double Seconds)
 	}
 }
 
+void FAHFallSolver::MakeRoom()
+{
+	if (Surface.Heights.Num() != FAHFallSurface::GridSize * FAHFallSurface::GridSize)
+	{
+		return;
+	}
+	for (const FNode& Node : Nodes)
+	{
+		// The grid is coarse, so everything the joint can touch comes down with it.
+		const double Floor = Node.Position.Z - Node.Radius;
+		for (int32 Y = 0; Y < FAHFallSurface::GridSize; ++Y)
+		{
+			for (int32 X = 0; X < FAHFallSurface::GridSize; ++X)
+			{
+				const FVector2D Offset = FAHFallSurface::GetSampleOffset(X, Y);
+				double& Height = Surface.Heights[Y * FAHFallSurface::GridSize + X];
+				if (Height > Floor && FMath::Abs(Surface.Centre.X + Offset.X - Node.Position.X) < FAHFallSurface::Spacing
+					&& FMath::Abs(Surface.Centre.Y + Offset.Y - Node.Position.Y) < FAHFallSurface::Spacing)
+				{
+					Height = Floor;
+				}
+			}
+		}
+	}
+}
+
+double FAHFallSolver::MeasureEnergy(double Seconds) const
+{
+	double Total = 0.0;
+	for (const FNode& Node : Nodes)
+	{
+		Total += ((Node.Position - Node.Previous).SizeSquared() / (Seconds * Seconds * 2.0)
+			+ Node.Position.Z * AHFall::Gravity) / Node.InverseMass;
+	}
+	return Total;
+}
+
 void FAHFallSolver::Substep(double Seconds)
 {
 	Elapsed += Seconds;
@@ -486,6 +528,9 @@ void FAHFallSolver::Substep(double Seconds)
 		Node.Previous = Node.Position;
 		Node.Position += Move + FVector(0.0, 0.0, -AHFall::Gravity * Seconds * Seconds);
 	}
+	// What the shot and its own movement gave the body. Measured before the limits act, so being
+	// eased out of a crate never counts as speed.
+	Energy = FMath::Min(Energy, MeasureEnergy(Seconds));
 
 	// Muscles give out over the first moments, so legs buckle instead of vanishing from under it.
 	const double Muscle = 0.14 * (1.0 - AHFall::Smooth(0.0, 0.32, Elapsed));

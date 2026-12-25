@@ -110,6 +110,10 @@ private:
 		int32 After = 0;
 	};
 
+	/** Lowers the ground wherever the body already stands in something solid. Bodies die against cover
+	 *  all the time, and being pushed out of a crate would launch them. */
+	void MakeRoom();
+	double MeasureEnergy(double Seconds) const;
 	void Substep(double Seconds);
 	void SolveLink(const FLink& Link);
 	void HoldPose(double Strength);

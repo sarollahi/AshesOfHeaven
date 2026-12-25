@@ -227,6 +227,10 @@ void UAHTacticalMapSubsystem::SurveyRow(int32 Row)
 			}
 		}
 	}
+	// Whoever walks into the level while it is being surveyed is not a wall.
+	FCollisionResponseParams Scenery;
+	Scenery.CollisionResponse.SetResponse(ECC_Pawn, ECR_Ignore);
+	Scenery.CollisionResponse.SetResponse(ECC_Vehicle, ECR_Ignore);
 	// Knee to head of a standing player.
 	const FCollisionShape BodyShape = FCollisionShape::MakeBox(FVector(30.0f, 30.0f, 62.0f));
 	const double Y = Survey.Min.Y + (Row + 0.5) * Survey.CellSize;
@@ -249,7 +253,7 @@ void UAHTacticalMapSubsystem::SurveyRow(int32 Row)
 			Survey.Kind[Cell] = EAHMapKind::Nothing;
 		}
 		Survey.Blocked[Cell] = FMath::Abs(Y) > WalkableHalfWidth
-			|| World->OverlapBlockingTestByChannel(FVector(WorldX, Y, Floor + 116.0), FQuat::Identity, ECC_Pawn, BodyShape, Body) ? 1 : 0;
+			|| World->OverlapBlockingTestByChannel(FVector(WorldX, Y, Floor + 116.0), FQuat::Identity, ECC_Pawn, BodyShape, Body, Scenery) ? 1 : 0;
 	}
 }
 

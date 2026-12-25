@@ -35,6 +35,7 @@ mkdir -p "$OUTPUT_ROOT"
 
 echo "Building AshesOfHeaven Linux $CLIENT_CONFIG package..."
 "$UBT" AshesOfHeavenEditor Linux Development "-project=$PROJECT_FILE" -WaitMutex -NoHotReload
+bash "$SCRIPT_DIR/ci/author-missing-assets.sh" "$ENGINE_ROOT"
 "$UBT" AshesOfHeaven Linux "$CLIENT_CONFIG" "-project=$PROJECT_FILE" -WaitMutex -NoHotReload
 "$UAT" BuildCookRun \
   "-project=$PROJECT_FILE" -noP4 -unattended -utf8output \

@@ -253,11 +253,11 @@ INSTANCES = {
     # name: (parent master, BaseTint, scalar params, texture family or None)
     # Phase 4.7 PBR retune: surface materials ride M_ErebusSurface, which samples
     # the baked procedural texture sets (albedo detail x tint, normal, roughness).
-    # Concrete albedos lift again: the gate feedback said the walls crush so dark
-    # the secondary geometry is lost. Ground stays dark/wet like the reference.
-    "MI_Erebus_Concrete_Dry":    ("M_ErebusSurface", (0.230, 0.222, 0.204), {"Roughness": 0.92, "GrimeAmount": 0.30, "WearAmount": 0.30, "Wetness": 0.0}, "concrete"),
-    "MI_Erebus_Concrete_Light":  ("M_ErebusSurface", (0.420, 0.410, 0.385), {"Roughness": 0.90, "GrimeAmount": 0.22, "WearAmount": 0.26, "Wetness": 0.0}, "concrete"),
-    "MI_Erebus_Concrete_Panels": ("M_ErebusSurface", (0.260, 0.252, 0.230), {"Roughness": 0.90, "GrimeAmount": 0.34, "WearAmount": 0.45, "Wetness": 0.0}, "concrete"),
+    # The albedos were lifted to beige while the haze kept every ray of sun off the street.
+    # With daylight reaching the ground they are back to neutral concrete values.
+    "MI_Erebus_Concrete_Dry":    ("M_ErebusSurface", (0.145, 0.146, 0.142), {"Roughness": 0.92, "GrimeAmount": 0.30, "WearAmount": 0.30, "Wetness": 0.0}, "concrete"),
+    "MI_Erebus_Concrete_Light":  ("M_ErebusSurface", (0.235, 0.238, 0.236), {"Roughness": 0.90, "GrimeAmount": 0.22, "WearAmount": 0.26, "Wetness": 0.0}, "concrete"),
+    "MI_Erebus_Concrete_Panels": ("M_ErebusSurface", (0.165, 0.168, 0.166), {"Roughness": 0.90, "GrimeAmount": 0.34, "WearAmount": 0.45, "Wetness": 0.0}, "concrete"),
     "MI_Erebus_Concrete_Wet":    ("M_ErebusSurface", (0.085, 0.088, 0.092), {"Roughness": 0.55, "GrimeAmount": 0.40, "Wetness": 0.55}, "concrete"),
     "MI_Erebus_Concrete_Burned": ("M_ErebusSurface", (0.060, 0.055, 0.050), {"Roughness": 0.96, "GrimeAmount": 0.65, "DamageMaskStrength": 0.75, "Wetness": 0.0}, "concrete"),
     "MI_Erebus_Steel_Dark":      ("M_ErebusSurface", (0.085, 0.088, 0.094), {"Roughness": 0.70, "Metallic": 0.80, "GrimeAmount": 0.40, "WearAmount": 0.38}, "metal"),
@@ -265,16 +265,16 @@ INSTANCES = {
     "MI_Erebus_Steel_Olive":     ("M_ErebusSurface", (0.085, 0.095, 0.068), {"Roughness": 0.82, "Metallic": 0.30, "GrimeAmount": 0.45, "WearAmount": 0.55}, "metal"),
     "MI_Erebus_Metal_Bare":      ("M_ErebusSurface", (0.175, 0.175, 0.180), {"Roughness": 0.55, "Metallic": 0.90, "GrimeAmount": 0.32, "WearAmount": 0.55}, "metal"),
     "MI_Erebus_Steel_Scorched":  ("M_ErebusSurface", (0.034, 0.031, 0.028), {"Roughness": 0.96, "Metallic": 0.35, "GrimeAmount": 0.75, "DamageMaskStrength": 0.85}, "metal"),
-    "MI_Erebus_Mud":             ("M_ErebusSurface", (0.018, 0.014, 0.011), {"Roughness": 0.95, "GrimeAmount": 0.50, "Wetness": 0.38}, "mud"),
+    "MI_Erebus_Mud":             ("M_ErebusSurface", (0.036, 0.030, 0.024), {"Roughness": 0.95, "GrimeAmount": 0.50, "Wetness": 0.38}, "mud"),
     # Dark wet pavement for horizontal ground surfaces: the gate feedback said the
     # foreground ground reads bright/flat vs the reference's dark wet battlefield.
     # Round-5 correction: the previous values (1.0-1.8% linear) were below the darkest
     # natural material on earth (~4%) - real asphalt is 7-12%, weathered concrete 20-35%.
-    # These are still a deep wet-street read at 1.6-3.4%, but they return enough light to
+    # These are still a deep wet-street read at 3.6-5.4%, but they return enough light to
     # be a surface rather than a hole. Exposure is pinned (see the AutoExposureMinBrightness
     # comment in AHChapterOneDirector), so this does not get metered away.
-    "MI_Erebus_Concrete_Ground": ("M_ErebusSurface", (0.029, 0.030, 0.034), {"Roughness": 0.90, "GrimeAmount": 0.55, "WearAmount": 0.50, "Wetness": 0.30}, "concrete"),
-    "MI_Erebus_RoadAsphalt":     ("M_ErebusSurface", (0.016, 0.016, 0.019), {"Roughness": 0.94, "GrimeAmount": 0.48, "WearAmount": 0.55, "Wetness": 0.28}, "asphalt"),
+    "MI_Erebus_Concrete_Ground": ("M_ErebusSurface", (0.048, 0.050, 0.054), {"Roughness": 0.90, "GrimeAmount": 0.55, "WearAmount": 0.50, "Wetness": 0.30}, "concrete"),
+    "MI_Erebus_RoadAsphalt":     ("M_ErebusSurface", (0.036, 0.037, 0.041), {"Roughness": 0.94, "GrimeAmount": 0.48, "WearAmount": 0.55, "Wetness": 0.28}, "asphalt"),
     "MI_Erebus_WreckMetal":      ("M_ErebusSurface", (0.130, 0.082, 0.052), {"Roughness": 0.92, "Metallic": 0.55, "GrimeAmount": 0.65, "DamageMaskStrength": 0.85}, "metal"),
     # Phase 4.9 chroma separation: the gate feedback said every surface sat in one
     # grey-brown family. Rust for pipework/traps, faded red for signage accents,

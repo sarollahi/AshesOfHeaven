@@ -85,11 +85,17 @@ wait_for 260 "$SAVED/EnemyDeath_4.png"
 alive || true
 finish
 
+# place <scene> <quality> <seconds> <target>
+place() {
+  start "$1" "$2" 960 540 -NoFrontEnd "-ArtTarget=$4" -benchmark -fps=4
+  wait_for "$3" "$SAVED/ArtTarget_$4.png"
+  [[ -s "$SAVED/ArtTarget_$4.png" ]] || { alive && photograph 1; } || true
+  finish
+}
+place station 1 130 Transit
+place cathedral 1 130 Cathedral
 # The street as a real graphics card would show it.
-start street 3 1280 720 -NoFrontEnd -ArtTarget=Erebus -benchmark -fps=8
-wait_for 420 "$SAVED/ArtTarget_Erebus.png"
-[[ -s "$SAVED/ArtTarget_Erebus.png" ]] || { alive && photograph 1; } || true
-finish
+place street 3 330 Erebus
 
 cp "$SAVED"/EnemyLineup.png "$SAVED"/EnemyDeath_*.png "$SAVED"/ArtTarget_*.png "$OUTPUT/" 2>/dev/null || true
 ls -la "$OUTPUT"

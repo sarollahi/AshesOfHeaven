@@ -1,4 +1,5 @@
 #include "Gameplay/Combat/AHCombatantCharacter.h"
+#include "Gameplay/Characters/AHSoldierArmor.h"
 #include "AshesOfHeaven.h"
 #include "Gameplay/Audio/AHAudioSubsystem.h"
 #include "Gameplay/Audio/AHAudioPaletteData.h"
@@ -366,6 +367,7 @@ void AAHCombatantCharacter::RequestLegacyPresentationAsync()
 	};
 	for (const TSoftObjectPtr<UMaterialInterface>& Material : HumanBodyMaterials) Paths.AddUnique(Material.ToSoftObjectPath());
 	for (const TSoftObjectPtr<UMaterialInterface>& Material : VeilBodyMaterials) Paths.AddUnique(Material.ToSoftObjectPath());
+	if (WearsFieldArmor()) Paths.Append(AHSoldierArmor::GetAssetPaths());
 	LegacyPresentationHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
 		Paths, FStreamableDelegate::CreateUObject(this, &ThisClass::HandleLegacyPresentationLoaded));
 }
@@ -492,9 +494,9 @@ void AAHCombatantCharacter::ApplyBodyPaint(USkeletalMeshComponent* Body, int32 S
 	Paint->SetVectorParameterValue(TEXT("BaseTint"), BodyTint);
 	Paint->SetScalarParameterValue(TEXT("Roughness"), 0.55f);
 	Paint->SetScalarParameterValue(TEXT("Metallic"), 0.10f);
-	// Procedural surface break-up, so a single flat tint does not read as a paper cut-out.
-	Paint->SetScalarParameterValue(TEXT("GrimeAmount"), 0.45f);
-	Paint->SetScalarParameterValue(TEXT("WearAmount"), 0.40f);
+	// Light only: the stains are placed in the world, so strong ones slide over a walking body.
+	Paint->SetScalarParameterValue(TEXT("GrimeAmount"), 0.12f);
+	Paint->SetScalarParameterValue(TEXT("WearAmount"), 0.10f);
 	Paint->SetScalarParameterValue(TEXT("EdgeVariation"), 0.35f);
 	// Kept for any body still wearing the mannequin master: a no-op on the faction materials.
 	Paint->SetVectorParameterValue(TEXT("Paint Tint"), BodyTint);
@@ -604,6 +606,10 @@ void AAHCombatantCharacter::ApplyFactionAppearance()
 		{
 			ApplyBodyPaint(Body, SlotIndex, SkinMaterial);
 		}
+	}
+	if (WearsFieldArmor())
+	{
+		AHSoldierArmor::Wear(*Body);
 	}
 }
 

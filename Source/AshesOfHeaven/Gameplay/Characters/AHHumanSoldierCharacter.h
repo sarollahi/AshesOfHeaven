@@ -18,4 +18,7 @@ public:
 	TSubclassOf<AAHWeaponBase> WeaponClass;
 
 	virtual void BeginPlay() override;
+
+protected:
+	virtual bool WearsFieldArmor() const override { return true; }
 };

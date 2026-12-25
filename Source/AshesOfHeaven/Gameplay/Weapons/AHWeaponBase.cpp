@@ -24,9 +24,26 @@
 #include "NiagaraComponent.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Sound/SoundBase.h"
 #include "TimerManager.h"
+
+namespace AHWeaponFinish
+{
+	/** The metal's stains are placed in the world, so on something carried they would slide across it. */
+	void Apply(USkeletalMeshComponent& Mesh, UMaterialInterface& Material)
+	{
+		for (int32 Index = 0; Index < Mesh.GetNumMaterials(); ++Index)
+		{
+			if (UMaterialInstanceDynamic* Finish = Mesh.CreateDynamicMaterialInstance(Index, &Material))
+			{
+				Finish->SetScalarParameterValue(TEXT("GrimeAmount"), 0.0f);
+				Finish->SetScalarParameterValue(TEXT("WearAmount"), 0.0f);
+			}
+		}
+	}
+}
 
 AAHWeaponBase::AAHWeaponBase()
 {
@@ -122,7 +139,7 @@ void AAHWeaponBase::ApplyStreamedLoadout(const FAHEnemyLoadout& Loadout)
 		if (USkeletalMesh* Mesh = Loadout.WeaponMesh.Get()) WeaponMesh->SetSkeletalMesh(Mesh);
 		if (UMaterialInterface* Material = Loadout.WeaponMaterial.Get())
 		{
-			for (int32 Index = 0; Index < WeaponMesh->GetNumMaterials(); ++Index) WeaponMesh->SetMaterial(Index, Material);
+			AHWeaponFinish::Apply(*WeaponMesh, *Material);
 		}
 	}
 	if (CapacitorMesh)
@@ -172,7 +189,7 @@ void AAHWeaponBase::HandleLegacyPresentationLoaded()
 		if (UMaterialInterface* Material = Cast<UMaterialInterface>(FSoftObjectPath(
 			TEXT("/Game/Ashes/Materials/Instances/MI_HumanMetal_Dark.MI_HumanMetal_Dark")).ResolveObject()))
 		{
-			for (int32 Index = 0; Index < WeaponMesh->GetNumMaterials(); ++Index) WeaponMesh->SetMaterial(Index, Material);
+			AHWeaponFinish::Apply(*WeaponMesh, *Material);
 		}
 	}
 	if (CapacitorMesh)

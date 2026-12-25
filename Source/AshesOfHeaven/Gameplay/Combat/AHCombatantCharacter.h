@@ -271,6 +271,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Combat", meta=(ClampMin=0.0))
 	float CorpseLifeSpan = 30.0f;
 
+	/** Whether this body is a soldier in armour rather than a creature or an unseen first person body. */
+	virtual bool WearsFieldArmor() const { return false; }
 	void ApplyFactionAppearance();
 	/** Places and dims the fill relative to the body it is lighting. A fixed offset points a
 	 *  point light at the chest of a two-metre soldier and buries it inside a hound's back,

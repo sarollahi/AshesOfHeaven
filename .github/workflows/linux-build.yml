@@ -85,6 +85,16 @@ jobs:
           CLIENT_CONFIG: Development
         run: bash Scripts/Build-Linux.sh
 
+      # Anything a script made because it was missing. Commit it and later builds skip that step.
+      - name: Upload new assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: authored-assets
+          path: |
+            Content/Ashes/Characters/Soldier
+            Content/Ashes/Environment/Halls
+          if-no-files-found: warn
+
       # A plain artifact loses the executable bits, so the game goes in as a tar archive.
       - name: Compress the game
         run: |

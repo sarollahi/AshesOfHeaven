@@ -20,6 +20,8 @@ if [[ "${AH_SOFTWARE_VULKAN:-0}" == "1" ]]; then
   [[ -n "$driver" ]] || { echo "ERROR: install mesa-vulkan-drivers for software rendering." >&2; exit 2; }
   export VK_DRIVER_FILES="$driver" VK_ICD_FILENAMES="$driver"
   extra+=(-AllowCPUDevices)
+  # One frame can take minutes on a processor. The engine assumes a hang after one.
+  slow=",g.TimeoutForBlockOnRenderFence=1200000"
 fi
 
 quality="${AH_QUALITY:-0}"
@@ -34,4 +36,4 @@ if (( quality < 2 )); then
 fi
 
 exec ./AshesOfHeaven.sh -vulkan -sm5 -windowed \
-  "-ResX=${AH_WIDTH:-960}" "-ResY=${AH_HEIGHT:-540}" "-dpcvars=$settings" -log "${extra[@]}" "$@"
+  "-ResX=${AH_WIDTH:-960}" "-ResY=${AH_HEIGHT:-540}" "-dpcvars=$settings${slow:-}" -log "${extra[@]}" "$@"
