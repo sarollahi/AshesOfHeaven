@@ -3,7 +3,7 @@
 UnrealEditor-Cmd AshesOfHeaven.uproject -run=pythonscript -script="Scripts/AuthorModelledMeshes.py"
 
 Every Scripts/art/*.json.gz names its asset folder, material slots and pieces; the script beside it
-wrote it. Existing assets are updated in place.
+wrote it. Existing assets are updated in place, or left alone when AH_ONLY_MISSING=1.
 """
 import glob
 import gzip
@@ -13,6 +13,7 @@ import os
 import unreal
 
 SOURCES = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "Scripts", "art", "*.json.gz")
+ONLY_MISSING = os.environ.get("AH_ONLY_MISSING") == "1"
 
 
 def result_of(value, kind):
@@ -85,7 +86,10 @@ def run():
             kit = json.load(handle)
         unreal.EditorAssetLibrary.make_directory(kit["folder"])
         for name, piece in kit["pieces"].items():
-            save("%s/%s%s" % (kit["folder"], kit["prefix"], name), build(piece, len(kit["slots"])), kit["slots"])
+            path = "%s/%s%s" % (kit["folder"], kit["prefix"], name)
+            if ONLY_MISSING and unreal.EditorAssetLibrary.does_asset_exist(path):
+                continue
+            save(path, build(piece, len(kit["slots"])), kit["slots"])
         unreal.log("[ModelledMeshes] %s: %d pieces" % (os.path.basename(source), len(kit["pieces"])))
 
 

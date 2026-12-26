@@ -17,6 +17,7 @@
 #include "Gameplay/Combat/AHCombatantCharacter.h"
 #include "Gameplay/Combat/AHGameplayTypes.h"
 #include "Gameplay/Combat/AHHealthComponent.h"
+#include "Gameplay/Level/AHHallShell.h"
 #include "Gameplay/Level/AHSceneryCollision.h"
 #include "Gameplay/Vehicles/AHManticoreVehicle.h"
 #include "Misc/App.h"
@@ -204,6 +205,13 @@ void UAHTacticalMapSubsystem::BeginSurvey()
 		{
 			// People move, and the greybox blocks cannot be seen: neither belongs on the map.
 			Ignored.Add(*It);
+		}
+		else if (It->IsA<AAHHallShell>())
+		{
+			for (UActorComponent* Floor : It->GetComponentsByTag(UPrimitiveComponent::StaticClass(), AAHHallShell::MapRoadTag))
+			{
+				Kinds.Add(CastChecked<UPrimitiveComponent>(Floor), EAHMapKind::Road);
+			}
 		}
 	}
 	NextRow = 0;

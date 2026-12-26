@@ -17,6 +17,7 @@
 #include "Gameplay/Game/AHCombatPlayerController.h"
 #include "Gameplay/Level/AHChapterOneDirector.h"
 #include "Gameplay/Level/AHSceneryCollision.h"
+#include "Gameplay/Level/AHHallShell.h"
 #include "Gameplay/Map/AHMapPainter.h"
 #include "Gameplay/Map/AHTacticalMapSubsystem.h"
 #include "HAL/PlatformTime.h"
@@ -1032,6 +1033,14 @@ bool FAHLevelOneMapSurveyTest::RunTest(const FString& Parameters)
 	for (const double X : {-1400.0, 1050.0, 5000.0, 9000.0, 12700.0, 16000.0, 22000.0})
 	{
 		TestTrue(FString::Printf(TEXT("The route is open on the map at X=%.0f"), X), Survey.Reach[CellAt(X, 0.0)] != 0);
+	}
+	// The modelled stair and walkway have no collision of their own, so the map has to be told about them.
+	if (AAHHallShell::IsInstalled(TEXT("Halls/Cathedral_DeckWide")) && AAHHallShell::IsInstalled(TEXT("Halls/Cathedral_Stair")))
+	{
+		for (const double X : {12700.0, 15000.0, 16000.0, 22000.0, 24000.0})
+		{
+			TestTrue(FString::Printf(TEXT("The Cathedral route is drawn as road at X=%.0f"), X), Survey.Kind[CellAt(X, 0.0)] == EAHMapKind::Road);
+		}
 	}
 	TestTrue(TEXT("The north street wall is on the map"), Survey.Blocked[CellAt(250.0, -1035.0)] != 0);
 	TestTrue(TEXT("The south street wall is on the map"), Survey.Blocked[CellAt(250.0, 965.0)] != 0);

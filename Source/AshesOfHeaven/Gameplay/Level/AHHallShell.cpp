@@ -44,11 +44,18 @@ namespace AHHallLayout
 	constexpr float FrontX = 13950.0f;
 	constexpr float EndX = 19950.0f;
 
+	// The walkway: narrow over the void, then wide from the chamber to the way out.
+	constexpr float DeckPitch = 800.0f;
+	constexpr float DeckStart = 14000.0f;
+	constexpr int32 NarrowDecks = 4;
+	constexpr int32 WideDecks = 10;
+
 	// The station roof covers the authored walls from the street to the battlefield.
 	constexpr float StationFrontX = 2150.0f;
 	constexpr float RoofPitch = 800.0f;
 	constexpr int32 RoofCount = 5;
 	constexpr float StationEndX = StationFrontX + RoofPitch * RoofCount;
+	constexpr float StationSlab = -22.0f;
 
 	// The stair lies on the ramp that BuildCathedralSpatialRoute makes.
 	const FVector StairFoot(11400.0f, 0.0f, -50.0f);
@@ -66,6 +73,8 @@ namespace AHHallLayout
 	/** How much of the sky's light is left indoors. */
 	constexpr float IndoorSky = 0.22f;
 }
+
+const FName AAHHallShell::MapRoadTag(TEXT("AHMapRoad"));
 
 AAHHallShell::AAHHallShell()
 {
@@ -209,6 +218,25 @@ void AAHHallShell::AddSolid(const FVector& Center, const FVector& HalfSize, floa
 	Solid->SetCanEverAffectNavigation(bBlocksPaths);
 	Solid->RegisterComponent();
 	AddInstanceComponent(Solid);
+}
+
+void AAHHallShell::AddMapFloor(const FVector& From, const FVector& To, float HalfWidth)
+{
+	constexpr float HalfThickness = 4.0f;
+	const FRotator Slope = (To - From).Rotation();
+	UBoxComponent* Floor = NewObject<UBoxComponent>(this);
+	Floor->SetupAttachment(GetRootComponent());
+	Floor->SetMobility(EComponentMobility::Movable);
+	Floor->SetRelativeLocationAndRotation((From + To) * 0.5f - Slope.RotateVector(FVector(0.0f, 0.0f, HalfThickness)), Slope);
+	Floor->SetBoxExtent(FVector(FVector::Dist(From, To) * 0.5f, HalfWidth, HalfThickness), false);
+	Floor->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	Floor->SetCollisionObjectType(ECC_WorldStatic);
+	Floor->SetCollisionResponseToAllChannels(ECR_Ignore);
+	Floor->SetGenerateOverlapEvents(false);
+	Floor->SetCanEverAffectNavigation(false);
+	Floor->ComponentTags.Add(MapRoadTag);
+	Floor->RegisterComponent();
+	AddInstanceComponent(Floor);
 }
 
 int32 AAHHallShell::BuildStreet()
@@ -369,6 +397,7 @@ int32 AAHHallShell::BuildCathedral()
 	if (Place(TEXT("Halls/Cathedral_Stair"), StairFoot))
 	{
 		++Pieces;
+		AddMapFloor(StairFoot, StairHead, 300.0f);
 		// The side walls, in lengths that follow the slope.
 		constexpr int32 Lengths = 13;
 		for (int32 Index = 0; Index < Lengths; ++Index)
@@ -379,6 +408,22 @@ int32 AAHHallShell::BuildCathedral()
 				AddSolid(Middle + FVector(0.0f, Side * 338.0f, 10.0f), FVector(100.0f, 36.0f, 90.0f));
 			}
 		}
+	}
+	for (int32 Index = 0; Index < NarrowDecks + WideDecks; ++Index)
+	{
+		const FVector Middle(DeckStart + (Index + 0.5f) * DeckPitch, 0.0f, DeckTop);
+		// Turned end for end every other time, so the same slabs don't repeat in view.
+		Pieces += Place(Index < NarrowDecks ? TEXT("Halls/Cathedral_Deck") : TEXT("Halls/Cathedral_DeckWide"), Middle, Index % 2 == 0 ? 0.0f : 180.0f);
+	}
+	if (IsInstalled(TEXT("Halls/Cathedral_DeckWide")))
+	{
+		const FVector Chamber(DeckStart + NarrowDecks * DeckPitch, 0.0f, DeckTop);
+		AddMapFloor(FVector(DeckStart, 0.0f, DeckTop), Chamber, 300.0f);
+		AddMapFloor(Chamber, Chamber + FVector(WideDecks * DeckPitch, 0.0f, 0.0f), 600.0f);
+	}
+	for (const float Yaw : {0.0f, 180.0f})
+	{
+		Pieces += Place(TEXT("Halls/Cathedral_RailEnd"), FVector(DeckStart + NarrowDecks * DeckPitch - 15.0f, 0.0f, DeckTop), Yaw);
 	}
 	Pieces += Place(TEXT("Halls/Cathedral_Front"), FVector(FrontX, 0.0f, DeckTop), 180.0f);
 	Pieces += Place(TEXT("Halls/Cathedral_End"), FVector(EndX, 0.0f, DeckTop));
@@ -409,7 +454,9 @@ int32 AAHHallShell::BuildStation()
 	int32 Pieces = 0;
 	for (int32 Bay = 0; Bay < RoofCount; ++Bay)
 	{
-		Pieces += Place(TEXT("Halls/Station_Roof"), FVector(StationFrontX + (Bay + 0.5f) * RoofPitch, 0.0f, 0.0f));
+		const float X = StationFrontX + (Bay + 0.5f) * RoofPitch;
+		Pieces += Place(TEXT("Halls/Station_Roof"), FVector(X, 0.0f, 0.0f));
+		Pieces += Place(TEXT("Halls/Station_Floor"), FVector(X, 0.0f, StationSlab), Bay % 2 == 0 ? 0.0f : 180.0f);
 	}
 	if (Pieces == 0)
 	{

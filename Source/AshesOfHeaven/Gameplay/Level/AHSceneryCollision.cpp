@@ -8,6 +8,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Gameplay/Level/AHHallShell.h"
 #include "PhysicsEngine/BodySetup.h"
 
 namespace AHSceneryCollision
@@ -53,6 +54,9 @@ namespace AHSceneryCollision
 		// The narrow catwalk had handrails 90 cm either side of the centre line on a deck three
 		// metres wide, so the body walked through the rails. The full-width deck replaces it.
 		const TCHAR* const RemovedCathedralMesh = TEXT("SM_Erebus_Catwalk_A");
+		// The chamber's plain floor made an 18 cm step in the deck and buried the foot of everything
+		// standing on it. The modelled walkway takes its place, level with the deck.
+		const TCHAR* const CoveredCathedralMesh = TEXT("SM_Erebus_GroundSlab_A");
 
 		const FKitPiece DressingTable[] = {
 			// Close the strip between the trench walls and the edge of the level.
@@ -153,6 +157,7 @@ namespace AHSceneryCollision
 		{
 			return Result;
 		}
+		const bool bHasWalkway = AAHHallShell::IsInstalled(TEXT("Halls/Cathedral_DeckWide"));
 		for (TActorIterator<AActor> It(World); It; ++It)
 		{
 			if (!It->ActorHasTag(PresentationTag))
@@ -178,7 +183,9 @@ namespace AHSceneryCollision
 						break;
 					}
 				}
-				if ((Fix && Fix->bRemove) || (MeshName == RemovedCathedralMesh && Origin.Z > 700.0f && FMath::Abs(Origin.Y) < 50.0f))
+				const bool bReplaced = Origin.Z > 700.0f && FMath::Abs(Origin.Y) < 50.0f
+					&& (MeshName == RemovedCathedralMesh || (bHasWalkway && MeshName == CoveredCathedralMesh));
+				if ((Fix && Fix->bRemove) || bReplaced)
 				{
 					Component->SetVisibility(false);
 					Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);

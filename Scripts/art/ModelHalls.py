@@ -8,11 +8,11 @@ its spacing has to match PITCH and STATION here.
 import bmesh,math,os,random,sys
 from mathutils import Vector
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from modelkit import INST,Preview,add,bar,box,export,strip
+from modelkit import INST,Preview,add,bar,box,chunk,export,strip
 ARGS=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
-STONE,METAL,GLOW,PANEL,LAMP=0,1,2,3,4
-SLOTS=[['Stone',INST+'MI_Erebus_RuinDark'],['Metal',INST+'MI_Erebus_Steel_Dark'],['Glow',INST+'MI_EmissiveGlyph_Cyan'],['Panel',INST+'MI_Erebus_Concrete_Panels'],['Lamp',INST+'MI_FireGlow_Orange']]
-PITCH=900.; STATION=800.
+STONE,METAL,GLOW,PANEL,LAMP,LAMPED,PAPER=range(7)      # LAMPED: the yellow warning tiles
+SLOTS=[['Stone',INST+'MI_Erebus_RuinDark'],['Metal',INST+'MI_Erebus_Steel_Dark'],['Glow',INST+'MI_EmissiveGlyph_Cyan'],['Panel',INST+'MI_Erebus_Concrete_Panels'],['Lamp',INST+'MI_FireGlow_Orange'],['Warning',INST+'MI_Erebus_Sandbag'],['Paper',INST+'MI_Erebus_Concrete_Light']]
+PITCH=900.; STATION=800.; DECK=800.
 
 def pier():
     n='Cathedral_Pier'; g=random.Random(11)      # the hall is towards -Y
@@ -121,6 +121,55 @@ def stair():
             a,b=sorted((s*290,s*440)); box(n,(x-70,a,-1550),(x+70,b,z+330),STONE,14,.94); a,b=sorted((s*280,s*452)); box(n,(x-82,a,z+300),(x+82,b,z+352),METAL,8)
             a,b=sorted((s*284,s*294)); box(n,(x-7,a,z+70),(x+7,b,z+262),GLOW,0)
 
+def deck(n,half,seed):
+    """8 m of walkway. Z=0 is the solid deck that BuildCathedralSpatialRoute makes."""
+    g=random.Random(seed); L=DECK; box(n,(-L/2,-half-20,-52),(L/2,half+20,-5),METAL,0)
+    for k in range(4):
+        x=-L/2+k*L/4
+        rows=((4,98),(104,200),(203,half-4)) if half<400 else ((4,98),(104,250),(253,398),(404,half-4))
+        for lo,hi in rows:
+            for s in (-1,1):
+                a,b=sorted((s*lo,s*hi)); m=g.uniform(.35,.65)*L/4
+                for x0,x1 in ((x+1.5,x+m-1.5),(x+m+1.5,x+L/4-1.5)): box(n,(x0,a,-6),(x1,b,1.5+g.uniform(0,1.6)),STONE,3,1.,(g.uniform(-.25,.25),g.uniform(-.25,.25),0))
+    for s in (-1,1):
+        for y in ((101,) if half<400 else (101,401)):      # light runs in the joints, broken here and there
+            x=-L/2
+            while x<L/2-8: w=min(g.choice((90,140,210)),L/2-x); g.random()<.82 and box(n,(x,s*y-1.6,0),(x+w-6,s*y+1.6,3.4),GLOW,0); x+=w
+        a,b=sorted((s*half,s*(half+44))); box(n,(-L/2,a,-6),(L/2,b,24),STONE,5); a,b=sorted((s*(half+4),s*(half+40))); box(n,(-L/2,a,98),(L/2,b,114),STONE,5)
+        a,b=sorted((s*(half+10),s*(half+34))); box(n,(-L/2,a,84),(L/2,b,92),METAL,2)
+        for k in range(4):
+            x=-L/2+100+k*200; a,b=sorted((s*(half-4),s*(half+50))); box(n,(x-24,a,0),(x+24,b,126),STONE,6); a,b=sorted((s*(half-7),s*(half-3))); box(n,(x-3,a,34),(x+3,b,96),GLOW,0)
+            for d in (-68,-46,46,68): a,b=sorted((s*(half+16),s*(half+28))); box(n,(x+d-5,a,20),(x+d+5,b,88),METAL,1)
+        a,b=sorted((s*(half+20),s*(half+52))); box(n,(-L/2,a,-150),(L/2,b,-4),STONE,8)
+        for x in (-300,-100,100,300): a,b=sorted((s*(half-90),s*(half+66))); box(n,(x-30,a,-210),(x+30,b,-60),STONE,12,.8)
+    for x in (-200,200): box(n,(x-34,-half,-190),(x+34,half,-52),METAL,6)
+
+def rail_end():
+    """closes the edge where the narrow walkway opens into the chamber, on the +Y side"""
+    n='Cathedral_RailEnd'
+    box(n,(-22,300,-6),(22,644,24),STONE,5); box(n,(-18,300,98),(18,644,114),STONE,5); box(n,(-12,310,84),(12,640,92),METAL,2)
+    for y in (330,620): box(n,(-27,y-24,0),(27,y+24,126),STONE,6)
+    for y in range(376,590,24): box(n,(-6,y-5,20),(6,y+5,88),METAL,1)
+
+def station_floor():
+    """8 m of worn tiles. Z=0 is the authored slab the player walks on."""
+    n='Station_Floor'; g=random.Random(31); T=100
+    for i in range(8):
+        for k in range(14):
+            x,y=-400+i*T,-700+k*T; r=g.random()
+            if r<.055:        # gone, only grit left
+                for _ in range(4): s=g.choice((4,6,9)); chunk(n,g,s,(x+g.uniform(10,90),y+g.uniform(10,90),s*.2),PANEL)
+                continue
+            warn=k in (3,10); z=1.6+g.uniform(0,.9); tilt=(g.uniform(-.5,.5),g.uniform(-.5,.5),g.uniform(-.4,.4)) if r<.75 else (g.uniform(-2,2),g.uniform(-2,2),g.uniform(-2.5,2.5))
+            box(n,(x+1.2,y+1.2,-5),(x+T-1.2,y+T-1.2,z),LAMPED if warn else (PANEL if r<.8 else STONE),1.6,1.,tilt)
+            if warn: [box(n,(x+14+a*24-4,y+14,z-.4),(x+14+a*24+4,y+86,z+.9),PANEL,0) for a in range(4)]
+    for y in (-150,150): box(n,(-400,y-5,-4),(400,y+5,3.2),METAL,1)      # drain covers along the way through
+    for _ in range(60): s=g.choice((3,4,5,7,10,15)); chunk(n,g,s,(g.uniform(-395,395),g.uniform(-690,690),2+s*.2),g.choice((PANEL,STONE,METAL)))
+    for _ in range(26):       # paper and thin sheet, lying almost flat
+        x,y=g.uniform(-380,380),g.uniform(-680,680); w,h=g.choice(((10,15),(15,21),(24,34),(40,26))); box(n,(x,y,2.8),(x+w,y+h,3.2),PAPER,0,1.,(g.uniform(-2,2),g.uniform(-2,2),g.uniform(0,180)))
+    for _ in range(3):        # what people left behind
+        x,y=g.uniform(-340,340),g.choice((-1,1))*g.uniform(360,620); a=g.uniform(0,180); box(n,(x-30,y-19,3),(x+30,y+19,27),STONE,5,.94,(0,0,a)); bar(n,(x-8,y,27),(x-8,y,33),1.5,METAL,5); bar(n,(x+8,y,27),(x+8,y,33),1.5,METAL,5); bar(n,(x-8,y,33),(x+8,y,33),1.8,METAL,5)
+
 def station_roof():
     n='Station_Roof'; P=STATION/2; H=[(y,1000+240*(1-abs(y/840)**2.4)) for y in [840*math.sin(i/9*math.pi/2) for i in range(-9,10)]]
     strip(n,H,-P,P,40,PANEL)
@@ -152,12 +201,12 @@ def station_portal():
     box(n,(-200,-W-40,1420),(260,W+40,1560),PANEL,22); box(n,(-90,-780,960),(120,780,1000),METAL,8)
     for y in range(-700,701,200): box(n,(-160,y-20,1250),(0,y+20,1420),PANEL,8)
 
-pier(); wall(); vault(); slab(); endwall('Cathedral_Front',380,1000); endwall('Cathedral_End',670,900); stair(); station_roof(); station_portal()
+pier(); wall(); vault(); slab(); endwall('Cathedral_Front',380,1000); endwall('Cathedral_End',670,900); stair(); deck('Cathedral_Deck',300,5); deck('Cathedral_DeckWide',600,8); rail_end(); station_floor(); station_roof(); station_portal()
 objs=export('halls.json.gz','/Game/Ashes/Environment/Halls',SLOTS)
 if not ARGS: sys.exit(0)
 
 which=ARGS[1] if len(ARGS)>1 else 'cathedral'
-P=Preview(objs,[((.105,.108,.115),.9),((.085,.088,.094),.6,.6),((.45,.75,1.),.5,0,3. if which=='station' else 9.),((.165,.168,.166),.85),((1.,.5,.16),.5,0,14.)])
+P=Preview(objs,[((.105,.108,.115),.9),((.085,.088,.094),.6,.6),((.45,.75,1.),.5,0,3. if which=='station' else 9.),((.165,.168,.166),.85),((1.,.5,.16),.5,0,14.),((.3,.2,.05),.9),((.235,.238,.236),.9)])
 if which=='cathedral':
     for k in range(7):
         x=14200+900*k
@@ -165,8 +214,8 @@ if which=='cathedral':
         P.put('Cathedral_Vault',(x,0,790))
     P.put('Cathedral_End',(19950,0,790)); P.put('Cathedral_Front',(13950,0,790),180)
     for x,y,z in ((15350,430,3500),(16700,-470,3300),(17950,480,3700)): P.put('Cathedral_HangingSlab',(x,y,z))
-    P.slab((14000,-300,740),(17200,300,790),1); P.slab((17200,-600,740),(20100,600,790),1)
-    for s in (-1,1): P.slab((14000,s*320-20,790),(17200,s*320+20,900),1)
+    for k in range(4): P.put('Cathedral_Deck',(14400+800*k,0,790),180*(k%2)); P.put('Cathedral_DeckWide',(17600+800*k,0,790),180*(k%2))
+    for a in (0,180): P.put('Cathedral_RailEnd',(17185,0,790),a)
     for k in range(6): P.lamp((14650+900*k,0,3300),4.e7,(.55,.75,1.),200)
     cam,aim,size=(14500,-60,960),(19950,0,2050),(560,700)
 elif which=='approach':
@@ -176,6 +225,7 @@ elif which=='approach':
     P.sun(-32,-160,4.,(1.,.89,.76)); cam,aim,size=(10700,-90,130),(13950,0,900),(620,460)
 else:
     for k in range(5): P.put('Station_Roof',(2550+800*k,0,0)); P.lamp((2550+800*k,0,840),9.e6,(1.,.62,.3),100)
+    for k in range(5): P.put('Station_Floor',(2550+800*k,0,-22),180*(k%2))
     P.put('Station_Portal',(2150,0,0)); P.put('Station_Portal',(6150,0,0),180); P.slab((-500,-3000,-60),(7000,3000,-50),3)
     for s in (-1,1): P.slab((2150,s*780-40,-50),(6150,s*780+40,600),3)
     cam,aim=((2350,-120,115),(5200,60,360)) if len(ARGS)<3 else ((300,-150,120),(2400,0,520)); size=(760,428)

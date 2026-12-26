@@ -23,7 +23,7 @@ PY
 
 [[ -n "$(missing)" ]] || { echo "All modelled meshes are present."; exit 0; }
 echo "Creating the modelled meshes..."
-"$EDITOR" "$PROJECT_ROOT/AshesOfHeaven.uproject" -run=pythonscript "-script=$PROJECT_ROOT/Scripts/AuthorModelledMeshes.py" \
+AH_ONLY_MISSING=1 "$EDITOR" "$PROJECT_ROOT/AshesOfHeaven.uproject" -run=pythonscript "-script=$PROJECT_ROOT/Scripts/AuthorModelledMeshes.py" \
   -unattended -nop4 -nosplash -nullrhi -nosound -stdout -FullStdOutLogOutput || true
 LEFT="$(missing)"
 [[ -z "$LEFT" ]] || echo "::warning::Not created, the game runs without them: $(echo $LEFT)"

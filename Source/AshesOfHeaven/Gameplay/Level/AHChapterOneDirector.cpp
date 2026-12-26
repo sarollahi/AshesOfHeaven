@@ -1243,7 +1243,12 @@ void AAHChapterOneDirector::BuildPlayableScenery()
 void AAHChapterOneDirector::BuildCathedralDeckVisuals()
 {
 	// Visible twin of the raised route in BuildCathedralSpatialRoute. The authored floor stopped at
-	// X=22650, so the last stretch of the escape was walked on air.
+	// X=22650, so the last stretch of the escape was walked on air. AHHallShell lays a modelled
+	// walkway instead when its meshes are installed.
+	if (AAHHallShell::IsInstalled(TEXT("Halls/Cathedral_DeckWide")))
+	{
+		return;
+	}
 	for (const FVector2D& Section : {FVector2D(14000.0, 17220.0), FVector2D(19860.0, 25200.0)})
 	{
 		const float HalfWidth = AHCathedralDeck::HalfWidthAt(static_cast<float>(Section.X) + 10.0f);
@@ -1356,15 +1361,15 @@ void AAHChapterOneDirector::BuildVisualArtTargets()
 
 	// Runtime-tinted variants of the authored masters. One palette, created once; every
 	// zone builder pulls from these so the whole chapter shares one material response.
-	MudMaterial = MakeTintedMaterial(ConcreteMaterial, FLinearColor(0.045f, 0.042f, 0.037f), 0.62f, 0.30f, 0.65f);
+	MudMaterial = MakeTintedMaterial(ConcreteMaterial, FLinearColor(0.045f, 0.042f, 0.037f), 0.62f, 0.30f, 0.26f);
 	// Vertical surfaces must stay dry: wet roughness on walls mirrors the pale horizon sky
 	// and reads as glowing teal panels in the war gloom.
-	WallConcreteMaterial = MakeTintedMaterial(ConcreteMaterial, FLinearColor(0.052f, 0.050f, 0.046f), 0.82f, 0.0f, 0.70f);
+	WallConcreteMaterial = MakeTintedMaterial(ConcreteMaterial, FLinearColor(0.052f, 0.050f, 0.046f), 0.82f, 0.0f, 0.28f);
 	PuddleMaterial = MakeTintedMaterial(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Ashes/Materials/M_Glass.M_Glass")), FLinearColor(0.010f, 0.012f, 0.016f), 0.04f, 1.0f);
 	RuinSilhouetteMaterial = MakeTintedMaterial(VeilObsidianMaterial, FLinearColor(0.014f, 0.015f, 0.017f), 0.85f);
 	BannerClothMaterial = MakeTintedMaterial(VeilObsidianMaterial, FLinearColor(0.030f, 0.030f, 0.032f), 0.95f);
-	BannerEmblemMaterial = MakeTintedMaterial(HumanMetalMaterial, FLinearColor(0.42f, 0.43f, 0.40f), 0.85f, -1.0f, 0.35f, 0.08f);
-	DarkStructureMaterial = MakeTintedMaterial(HumanMetalMaterial, FLinearColor(0.055f, 0.058f, 0.060f), 0.68f, 0.0f, 0.50f);
+	BannerEmblemMaterial = MakeTintedMaterial(HumanMetalMaterial, FLinearColor(0.42f, 0.43f, 0.40f), 0.85f, -1.0f, 0.14f, 0.08f);
+	DarkStructureMaterial = MakeTintedMaterial(HumanMetalMaterial, FLinearColor(0.055f, 0.058f, 0.060f), 0.68f, 0.0f, 0.20f);
 
 	// Presentation layers over the proven Phase 3 layout. They are placed without collision and
 	// BuildPlayableScenery makes them solid at the end; floors, triggers and checkpoints stay ours.
@@ -1744,7 +1749,7 @@ void AAHChapterOneDirector::BuildTransitStationArtTarget()
 	// A lit metal sign panel, not an emissive slab: from Objective 01 the emissive version
 	// reads as a glowing beige monolith on the horizon (Phase 4.4.2 capture finding); the
 	// pale emblem tint still glowed under the practical light, so the panel goes dark steel.
-	UMaterialInterface* SignPanelMaterial = MakeTintedMaterial(HumanMetalMaterial, FLinearColor(0.10f, 0.10f, 0.095f), 0.7f, 0.0f, 0.45f);
+	UMaterialInterface* SignPanelMaterial = MakeTintedMaterial(HumanMetalMaterial, FLinearColor(0.10f, 0.10f, 0.095f), 0.7f, 0.0f, 0.18f);
 	SpawnVisualShape(Cube, FVector(3495.0f, -645.0f, 700.0f), FVector(0.06f, 1.4f, 0.52f), FRotator::ZeroRotator, SignPanelMaterial);
 
 	// Civilian traces: a few abandoned cases and a control desk, not a prop carpet.
