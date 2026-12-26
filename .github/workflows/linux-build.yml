@@ -128,6 +128,11 @@ jobs:
           bash Scripts/Run-AutomationTests.sh
           cp Docs/automation-evidence.json Saved/AutomationReport/
 
+      # Last, so that a game with something missing can still be downloaded and looked at.
+      - name: Check that no asset was left out of the game
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        run: python3 Scripts/ci/check-packaged-assets.py Builds/Linux-Development/Linux
+
       - name: Upload pictures, test results and logs
         if: always()
         uses: actions/upload-artifact@v4
