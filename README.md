@@ -18,6 +18,10 @@ The current proving ground is Erebus, a compact combat vertical slice: first-per
 - Unreal Engine 5.8.0
 - Platform SDKs and signing credentials for the targets you intend to package
 
+## Install
+
+Ubuntu, Kubuntu and Debian: download the `.deb` file of the newest [release](https://github.com/sarollahi/AshesOfHeaven/releases) and open it with the software centre, or run `sudo apt install ./ashes-of-heaven_*_amd64.deb` next to it. The game needs a graphics card with Vulkan. Older computers start "Ashes of Heaven (low graphics)" from the menu.
+
 ## Build and validation
 
 Run the platform-specific script from the `Scripts/` directory, or use `Scripts/Validate-CrossPlatform.sh` for a source/configuration validation pass. On macOS, `Scripts/Build-Mac.sh` creates a signed-for-local-run Shipping archive at `Builds/macOS/AshesOfHeaven.app`. See [`Docs/BUILD_AND_INSTALL.md`](Docs/BUILD_AND_INSTALL.md) for setup details, [`Docs/IMPLEMENTATION_STATUS.md`](Docs/IMPLEMENTATION_STATUS.md) for the Phase 2 handoff, and [`Docs/PLATFORM_MATRIX.md`](Docs/PLATFORM_MATRIX.md) for target coverage.

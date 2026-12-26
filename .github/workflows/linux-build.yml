@@ -9,6 +9,20 @@ name: Linux test build
 # Never add a pull_request trigger. The secret must stay out of reach of other people's code.
 on:
   workflow_dispatch:
+  # The release workflow builds the finished game with the same steps.
+  workflow_call:
+    inputs:
+      config:
+        description: Development, or Shipping for a finished game
+        type: string
+        default: Development
+    secrets:
+      EPIC_GHCR_TOKEN:
+        required: false
+    outputs:
+      built:
+        description: "'success' when there is a game to download"
+        value: ${{ jobs.build.outputs.built }}
   push:
     branches: [feat/combat-feel-and-ui-pass]
     # Trying out voices or people changes nothing in the game, and a push would cancel a running build.
@@ -17,16 +31,22 @@ on:
       - .github/workflows/voice-takes.yml
       - Scripts/people/**
       - .github/workflows/people.yml
+      # Only what happens to a finished build.
+      - .github/workflows/release.yml
+      - Scripts/linux/make-installer.sh
+      - Scripts/ci/try-installer.sh
 
 permissions:
   contents: read
 
 concurrency:
-  group: linux-build-${{ github.ref }}
+  group: linux-build-${{ inputs.config || 'Development' }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   UE_ROOT: /home/ue4/UnrealEngine
+  CLIENT_CONFIG: ${{ inputs.config || 'Development' }}
+  PACKAGE: ${{ inputs.config == 'Shipping' && 'Builds/Linux/Linux' || 'Builds/Linux-Development/Linux' }}
 
 jobs:
   access:
@@ -61,6 +81,8 @@ jobs:
     if: needs.access.outputs.ready == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 355
+    outputs:
+      built: ${{ steps.package.outcome }}
     steps:
       - uses: actions/checkout@v4
 
@@ -87,8 +109,6 @@ jobs:
       - name: Package the game
         id: package
         timeout-minutes: 280
-        env:
-          CLIENT_CONFIG: Development
         run: bash Scripts/Build-Linux.sh
 
       # Anything a script made because it was missing. Commit it and later builds skip that step.
@@ -111,7 +131,7 @@ jobs:
       # A plain artifact loses the executable bits, so the game goes in as a tar archive.
       - name: Compress the game
         run: |
-          tar --zstd -cf AshesOfHeaven-Linux.tar.zst -C Builds/Linux-Development/Linux .
+          tar --zstd -cf AshesOfHeaven-Linux.tar.zst -C "$PACKAGE" .
           ls -lh AshesOfHeaven-Linux.tar.zst
       - name: Upload the game
         uses: actions/upload-artifact@v4
@@ -125,10 +145,11 @@ jobs:
       # The runner has no graphics card, so this draws on the processor. It answers "does it
       # start, and what does it look like", not "how fast is it".
       - name: Start the game and take pictures
-        if: steps.package.outcome == 'success'
+        # A finished game does not take pictures of itself; the release workflow tries the installer.
+        if: steps.package.outcome == 'success' && env.CLIENT_CONFIG != 'Shipping'
         continue-on-error: true
         timeout-minutes: 26
-        run: bash Scripts/ci/capture-linux-build.sh Builds/Linux-Development/Linux Saved/LinuxCapture
+        run: bash Scripts/ci/capture-linux-build.sh "$PACKAGE" Saved/LinuxCapture
 
       - name: Run the automation tests
         id: tests
@@ -141,7 +162,7 @@ jobs:
       # Last, so that a game with something missing can still be downloaded and looked at.
       - name: Check that no asset was left out of the game
         if: ${{ !cancelled() && steps.package.outcome == 'success' }}
-        run: python3 Scripts/ci/check-packaged-assets.py Builds/Linux-Development/Linux
+        run: python3 Scripts/ci/check-packaged-assets.py "$PACKAGE"
 
       - name: Upload pictures, test results and logs
         if: always()

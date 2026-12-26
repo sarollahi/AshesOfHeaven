@@ -1,0 +1,8 @@
+#!/bin/sh
+# Starts the installed game. "ashes-of-heaven --low" turns everything down for older computers.
+cd /opt/ashes-of-heaven || exit 1
+if [ "${1:-}" = "--low" ]; then
+  shift
+  exec ./play-low-spec.sh "$@"
+fi
+exec ./AshesOfHeaven.sh "$@"

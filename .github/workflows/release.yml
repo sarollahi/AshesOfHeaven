@@ -1,0 +1,110 @@
+name: Release
+
+# Every push to main becomes a release: this builds the finished game, runs all its tests, makes the
+# installer for Ubuntu, Kubuntu and Debian, tries that on a clean computer and publishes it under
+# Releases. When any of it fails, nothing is published and the last release stays the newest.
+#
+# A push that arrives while the one before is still being built takes its place.
+# Started by hand from the Actions page it does everything except publish; the installer is then
+# among the run's artifacts.
+#
+# Never add a pull_request trigger. The secret must stay out of reach of other people's code.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The last part of the version is the number of the run. Raise this for a bigger step.
+  VERSION: 0.1.${{ github.run_number }}
+
+jobs:
+  game:
+    name: Game
+    uses: ./.github/workflows/linux-build.yml
+    with:
+      config: Shipping
+    secrets:
+      EPIC_GHCR_TOKEN: ${{ secrets.EPIC_GHCR_TOKEN }}
+
+  installer:
+    name: Make and try the installer
+    needs: game
+    # Without the secret there is no game, and that is not an error.
+    if: needs.game.outputs.built == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the game
+        uses: actions/download-artifact@v4
+        with:
+          name: AshesOfHeaven-Linux
+      - name: Make the installer
+        run: |
+          mkdir game
+          tar --zstd -xf AshesOfHeaven-Linux.tar.zst -C game
+          bash Scripts/linux/make-installer.sh game "$VERSION" installer
+          rm -rf game AshesOfHeaven-Linux.tar.zst
+          ls -lh installer
+      - name: Install the game, start it and remove it
+        run: bash Scripts/ci/try-installer.sh installer/*.deb installer-report
+      - name: Upload the picture and the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-report
+          path: installer-report
+          if-no-files-found: warn
+      - name: Upload the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: installer/*.deb
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+
+  publish:
+    name: Publish the release
+    needs: installer
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # The only job that may change anything in the repository.
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch the installer
+        uses: actions/download-artifact@v4
+        with:
+          name: installer
+      - name: Publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          file="$(ls ./*.deb)"
+          file="${file#./}"
+          cat > notes.md <<EOF
+          ## Install
+
+          For Ubuntu, Kubuntu, Debian and their relatives, on a computer with a Vulkan graphics card.
+
+          1. Download \`$file\` below.
+          2. Open it with your software centre and choose Install, or run \`sudo apt install ./$file\` in the folder it is in.
+          3. Start **Ashes of Heaven** from the games menu. **Ashes of Heaven (low graphics)** is for older computers and built-in graphics.
+
+          A newer installer replaces the older version and keeps your progress. \`sudo apt remove ashes-of-heaven\` removes the game.
+
+          Ashes of Heaven uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
+          EOF
+          gh release create "v$VERSION" "$file" --target "$GITHUB_SHA" --title "Ashes of Heaven $VERSION" \
+            --notes-file notes.md --generate-notes --latest
