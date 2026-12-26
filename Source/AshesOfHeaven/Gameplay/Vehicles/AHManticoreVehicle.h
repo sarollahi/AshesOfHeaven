@@ -6,6 +6,7 @@
 #include "Gameplay/Combat/AHInteractionComponent.h"
 #include "AHManticoreVehicle.generated.h"
 
+class UBoxComponent;
 class UCameraComponent;
 class UInputAction;
 class USpringArmComponent;
@@ -31,6 +32,13 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
 	TObjectPtr<UStaticMeshComponent> VehicleMesh;
+
+	/** Carries the model at its own size; the root is a stretched box. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+	TObjectPtr<USceneComponent> ModelRoot;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+	TObjectPtr<UBoxComponent> HullBlock;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
 	TObjectPtr<UStaticMeshComponent> HullArmor;
@@ -87,6 +95,8 @@ public:
 	/** Stops the vehicle and returns control to the driver at the story drop-off. */
 	void ParkForArrival();
 	void FireMountedWeapon();
+	/** Rolls and steers the wheels, leans the hull and turns the turret. Also used where nobody drives. */
+	void PoseModel(float DeltaSeconds, float Speed, float Turn, float AimYaw, float AimPitch);
 	void SetMobileThrottle(float Value);
 	void SetMobileSteering(float Value);
 
@@ -125,4 +135,9 @@ protected:
 	bool bDestroyed = false;
 	bool bParked = false;
 	float PresentationEventTime = 0.0f;
+	float LastSpeed = 0.0f;
+	float Lean = 0.0f;
+	float WheelRoll = 0.0f;
+	float WheelTurn = 0.0f;
+	float TurretYaw = 0.0f;
 };
