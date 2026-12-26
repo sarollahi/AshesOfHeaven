@@ -8,7 +8,9 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/WorldSettings.h"
+#include "Gameplay/Characters/AHHumanSoldierCharacter.h"
 #include "Gameplay/Combat/AHCombatantCharacter.h"
+#include "Gameplay/Combat/AHInventoryComponent.h"
 #include "Gameplay/Encounters/AHCombatEncounter.h"
 #include "Gameplay/Enemies/AHEnemyAssetSubsystem.h"
 #include "Gameplay/Enemies/AHEncounterDefinition.h"
@@ -63,6 +65,39 @@ bool FAHStalkerRifleAttachmentTest::RunTest(const FString& Parameters)
 	}
 	if (Weapon) Weapon->Destroy();
 	if (Owner) Owner->Destroy();
+	GEngine->DestroyWorldContext(World);
+	World->DestroyWorld(false);
+	Game->Shutdown();
+	Game->RemoveFromRoot();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FAHSoldierArmedAndAnimatedTest,
+	"AshesOfHeaven.Assets.Characters.SoldierArmedAndAnimated",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::ProductFilter)
+
+bool FAHSoldierArmedAndAnimatedTest::RunTest(const FString& Parameters)
+{
+	UGameInstance* Game = NewObject<UGameInstance>(GEngine);
+	Game->AddToRoot();
+	Game->InitializeStandalone(FName(TEXT("SoldierRifleTest")));
+	UWorld* World = Game->GetWorld();
+	AAHHumanSoldierCharacter* Soldier = World->SpawnActor<AAHHumanSoldierCharacter>();
+	if (TestNotNull(TEXT("Soldier spawned"), Soldier))
+	{
+		// In play the rifle is granted at once and the body streams in after it.
+		AAHWeaponBase* Rifle = Soldier->GetInventoryComponent()->AddWeaponClass(AAHWeaponBase::StaticClass());
+		Soldier->DebugForcePresentationSync();
+		if (TestNotNull(TEXT("Rifle granted"), Rifle))
+		{
+			TestTrue(TEXT("The rifle hangs on the body"), Rifle->WeaponMesh->GetAttachParent() == Soldier->GetMesh());
+			TestEqual(TEXT("The rifle is in the hand"), Rifle->WeaponMesh->GetAttachSocketName(), FName(TEXT("HandGrip_R")));
+			TestFalse(TEXT("Everybody sees the rifle"), Rifle->WeaponMesh->bOnlyOwnerSee);
+		}
+		TestTrue(TEXT("The body is animated"), Soldier->GetMesh()->GetAnimInstance() != nullptr);
+		Soldier->Destroy();
+	}
 	GEngine->DestroyWorldContext(World);
 	World->DestroyWorld(false);
 	Game->Shutdown();

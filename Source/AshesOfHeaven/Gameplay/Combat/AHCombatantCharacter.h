@@ -289,6 +289,8 @@ protected:
 	void ApplyDefinitionToController();
 	void RequestLegacyPresentationAsync();
 	void HandleLegacyPresentationLoaded();
+	/** Moves a weapon that was granted before the body had loaded from the actor's origin to the hand. */
+	void PutWeaponInHand();
 	void HandleSelfEnemyAssetsReady(FGuid RequestId, bool bSuccess, const TArray<UAHEnemyDefinition*>& Definitions, const FString& Error);
 	virtual FPrimaryAssetId GetDefaultEnemyDefinitionId() const;
 	/** Turns the hips toward the direction of travel and tips the back to follow the aim. */

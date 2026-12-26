@@ -399,7 +399,16 @@ void AAHCombatantCharacter::HandleLegacyPresentationLoaded()
 			TEXT("/Game/Variant_Shooter/Anims/ABP_TP_Rifle.ABP_TP_Rifle_C")).ResolveObject()));
 	}
 	ApplyFactionAppearance();
+	PutWeaponInHand();
 	LegacyPresentationHandle.Reset();
+}
+
+void AAHCombatantCharacter::PutWeaponInHand()
+{
+	if (AAHWeaponBase* Weapon = InventoryComponent ? InventoryComponent->GetCurrentWeapon() : nullptr)
+	{
+		Weapon->SetWeaponActive(true);
+	}
 }
 
 void AAHCombatantCharacter::Tick(float DeltaSeconds)
@@ -569,6 +578,7 @@ void AAHCombatantCharacter::DebugForcePresentationSync()
 		Material.LoadSynchronous();
 	}
 	ApplyFactionAppearance();
+	PutWeaponInHand();
 	if (USkeletalMeshComponent* Result = GetMesh())
 	{
 		// The base class hides the body from its owner, because the player looks out through their
