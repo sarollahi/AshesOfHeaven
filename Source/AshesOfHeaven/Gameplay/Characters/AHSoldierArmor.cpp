@@ -109,7 +109,8 @@ int32 AHSoldierArmor::Wear(USkeletalMeshComponent& Body, const FAHSoldierArmorLo
 	int32 Worn = 0;
 	for (const FArmorPiece& Piece : ArmorPieces)
 	{
-		if (!Look.bFieldPack && FCString::Strcmp(Piece.Name, TEXT("Pack")) == 0)
+		if ((!Look.bFieldPack && FCString::Strcmp(Piece.Name, TEXT("Pack")) == 0)
+			|| (!Look.bHelmet && FCString::Strcmp(Piece.Name, TEXT("Helmet")) == 0))
 		{
 			continue;
 		}
@@ -145,7 +146,7 @@ int32 AHSoldierArmor::Wear(USkeletalMeshComponent& Body, const FAHSoldierArmorLo
 		Owner->AddInstanceComponent(Component);
 		++Worn;
 	}
-	if (Worn > 0 && Suit)
+	if (Worn > 0 && Suit && !Look.bOwnBody)
 	{
 		for (int32 Slot = 0; Slot < Body.GetNumMaterials(); ++Slot)
 		{

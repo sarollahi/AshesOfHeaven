@@ -15,6 +15,7 @@
 #include "Gameplay/Checkpoints/AHCheckpointSubsystem.h"
 #include "Gameplay/Encounters/AHCombatEncounter.h"
 #include "Gameplay/Characters/AHSoldierArmor.h"
+#include "Gameplay/Characters/AHStoryPeople.h"
 #include "Gameplay/Level/AHHallShell.h"
 #include "Gameplay/Level/AHSceneryStains.h"
 #include "Gameplay/Combat/AHCombatantCharacter.h"
@@ -1868,8 +1869,7 @@ void AAHChapterOneDirector::BuildPresentDayArtTarget()
 	SpawnVisualShape(Cube, FVector(29900.0f, 0.0f, 150.0f), FVector(2.3f, 1.0f, 0.12f), FRotator::ZeroRotator, HumanMetalMaterial);
 	SpawnVisualShape(Cube, FVector(29900.0f, 0.0f, 230.0f), FVector(0.12f, 0.82f, 0.72f), FRotator::ZeroRotator, HumanMetalMaterial);
 
-	// Existing mannequin assets are used as an honest character scaffold; final Lucian/Maya
-	// meshes, hair, paint, gauntlets and facial animation remain explicit external art work.
+	// Both get their own faces, see SpawnVisualCharacter; the mannequin only stands in for a missing one.
 	SpawnVisualCharacter(TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"), TEXT("/Game/Characters/Mannequins/Materials/Manny/MI_Manny_02_New.MI_Manny_02_New"), FVector(29780.0f, -240.0f, 120.0f), FRotator(0.0f, 180.0f, 0.0f), 1.0f, FName(TEXT("LucianPresentDay")));
 	SpawnVisualCharacter(TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple"), TEXT("/Game/Characters/Mannequins/Materials/Quinn/MI_Quinn_02.MI_Quinn_02"), FVector(30000.0f, 250.0f, 120.0f), FRotator(0.0f, 180.0f, 0.0f), 1.0f, FName(TEXT("MayaPresentDay")));
 	SpawnVisualLight(FVector(29700.0f, -500.0f, 500.0f), FLinearColor(0.52f, 0.64f, 1.0f), 700.0f, 900.0f);
@@ -2307,19 +2307,19 @@ ASkeletalMeshActor* AAHChapterOneDirector::SpawnVisualCharacter(const TCHAR* Mes
 			Instance->SetPosition(FMath::FRandRange(0.0f, Idle->GetPlayLength()), false);
 		}
 	}
-	if (Material)
-	{
-		Mesh->SetMaterial(0, Material);
-	}
 	if (DisplayId != NAME_None)
 	{
 		Character->Tags.Add(DisplayId);
 	}
-	if (DisplayId == TEXT("MayaSerrin"))
+	// Whoever the story names shows a face. Without it, the armour and a closed helmet stand in.
+	if (DisplayId == TEXT("MayaSerrin") || DisplayId == TEXT("MayaPresentDay"))
 	{
-		FAHSoldierArmorLook Look;
-		Look.Plate = FLinearColor(0.110f, 0.120f, 0.130f);
-		AHSoldierArmor::Wear(*Mesh, Look);
+		if (!AHStoryPeople::Become(*Mesh, EAHStoryPerson::Maya))
+		{
+			FAHSoldierArmorLook Look;
+			Look.Plate = FLinearColor(0.110f, 0.120f, 0.130f);
+			AHSoldierArmor::Wear(*Mesh, Look);
+		}
 	}
 	else if (DisplayId == TEXT("LucianPresentDay") || DisplayId == TEXT("OtherLucian"))
 	{
@@ -2332,7 +2332,15 @@ ASkeletalMeshActor* AAHChapterOneDirector::SpawnVisualCharacter(const TCHAR* Mes
 		{
 			Look.Visor = FLinearColor(0.16f, 0.52f, 0.62f);
 		}
-		AHSoldierArmor::Wear(*Mesh, Look);
+		// The Other Lucian wears the same face: the opening has shown the player that it is his own.
+		if (!AHStoryPeople::Become(*Mesh, EAHStoryPerson::Lucian, &Look))
+		{
+			AHSoldierArmor::Wear(*Mesh, Look);
+		}
+	}
+	else if (Material)
+	{
+		Mesh->SetMaterial(0, Material);
 	}
 	return Character;
 }
@@ -3089,27 +3097,8 @@ void AAHChapterOneDirector::SpawnManticore()
 	Manticore = GetWorld()->SpawnActor<AAHManticoreVehicle>(AAHManticoreVehicle::StaticClass(), AHChapterSpatial::GetStageDefinition(EAHChapterStage::ManticoreSection).ObjectiveTargetLocation, FRotator::ZeroRotator);
 	if (Manticore)
 	{
+		// Only its shape is needed, for driving against things; the vehicle brings its own model.
 		Manticore->VehicleMesh->SetStaticMesh(BlockMesh);
-		Manticore->VehicleMesh->SetMaterial(0, HumanMetalMaterial ? HumanMetalMaterial : BlockMaterial);
-		if (Manticore->HullArmor)
-		{
-			Manticore->HullArmor->SetMaterial(0, ConcreteMaterial ? ConcreteMaterial : BlockMaterial);
-		}
-		if (Manticore->TurretAssembly)
-		{
-			Manticore->TurretAssembly->SetMaterial(0, HumanMetalMaterial ? HumanMetalMaterial : BlockMaterial);
-		}
-		if (Manticore->MountedWeapon)
-		{
-			Manticore->MountedWeapon->SetMaterial(0, EmissiveTechnologyMaterial ? EmissiveTechnologyMaterial : HumanMetalMaterial);
-		}
-		for (UStaticMeshComponent* Wheel : Manticore->WheelVisuals)
-		{
-			if (Wheel)
-			{
-				Wheel->SetMaterial(0, VeilObsidianMaterial ? VeilObsidianMaterial : BlockMaterial);
-			}
-		}
 		Manticore->OnDriverEntered.AddDynamic(this, &AAHChapterOneDirector::HandleVehicleEntered);
 		Manticore->OnDriverExited.AddDynamic(this, &AAHChapterOneDirector::HandleVehicleExited);
 		Manticore->OnVehicleDestroyed.AddDynamic(this, &AAHChapterOneDirector::HandleVehicleDestroyed);

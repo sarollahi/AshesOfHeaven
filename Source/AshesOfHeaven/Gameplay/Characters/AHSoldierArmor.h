@@ -13,6 +13,10 @@ struct FAHSoldierArmorLook
 	FLinearColor Cloth = FLinearColor(0.070f, 0.055f, 0.038f);
 	FLinearColor Suit = FLinearColor(0.035f, 0.036f, 0.038f);
 	bool bFieldPack = true;
+	/** Off for the people whose face the story shows. */
+	bool bHelmet = true;
+	/** The body brings its own materials and keeps them. */
+	bool bOwnBody = false;
 };
 
 /**
