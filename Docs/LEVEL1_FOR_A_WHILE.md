@@ -12,6 +12,27 @@ played it: movement, aiming, combat survivability, difficulty and controller fee
 
 The old `TenYearsLater` / `MayaScene` / `NysaTransmission` / `FleetDeparture` / `StarsDisappearing` enum values are retained only for save compatibility and later campaign migration. They are no longer Level One objectives.
 
+## Opening story
+
+A new game first tells the story so far, about eighty seconds long: Erebus as a colony, its defense
+network falling silent, District Nine, Transit North, the four people the player will hear, and the
+attack that leaves Lucian unconscious. It ends in black, where the cold open below begins.
+
+- `Gameplay/Story/AHOpeningStory` holds the scenes, their words and the camera moves.
+  `AHStoryPainter` draws them; `UAHOpeningStoryWidget` puts them on the screen; the player controller
+  owns the camera, the sound and the hand-over (`PlayOpeningStory`, `CloseOpeningStory`).
+- It plays after BEGIN EXPEDITION and NEW EXPEDITION, never on CONTINUE, and never in automation,
+  autoplay, art captures or with `-NoFrontEnd`. Space, Enter, click, tap or gamepad A goes to the
+  next scene; Escape, gamepad B or the corner that says so skips it.
+- It says only what the mission briefing and the character notes already say. What the Veil does to
+  people, the signal, the failsafe and Nysa stay out of it, and so does "seventeen minutes", which
+  is Maya's line. `AshesOfHeaven.Story.OpeningScript` checks that.
+- The words are text without a voice. They are not part of the canonical dialogue, so the voice
+  coverage test does not ask for takes; see `Docs/DIALOGUE_VOICES.md` for how takes are made.
+- `UAHDialogueSubsystem::SetHeld` keeps the cold open waiting meanwhile and then speaks its first
+  line from the beginning.
+- `-MenuCapture=Opening` starts it directly and saves one picture per scene as `Opening_N.png`.
+
 ## Runtime progression
 
 1. `OpeningBlack` — black-screen cold open: CHILD `Did we win?` / LUCIAN `For a while.`

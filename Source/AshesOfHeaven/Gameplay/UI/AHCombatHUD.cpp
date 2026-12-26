@@ -41,7 +41,7 @@ void AAHCombatHUD::BeginPlay()
 		}
 		// The front end opens from the controller's BeginPlay, which can run before this one.
 		const AAHCombatPlayerController* Controller = Cast<AAHCombatPlayerController>(GetOwningPlayerController());
-		SetHiddenForMenu(Controller && Controller->IsGameMenuOpen());
+		SetHiddenForMenu(Controller && (Controller->IsGameMenuOpen() || Controller->IsOpeningStoryPlaying()));
 	}
 }
 

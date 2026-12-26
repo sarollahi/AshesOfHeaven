@@ -12,6 +12,7 @@ The player should always understand the immediate action without knowing the nex
 
 | Beat | Where to go / what to do | What happens / what advances it |
 | --- | --- | --- |
+| Opening story | Watch, go on to the next scene, or skip. New game only. | Tells what Erebus was, what is happening to it and who the squad is. Its end, or skipping it, starts the cold open. |
 | Cold open | Watch and listen; no movement objective yet. | A child asks whether they won. Lucian answers, “For a while.” Dialogue ends; District Nine begins. |
 | 1. Reach the defensive line | Advance to the District Nine barricades. | Maya finds Lucian after seventeen minutes unconscious. Sael orders surviving units toward Transit North. Entering the defensive-line trigger starts the assault. |
 | 2. Hold the Erebus line | Fight from cover; defeat the opening Veil assault. | The line buys evacuation time. This is the combat-clear gate; wait for the objective to change before leaving for the station. |

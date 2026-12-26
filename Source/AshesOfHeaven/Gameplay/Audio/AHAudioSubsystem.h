@@ -54,6 +54,11 @@ public:
 	/** NAME_None deliberately leaves the cold open and completed chapter in silence. */
 	static FName GetEnvironmentForStage(EAHChapterStage Stage);
 
+	/** The sound bed under a picture that is not part of a stage; NAME_None fades to silence. */
+	void PlayEnvironment(FName EnvironmentId);
+	/** Back to the bed of the stage the chapter is in. */
+	void PlayStageEnvironment();
+
 	/** The authored sound itself, for callers that manage their own component - a loop
 	 *  cannot go through PlayWorldCue, which is fire-and-forget. */
 	USoundBase* GetAuthoredCueSound(EAHAudioCue Cue) { return ResolveAuthoredCue(Cue); }

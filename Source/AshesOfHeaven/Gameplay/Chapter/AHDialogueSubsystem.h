@@ -47,6 +47,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Dialogue")
 	void SkipCurrentSequence();
 
+	/**
+	 * Keeps the channel quiet while the opening story has the screen. The line that was cut off, or
+	 * the first one of a sequence started meanwhile, is spoken from its beginning once released.
+	 */
+	void SetHeld(bool bInHeld);
+	bool IsHeld() const { return bHeld; }
+
 	UFUNCTION(BlueprintPure, Category="Dialogue")
 	bool HasActiveDialogue() const { return bActive; }
 
@@ -85,6 +92,8 @@ private:
 	FName CurrentSequenceId = NAME_None;
 	int32 CurrentLineIndex = INDEX_NONE;
 	bool bActive = false;
+	bool bHeld = false;
+	bool bLineWaiting = false;
 	FTimerHandle LineTimer;
 	FTimerHandle StageEntryTimer;
 	UPROPERTY(Transient)

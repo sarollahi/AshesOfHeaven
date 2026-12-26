@@ -66,6 +66,24 @@ sleep 80
 alive && photograph 1
 finish
 
+# The story a new game opens with: the game photographs every scene itself. Afterwards the first
+# spoken line of the game has to follow, or a player would be left in front of a black screen.
+start opening 1 960 540 -MenuCapture=Opening -benchmark -fps=3
+end=$((SECONDS + 260))
+until (( SECONDS > end )) || { grep -q "opening finished" "$OUTPUT/opening.log" && grep -q "line sequence=Ch01_ErebusOpeningBriefing" "$OUTPUT/opening.log"; }; do
+  kill -0 "$GAME" 2>/dev/null || break
+  sleep 2
+done
+if alive; then
+  after="$(sed -n '/opening finished/,$p' "$OUTPUT/opening.log" | tr -d '\0')"
+  if ! grep -q "line sequence=Ch01_Opening index=0" <<<"$after"; then
+    echo "::warning::The opening story did not lead into the first spoken line. See opening.log."
+    status=1
+  fi
+fi
+finish
+cp "$SAVED"/Opening_*.png "$OUTPUT/" 2>/dev/null || echo "::warning::The opening story left no pictures."
+
 start field 0 960 540 -NoFrontEnd
 sleep 90
 if alive; then

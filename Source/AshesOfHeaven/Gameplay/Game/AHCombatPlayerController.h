@@ -15,6 +15,8 @@ class UAHObjectiveSubsystem;
 class UAHObjectiveHUDDelegateTestReceiver;
 class UAHGameMenuWidget;
 class UAHFieldMapWidget;
+class UAHOpeningStoryWidget;
+class ACameraActor;
 enum class EAHMenuMode : uint8;
 enum class EAHMobileTouchAction : uint8;
 enum class EAHShotResult : uint8;
@@ -29,6 +31,7 @@ public:
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void OnPossess(APawn* InPawn) override;
 	virtual void SetupInputComponent() override;
 
@@ -46,6 +49,13 @@ public:
 	void CloseFieldMap();
 	bool IsFieldMapOpen() const { return FieldMap != nullptr; }
 	UAHGameMenuWidget* GetGameMenu() const { return GameMenu; }
+
+	/** Tells the story so far before a new game begins. The first spoken line waits for its end. */
+	void PlayOpeningStory();
+	/** Hands the screen, the camera and the sound back to the game. */
+	void CloseOpeningStory();
+	bool IsOpeningStoryPlaying() const { return OpeningStory != nullptr; }
+	UAHOpeningStoryWidget* GetOpeningStory() const { return OpeningStory; }
 
 	/** Console/test entry into the same menu handlers (Primary/Continue/Restart/Controls/Options/Back/Exit). */
 	UFUNCTION(Exec)
@@ -134,6 +144,9 @@ protected:
 	friend class UAHObjectiveHUDDelegateTestReceiver;
 
 	void MaybeOpenFrontEndMenu();
+	void TickOpeningStory(float DeltaSeconds);
+	/** The drawn scenes hide the level completely; a slow graphics chip need not draw it behind them. */
+	void SetLevelDrawn(bool bDrawn) const;
 
 	bool bGodMode = false;
 	bool bInfiniteAmmo = false;
@@ -146,4 +159,15 @@ protected:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UAHFieldMapWidget> FieldMap;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAHOpeningStoryWidget> OpeningStory;
+
+	UPROPERTY(Transient)
+	TObjectPtr<ACameraActor> StoryCamera;
+
+	/** The scene whose sound and camera are set up. */
+	int32 StoryScene = INDEX_NONE;
+	/** Scenes already photographed by -MenuCapture=Opening. */
+	int32 StoryPhotographs = 0;
 };

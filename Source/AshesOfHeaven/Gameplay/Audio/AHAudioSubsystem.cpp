@@ -197,11 +197,22 @@ FName UAHAudioSubsystem::GetEnvironmentForStage(EAHChapterStage Stage)
 
 void UAHAudioSubsystem::HandleChapterStageChanged(EAHChapterStage Stage)
 {
+	PlayEnvironment(GetEnvironmentForStage(Stage));
+}
+
+void UAHAudioSubsystem::PlayStageEnvironment()
+{
+	const UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+	const UAHChapterSubsystem* Chapter = GameInstance ? GameInstance->GetSubsystem<UAHChapterSubsystem>() : nullptr;
+	PlayEnvironment(Chapter ? GetEnvironmentForStage(Chapter->GetStage()) : NAME_None);
+}
+
+void UAHAudioSubsystem::PlayEnvironment(FName EnvironmentId)
+{
 	if (!GetWorld() || IsRunningCommandlet())
 	{
 		return;
 	}
-	const FName EnvironmentId = GetEnvironmentForStage(Stage);
 	if (EnvironmentId == ActiveEnvironmentId && IsValid(ActiveEnvironmentComponent) && ActiveEnvironmentComponent->IsPlaying())
 	{
 		return;
@@ -227,9 +238,12 @@ void UAHAudioSubsystem::HandleChapterStageChanged(EAHChapterStage Stage)
 		ActiveEnvironmentId = EnvironmentId;
 		if (ActiveEnvironmentComponent)
 		{
-			ActiveEnvironmentComponent->FadeIn(1.5f, bDialogueActive ? 0.16f : 0.35f);
+			// While the opening story holds the dialogue back, the bed is all there is to hear.
+			const UAHDialogueSubsystem* Dialogue = GetWorld()->GetSubsystem<UAHDialogueSubsystem>();
+			const bool bStory = Dialogue && Dialogue->IsHeld();
+			ActiveEnvironmentComponent->FadeIn(1.5f, bStory ? 0.60f : bDialogueActive ? 0.16f : 0.35f);
 		}
-		UE_LOG(LogAshesOfHeaven, Display, TEXT("[Phase4.4][Audio] Stage=%s Environment=%s Asset=%s"), *UEnum::GetValueAsString(Stage), *EnvironmentId.ToString(), *GetNameSafe(Environment));
+		UE_LOG(LogAshesOfHeaven, Display, TEXT("[Phase4.4][Audio] Environment=%s Asset=%s"), *EnvironmentId.ToString(), *GetNameSafe(Environment));
 	}
 	else
 	{

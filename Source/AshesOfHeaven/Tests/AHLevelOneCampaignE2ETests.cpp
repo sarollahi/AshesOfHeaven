@@ -45,6 +45,7 @@
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Gameplay/UI/AHHUDRootWidget.h"
+#include "Gameplay/UI/AHOpeningStoryWidget.h"
 
 // End-to-end coverage for the Level One campaign lifecycle: play the twelve objectives on the
 // real director, die and reload a checkpoint mid-run, finish the chapter, and prove the
@@ -884,6 +885,56 @@ bool FAHLevelOneOpeningFadeTest::RunTest(const FString& Parameters)
 			Root->NativeTick(FGeometry(), 0.01f);
 			TestFalse(TEXT("Title clears on the dialogue clock despite a small UI delta"), Title->IsVisible());
 			TestFalse(TEXT("Curtain clears with the title"), Curtain->IsVisible());
+		}
+	}
+	Session.Teardown();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAHLevelOneOpeningStoryFlowTest, "AshesOfHeaven.Story.OpeningLeadsIntoTheGame", EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::ProductFilter)
+bool FAHLevelOneOpeningStoryFlowTest::RunTest(const FString& Parameters)
+{
+	using namespace AHLevelOneE2ESupport;
+	FScopedCampaignSaveSlot SaveSlot(TEXT("AshesOfHeaven_E2E_OpeningStory"));
+	FLevelOneSession Session;
+	if (!TestTrue(TEXT("Session boots"), Session.Boot(false))) { Session.Teardown(); return false; }
+	// Widgets belong to a player on this computer.
+	Session.Controller->SetPlayer(NewObject<ULocalPlayer>(GEngine));
+	UAHDialogueSubsystem* Dialogue = Session.World->GetSubsystem<UAHDialogueSubsystem>();
+	TestTrue(TEXT("The cold open is waiting"), Dialogue && Dialogue->GetCurrentSequence() == FName(TEXT("Ch01_Opening")));
+	if (Dialogue)
+	{
+		// Once watched to its end, once skipped.
+		for (const bool bSkip : {false, true})
+		{
+			Session.Controller->PlayOpeningStory();
+			UAHOpeningStoryWidget* Story = Session.Controller->GetOpeningStory();
+			TestNotNull(TEXT("The story is on the screen"), Story);
+			if (!Story) break;
+			TestTrue(TEXT("The dialogue waits for it"), Dialogue->IsHeld());
+			TestTrue(TEXT("The view leaves the player"), Session.Controller->GetViewTarget() != Session.Player);
+			TestEqual(TEXT("It starts at the beginning"), Story->GetScene(), 0);
+			if (bSkip)
+			{
+				Story->Skip();
+			}
+			else
+			{
+				for (int32 Scene = 1; Scene < AHOpeningStory::GetScenes().Num(); ++Scene)
+				{
+					Story->NextScene();
+					TestEqual(TEXT("Next goes one scene on"), Story->GetScene(), Scene);
+					Session.Controller->Tick(0.1f);
+				}
+				Story->Advance(60.0f);
+			}
+			TestTrue(TEXT("The story is over"), Story->IsFinished());
+			Session.Controller->Tick(0.1f);
+			TestFalse(TEXT("The screen belongs to the game again"), Session.Controller->IsOpeningStoryPlaying());
+			TestTrue(TEXT("The view is the player's again"), Session.Controller->GetViewTarget() == Session.Player);
+			TestFalse(TEXT("The dialogue is free"), Dialogue->IsHeld());
+			TestEqual(TEXT("The cold open is heard from its first line"), Dialogue->GetCurrentSubtitle().ToString(), FString(TEXT("Did we win?")));
+			TestEqual(TEXT("The chapter has not moved"), Session.Chapter()->GetStage(), EAHChapterStage::OpeningBlack);
 		}
 	}
 	Session.Teardown();

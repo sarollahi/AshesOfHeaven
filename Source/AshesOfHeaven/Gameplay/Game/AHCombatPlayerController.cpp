@@ -14,6 +14,10 @@
 #include "Gameplay/Objectives/AHObjectiveSubsystem.h"
 #include "Gameplay/UI/AHCombatHUD.h"
 #include "Gameplay/UI/AHHUDRootWidget.h"
+#include "Gameplay/UI/AHOpeningStoryWidget.h"
+#include "Gameplay/Audio/AHAudioSubsystem.h"
+#include "Gameplay/Chapter/AHDialogueSubsystem.h"
+#include "Gameplay/Story/AHOpeningStory.h"
 #include "Gameplay/Weapons/AHWeaponBase.h"
 #include "Gameplay/Vehicles/AHManticoreVehicle.h"
 #include "Gameplay/Map/AHTacticalMapSubsystem.h"
@@ -22,6 +26,12 @@
 #include "Platform/AHMobileControlsWidget.h"
 #include "Platform/AHPlatformSaveSubsystem.h"
 #include "Blueprint/UserWidget.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Engine/GameViewportClient.h"
+#include "Misc/Paths.h"
+#include "UnrealClient.h"
 #include "Kismet/GameplayStatics.h"
 #include "EngineUtils.h"
 
@@ -86,12 +96,19 @@ void AAHCombatPlayerController::MaybeOpenFrontEndMenu()
 	}
 	if (GAHSkipFrontEndOnce)
 	{
+		// Only a new game reloads the level this way.
 		GAHSkipFrontEndOnce = false;
+		PlayOpeningStory();
 		return;
 	}
 
 	FString MenuCapture;
 	const bool bHasCapture = FParse::Value(FCommandLine::Get(), TEXT("MenuCapture="), MenuCapture);
+	if (bHasCapture && MenuCapture.Equals(TEXT("Opening"), ESearchCase::IgnoreCase))
+	{
+		PlayOpeningStory();
+		return;
+	}
 	if (bHasCapture && MenuCapture.Equals(TEXT("Pause"), ESearchCase::IgnoreCase))
 	{
 		OpenGameMenu(EAHMenuMode::Pause);
@@ -157,8 +174,177 @@ void AAHCombatPlayerController::CloseFieldMap()
 	SetInputMode(FInputModeGameOnly());
 }
 
+void AAHCombatPlayerController::PlayOpeningStory()
+{
+	if (OpeningStory)
+	{
+		return;
+	}
+	CloseFieldMap();
+	OpeningStory = CreateWidget<UAHOpeningStoryWidget>(this, UAHOpeningStoryWidget::StaticClass());
+	if (!OpeningStory)
+	{
+		return;
+	}
+	OpeningStory->AddToViewport(115);
+	StoryScene = INDEX_NONE;
+	StoryPhotographs = 0;
+
+	// The world runs on, so that fire and smoke move in the filmed scenes. Only the dialogue waits.
+	if (UAHDialogueSubsystem* Dialogue = GetWorld()->GetSubsystem<UAHDialogueSubsystem>())
+	{
+		Dialogue->SetHeld(true);
+	}
+	FActorSpawnParameters Parameters;
+	Parameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	Parameters.ObjectFlags |= RF_Transient;
+	StoryCamera = GetWorld()->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), FTransform::Identity, Parameters);
+	if (StoryCamera)
+	{
+		StoryCamera->GetCameraComponent()->SetConstraintAspectRatio(false);
+		StoryCamera->GetCameraComponent()->SetFieldOfView(74.0f);
+	}
+	SetShowMouseCursor(false);
+	FInputModeUIOnly InputMode;
+	InputMode.SetWidgetToFocus(OpeningStory->TakeWidget());
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	SetInputMode(InputMode);
+	TickOpeningStory(0.0f);
+	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Story] opening started scenes=%d seconds=%.1f"), AHOpeningStory::GetScenes().Num(), AHOpeningStory::GetLength());
+}
+
+void AAHCombatPlayerController::SetLevelDrawn(bool bDrawn) const
+{
+	if (UGameViewportClient* GameViewport = GetWorld() ? GetWorld()->GetGameViewport() : nullptr)
+	{
+		GameViewport->bDisableWorldRendering = !bDrawn;
+	}
+}
+
+void AAHCombatPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// The viewport outlives the level, so it must not stay switched off.
+	if (OpeningStory)
+	{
+		SetLevelDrawn(true);
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
+void AAHCombatPlayerController::TickOpeningStory(float DeltaSeconds)
+{
+	if (!OpeningStory)
+	{
+		return;
+	}
+	// A frame spent loading must not swallow a line of text.
+	OpeningStory->Advance(FMath::Min(DeltaSeconds, 0.5f));
+	if (OpeningStory->IsFinished())
+	{
+		CloseOpeningStory();
+		return;
+	}
+	// Both can be created after the story began.
+	if (AAHCombatHUD* HUD = GetCombatHUD())
+	{
+		HUD->SetHiddenForMenu(true);
+	}
+	if (MobileControlsWidget)
+	{
+		MobileControlsWidget->SetRenderOpacity(0.0f);
+	}
+
+	const int32 Scene = OpeningStory->GetScene();
+	const FAHStoryScene& Now = AHOpeningStory::GetScenes()[Scene];
+	const bool bNewScene = Scene != StoryScene;
+	if (StoryCamera && AHOpeningStory::IsFilmed(Now.Picture))
+	{
+		FVector Location;
+		FRotator Rotation;
+		AHOpeningStory::GetCamera(Now.Picture, OpeningStory->GetSceneTime(), Now.Length, Location, Rotation);
+		StoryCamera->SetActorLocationAndRotation(Location, Rotation);
+	}
+	if (StoryCamera && GetViewTarget() != StoryCamera.Get())
+	{
+		// Possessing the pawn takes the view back, and that can happen after the story began.
+		SetViewTarget(StoryCamera.Get());
+	}
+	if (bNewScene)
+	{
+		StoryScene = Scene;
+		SetLevelDrawn(AHOpeningStory::IsFilmed(Now.Picture));
+		if (PlayerCameraManager)
+		{
+			PlayerCameraManager->SetGameCameraCutThisFrame();
+		}
+		if (UAHAudioSubsystem* Audio = GetWorld()->GetSubsystem<UAHAudioSubsystem>())
+		{
+			Audio->PlayEnvironment(FName(Now.Ambience));
+			if (Now.Picture == EAHStoryPicture::Fall)
+			{
+				Audio->PlayUICue(EAHAudioCue::Grenade, 1.0f, 0.82f);
+			}
+		}
+		UE_LOG(LogAshesOfHeaven, Display, TEXT("[Story] scene=%d heading=%s"), Scene, Now.Heading);
+	}
+
+#if !UE_BUILD_SHIPPING
+	static const bool bPhotograph = FCString::Strifind(FCommandLine::Get(), TEXT("-MenuCapture=Opening")) != nullptr;
+	const float Moment = Now.Picture == EAHStoryPicture::Fall ? 2.95f : Now.Length * 0.70f;
+	if (bPhotograph && StoryPhotographs <= Scene && OpeningStory->GetSceneTime() >= Moment)
+	{
+		StoryPhotographs = Scene + 1;
+		FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(), FString::Printf(TEXT("Opening_%d.png"), Scene + 1)), true, false);
+	}
+#endif
+}
+
+void AAHCombatPlayerController::CloseOpeningStory()
+{
+	if (!OpeningStory)
+	{
+		return;
+	}
+	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Story] opening finished skipped=%s"), OpeningStory->WasSkipped() ? TEXT("true") : TEXT("false"));
+	OpeningStory->RemoveFromParent();
+	OpeningStory = nullptr;
+	SetLevelDrawn(true);
+	if (GetPawn())
+	{
+		SetViewTarget(GetPawn());
+		if (PlayerCameraManager)
+		{
+			PlayerCameraManager->SetGameCameraCutThisFrame();
+		}
+	}
+	if (StoryCamera)
+	{
+		StoryCamera->Destroy();
+		StoryCamera = nullptr;
+	}
+	if (AAHCombatHUD* HUD = GetCombatHUD())
+	{
+		HUD->SetHiddenForMenu(false);
+	}
+	if (MobileControlsWidget)
+	{
+		MobileControlsWidget->SetRenderOpacity(1.0f);
+	}
+	SetShowMouseCursor(false);
+	SetInputMode(FInputModeGameOnly());
+	if (UAHAudioSubsystem* Audio = GetWorld()->GetSubsystem<UAHAudioSubsystem>())
+	{
+		Audio->PlayStageEnvironment();
+	}
+	if (UAHDialogueSubsystem* Dialogue = GetWorld()->GetSubsystem<UAHDialogueSubsystem>())
+	{
+		Dialogue->SetHeld(false);
+	}
+}
+
 void AAHCombatPlayerController::OpenGameMenu(EAHMenuMode MenuMode)
 {
+	CloseOpeningStory();
 	CloseFieldMap();
 	if (GameMenu)
 	{
@@ -236,6 +422,7 @@ void AAHCombatPlayerController::MenuStartNewGame()
 		return;
 	}
 	CloseGameMenu();
+	PlayOpeningStory();
 }
 
 void AAHCombatPlayerController::MenuExitGame()
@@ -265,6 +452,7 @@ void AAHCombatPlayerController::MenuAction(const FString& ActionName)
 void AAHCombatPlayerController::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	TickOpeningStory(DeltaSeconds);
 	UpdatePresentationState();
 }
 
