@@ -30,6 +30,8 @@ namespace
 	constexpr float SurveyCell = 20.0f;
 	/** The level is closed at Y=+-1990, so nobody stands further out than this. */
 	constexpr float WalkableHalfWidth = 2010.0f;
+	/** Above a standing body, and the height from which AHMapPainter calls something a roof. */
+	constexpr float HeadRoom = 190.0f;
 	constexpr double ContactMemory = 4.0;
 	constexpr float MapSpotRange = 8000.0f;
 
@@ -265,6 +267,42 @@ void UAHTacticalMapSubsystem::SurveyRow(int32 Row)
 	}
 }
 
+void UAHTacticalMapSubsystem::SurveyUnderRoofs()
+{
+	const UWorld* World = GetWorld();
+	FCollisionQueryParams Surface(FName(TEXT("AHMapFloor")), true);
+	for (const TWeakObjectPtr<const AActor>& Actor : Ignored)
+	{
+		if (const AActor* Resolved = Actor.Get())
+		{
+			Surface.AddIgnoredActor(Resolved);
+		}
+	}
+	ParallelFor(Survey.Height, [this, World, &Surface](int32 Row)
+	{
+		const double Y = Survey.Min.Y + (Row + 0.5) * Survey.CellSize;
+		for (int32 X = 0; X < Survey.Width; ++X)
+		{
+			const int32 Cell = Survey.Index(X, Row);
+			if (!Survey.Reach[Cell] || Survey.Relief[Cell] <= HeadRoom)
+			{
+				continue;
+			}
+			// A body fits here, so nothing solid is between this height and the floor. The relief
+			// keeps the roof: the painter shades covered ground by it.
+			const double WorldX = Survey.Min.X + (X + 0.5) * Survey.CellSize;
+			const float Floor = RouteFloorAt(WorldX);
+			FHitResult Hit;
+			if (World->LineTraceSingleByObjectType(Hit, FVector(WorldX, Y, Floor + HeadRoom), FVector(WorldX, Y, Floor - 400.0),
+				FCollisionObjectQueryParams(ECC_WorldStatic), Surface))
+			{
+				const EAHMapKind* Kind = Kinds.Find(Hit.GetComponent());
+				Survey.Kind[Cell] = Kind ? *Kind : EAHMapKind::Structure;
+			}
+		}
+	});
+}
+
 void UAHTacticalMapSubsystem::FinishSurveyNow()
 {
 	if (!bSurveyStarted || IsSurveyComplete())
@@ -290,6 +328,7 @@ void UAHTacticalMapSubsystem::StartPainting()
 		}
 	}
 	Survey.FloodReach(Seeds);
+	SurveyUnderRoofs();
 	Kinds.Reset();
 	Ignored.Reset();
 	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Map] surveyed %d x %d cells in %.2f s"), Survey.Width, Survey.Height, SurveySeconds);

@@ -60,6 +60,8 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<ULightComponent>> CathedralLights;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<ULightComponent>> StairLights;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<ULightComponent>> StationLights;

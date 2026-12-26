@@ -408,6 +408,15 @@ int32 AAHHallShell::BuildCathedral()
 				AddSolid(Middle + FVector(0.0f, Side * 338.0f, 10.0f), FVector(100.0f, 36.0f, 90.0f));
 			}
 		}
+		// The light strips on the posts, one lamp for both sides, and the cold glow of the hall
+		// falling out through the front.
+		constexpr int32 Posts = 6;
+		for (int32 Index = 0; Index < Posts; ++Index)
+		{
+			const FVector Between = FMath::Lerp(StairFoot, StairHead, (60.0 + 480.0 * Index) / (StairHead.X - StairFoot.X));
+			AddLamp(Between + FVector(0.0f, 0.0f, 240.0f), FLinearColor(0.42f, 0.86f, 0.95f), 80.0f, 900.0f, StairLights);
+		}
+		AddLamp(FVector(FrontX - 260.0f, 0.0f, DeckTop + 760.0f), FLinearColor(0.60f, 0.80f, 1.0f), 1200.0f, 2800.0f, StairLights);
 	}
 	for (int32 Index = 0; Index < NarrowDecks + WideDecks; ++Index)
 	{
@@ -505,6 +514,7 @@ void AAHHallShell::Tick(float DeltaSeconds)
 	};
 	Switch(StreetLights, -10000.0f, AHHallLayout::StationFrontX + 1500.0f);
 	Switch(CathedralLights, AHHallLayout::FrontX - 2600.0f, AHHallLayout::EndX + 1500.0f);
+	Switch(StairLights, static_cast<float>(AHHallLayout::StairFoot.X) - 3600.0f, AHHallLayout::FrontX + 1500.0f);
 	Switch(StationLights, AHHallLayout::StationFrontX - 3600.0f, AHHallLayout::StationEndX + 2500.0f);
 
 	if (!SkyLight)

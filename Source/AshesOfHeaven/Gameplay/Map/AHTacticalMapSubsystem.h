@@ -81,6 +81,8 @@ public:
 
 private:
 	void SurveyRow(int32 Row);
+	/** Where the player walks under a roof or a beam, puts the floor on the map instead. */
+	void SurveyUnderRoofs();
 	void StartPainting();
 	void CreateMapTexture(const TArray<FColor>& Pixels);
 	void UpdateContacts();
