@@ -40,7 +40,7 @@ mkdir -p ~/Games/AshesOfHeaven && tar --zstd -xf AshesOfHeaven-Linux.tar.zst -C 
 ~/Games/AshesOfHeaven/play-low-spec.sh
 ```
 
-`AH_QUALITY=2 ~/Games/AshesOfHeaven/play-low-spec.sh` raises the settings: 0 is the lowest and the default, 3 is full quality. `AshesOfHeaven.sh` starts the game at normal settings. On a Linux machine with UE 5.8 installed, `UE_ROOT=/path/to/UE CLIENT_CONFIG=Development ./Scripts/Build-Linux.sh` makes the same package. Only SM5 shaders are cooked; see `Config/Linux/LinuxEngine.ini`.
+`AH_QUALITY=2 ~/Games/AshesOfHeaven/play-low-spec.sh` raises the settings: 0 is the lowest and the default, 3 is full quality. `AshesOfHeaven.sh` starts the game at normal settings. On a Linux machine with UE 5.8 installed, `UE_ROOT=/path/to/UE CLIENT_CONFIG=Development ./Scripts/Build-Linux.sh` makes the same package. SM6 and SM5 shaders are cooked: a modern graphics card gets Nanite and virtual shadow maps, an older one falls back to SM5 by itself; see `Config/Linux/LinuxEngine.ini`.
 
 ### Releases
 
