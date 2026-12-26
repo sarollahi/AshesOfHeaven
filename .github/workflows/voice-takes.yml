@@ -1,7 +1,7 @@
 name: Voice takes
 
-# Lets the cast audition with openly licensed voice models. It changes nothing in the game: the
-# takes are only uploaded for listening. It uses no secret.
+# Speaks the chapter's lines with an openly licensed voice model. It changes nothing in the game: the
+# takes are only uploaded, to be checked and installed by hand. It uses no secret.
 on:
   workflow_dispatch:
   push:
@@ -23,19 +23,13 @@ env:
 
 jobs:
   speak:
-    name: ${{ matrix.way }} ${{ matrix.speakers }}
+    name: Speak ${{ matrix.part }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {way: design, speakers: NARRATOR IVO}
-          - {way: design, speakers: LUCIAN}
-          - {way: design, speakers: MAYA}
-          - {way: design, speakers: SAEL}
-          - {way: strong, speakers: MAYA SAEL}
-          - {way: strong, speakers: LUCIAN IVO}
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,33 +44,28 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq sox
-          if [ "${{ matrix.way }}" = design ]; then
-            pip install -q "torch==2.6.0+cpu" "torchaudio==2.6.0+cpu" "qwen-tts==0.1.1" soundfile
-          else
-            pip install -q "chatterbox-tts==0.1.7" soundfile "setuptools<81"
-          fi
+          pip install -q "chatterbox-tts==0.1.7" soundfile "setuptools<81"
       - name: Speak the lines
-        run: python Scripts/voices/make_takes.py ${{ matrix.way }} takes ${{ matrix.speakers }}
+        run: python Scripts/voices/speak_cast.py takes ${{ matrix.part }} 12
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: takes-${{ matrix.way }}-${{ strategy.job-index }}
+          name: takes-${{ matrix.part }}
           path: takes
           retention-days: 7
 
   choose:
-    name: Choose and join
+    name: Choose
     needs: speak
     if: always()
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
             Scripts/voices
             Docs
-            Content/Ashes/Audio/Dialogue
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -89,9 +78,9 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
           pip install -q librosa soundfile "faster-whisper==1.2.1"
-          python Scripts/voices/choose_takes.py takes chosen
+          python Scripts/voices/choose_cast.py takes chosen
       - uses: actions/upload-artifact@v4
         with:
-          name: voice-audition
+          name: voice-cast
           path: chosen
           retention-days: 30
