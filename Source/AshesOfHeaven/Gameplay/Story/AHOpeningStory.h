@@ -33,12 +33,15 @@ struct FAHStoryScene
  * The story a new game opens with: what Erebus was, what is happening to it and who the squad is.
  * It ends where the cold open begins. Everything it says is already said by the mission briefing or
  * the character notes; what the Veil does to people and what the Cathedral is stay out of it.
+ * A narrator reads every line as it appears; Docs/DIALOGUE_VOICES.md says how her recordings are made.
  */
 namespace AHOpeningStory
 {
 	TConstArrayView<FAHStoryScene> GetScenes();
 	float GetLength();
 	float GetSceneStart(int32 Scene);
+	/** Seconds into the scene at which its first line appears and is read. */
+	float GetFirstAt(EAHStoryPicture Picture);
 	/** False once the story is over. */
 	bool FindScene(float Time, int32& OutScene, float& OutLocal);
 

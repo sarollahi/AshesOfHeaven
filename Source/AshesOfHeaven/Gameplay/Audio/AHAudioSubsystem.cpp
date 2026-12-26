@@ -238,10 +238,10 @@ void UAHAudioSubsystem::PlayEnvironment(FName EnvironmentId)
 		ActiveEnvironmentId = EnvironmentId;
 		if (ActiveEnvironmentComponent)
 		{
-			// While the opening story holds the dialogue back, the bed is all there is to hear.
+			// While the opening story holds the dialogue back, its narrator speaks over the bed.
 			const UAHDialogueSubsystem* Dialogue = GetWorld()->GetSubsystem<UAHDialogueSubsystem>();
 			const bool bStory = Dialogue && Dialogue->IsHeld();
-			ActiveEnvironmentComponent->FadeIn(1.5f, bStory ? 0.60f : bDialogueActive ? 0.16f : 0.35f);
+			ActiveEnvironmentComponent->FadeIn(1.5f, bStory ? 0.24f : bDialogueActive ? 0.16f : 0.35f);
 		}
 		UE_LOG(LogAshesOfHeaven, Display, TEXT("[Phase4.4][Audio] Environment=%s Asset=%s"), *EnvironmentId.ToString(), *GetNameSafe(Environment));
 	}

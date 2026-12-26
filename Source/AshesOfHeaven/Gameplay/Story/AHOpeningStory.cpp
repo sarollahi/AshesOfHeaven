@@ -7,39 +7,39 @@ namespace
 		{EAHStoryPicture::Colony, TEXT("EREBUS"),
 			TEXT("Erebus was a human colony."),
 			TEXT("Districts, a transit line, and a fleet in orbit to defend them."),
-			3.4f, 10.0f, TEXT("Environment.PresentDay")},
+			3.5f, 10.0f, TEXT("Environment.Transit")},
 		{EAHStoryPicture::Network, TEXT("DEFENSE NETWORK"),
 			TEXT("Then came the Veil."),
 			TEXT("The colony's defense network is falling silent, district by district."),
-			3.0f, 11.5f, TEXT("Environment.Cathedral")},
+			2.7f, 9.0f, TEXT("Environment.Cathedral")},
 		{EAHStoryPicture::Street, TEXT("DISTRICT NINE"),
 			TEXT("District Nine is the last line between the Veil and the evacuation route."),
 			TEXT(""),
-			0.0f, 8.0f, TEXT("Environment.Erebus")},
+			0.0f, 7.5f, TEXT("Environment.Erebus")},
 		{EAHStoryPicture::Station, TEXT("TRANSIT NORTH"),
 			TEXT("The station beneath it should be carrying civilians out."),
 			TEXT(""),
-			0.0f, 7.0f, TEXT("Environment.Transit")},
+			0.0f, 6.5f, TEXT("Environment.Transit")},
 		{EAHStoryPicture::Lucian, TEXT("MOURNER ACTUAL"),
 			TEXT("LUCIAN VALE"),
 			TEXT("This is you. You lead the survivors. Your orders can save lives; their cost stays with you."),
-			1.2f, 8.5f, TEXT("Environment.Transit")},
+			2.0f, 10.8f, TEXT("Environment.Transit")},
 		{EAHStoryPicture::Maya, TEXT("COMBAT ENGINEER"),
 			TEXT("MAYA SERRIN"),
 			TEXT("Your squadmate, and the voice that challenges an order when people disappear behind the numbers."),
-			1.0f, 9.0f, TEXT("Environment.Transit")},
+			2.0f, 9.4f, TEXT("Environment.Transit")},
 		{EAHStoryPicture::Sael, TEXT("DEFENSE FLEET"),
 			TEXT("ADMIRAL SAEL VAREK"),
 			TEXT("Your link to orbit. He tells you only what he thinks you need."),
-			1.0f, 7.0f, TEXT("Environment.Transit")},
+			2.9f, 8.6f, TEXT("Environment.Transit")},
 		{EAHStoryPicture::Ivo, TEXT("MANTICORE PILOT"),
 			TEXT("IVO REN"),
 			TEXT("Your ride through the collapse. He keeps the channel human while the world comes apart."),
-			1.0f, 8.5f, TEXT("Environment.Transit")},
+			2.0f, 9.2f, TEXT("Environment.Transit")},
 		{EAHStoryPicture::Fall, TEXT(""),
 			TEXT("An attack leaves you unconscious in the ruins."),
 			TEXT("Maya is the one who finds you."),
-			5.2f, 10.0f, TEXT("")},
+			5.4f, 10.0f, TEXT("")},
 	};
 
 	struct FStoryMove
@@ -89,6 +89,12 @@ namespace AHOpeningStory
 		OutScene = INDEX_NONE;
 		OutLocal = 0.0f;
 		return false;
+	}
+
+	float GetFirstAt(EAHStoryPicture Picture)
+	{
+		// After the blow nobody speaks at once.
+		return Picture == EAHStoryPicture::Fall ? 1.7f : GetShot(Picture)[0] != 0 ? 0.35f : 0.7f;
 	}
 
 	const TCHAR* GetShot(EAHStoryPicture Picture)

@@ -7,9 +7,11 @@
 #include "Engine/World.h"
 #include "Gameplay/Audio/AHAudioPaletteData.h"
 #include "Gameplay/Chapter/AHDialogueSubsystem.h"
+#include "Gameplay/Chapter/AHLevelOneNarrative.h"
 #include "Gameplay/Story/AHOpeningStory.h"
 #include "Gameplay/Story/AHStoryPainter.h"
 #include "Misc/AutomationTest.h"
+#include "Sound/SoundWave.h"
 #include "TimerManager.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAHOpeningStoryScriptTest, "AshesOfHeaven.Story.OpeningScript", EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::ProductFilter)
@@ -43,6 +45,10 @@ bool FAHOpeningStoryScriptTest::RunTest(const FString& Parameters)
 		if (Palette && !Ambience.IsEmpty())
 		{
 			TestTrue(FString::Printf(TEXT("Scene %d has its sound: %s"), Index, *Ambience), Palette->Environments.Contains(FName(*Ambience)));
+			// A bed lasts longer than its scene. "Environment.PresentDay" is a gunshot of 1.7 seconds that repeats.
+			const TSoftObjectPtr<USoundBase>* const Entry = Palette->Environments.Find(FName(*Ambience));
+			const USoundWave* const Bed = Entry ? Cast<USoundWave>(Entry->LoadSynchronous()) : nullptr;
+			TestTrue(FString::Printf(TEXT("Scene %d has a bed, not a short effect"), Index), Bed && Bed->Duration > Scene.Length);
 		}
 
 		int32 Found = INDEX_NONE;
@@ -65,6 +71,33 @@ bool FAHOpeningStoryScriptTest::RunTest(const FString& Parameters)
 	}
 	// Maya answers this in the first conversation.
 	TestFalse(TEXT("How long Lucian was gone stays Maya's line"), Told.Contains(TEXT("Seventeen")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAHOpeningStoryNarratorTest, "AshesOfHeaven.Story.OpeningNarrator", EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::ProductFilter)
+bool FAHOpeningStoryNarratorTest::RunTest(const FString& Parameters)
+{
+	const TConstArrayView<FAHStoryScene> Scenes = AHOpeningStory::GetScenes();
+	for (int32 Index = 0; Index < Scenes.Num(); ++Index)
+	{
+		const FAHStoryScene& Scene = Scenes[Index];
+		const bool bTwo = Scene.Second[0] != 0;
+		for (int32 Line = 0; Line < (bTwo ? 2 : 1); ++Line)
+		{
+			const TCHAR* const Words = Line == 0 ? Scene.First : Scene.Second;
+			const USoundWave* Voice = Cast<USoundWave>(AHLevelOneNarrative::FindRecording(TEXT("NARRATOR"), Words));
+			if (!TestNotNull(FString::Printf(TEXT("The narrator reads '%s'"), Words), Voice))
+			{
+				continue;
+			}
+			// She finishes before the next words appear, and before the picture is gone.
+			const float Begins = Line == 0 ? AHOpeningStory::GetFirstAt(Scene.Picture) : Scene.SecondAt;
+			const float Until = Line == 0 && bTwo ? Scene.SecondAt - 0.15f : Scene.Length - 0.5f;
+			TestTrue(FString::Printf(TEXT("There is time for '%s': %.2f s from %.2f to %.2f"), Words, Voice->GetDuration(), Begins, Until), Begins + Voice->GetDuration() <= Until);
+			TestFalse(FString::Printf(TEXT("'%s' is said once"), Words), Voice->bLooping);
+			TestNotNull(FString::Printf(TEXT("'%s' is on the dialogue bus"), Words), Voice->GetSoundSubmix());
+		}
+	}
 	return true;
 }
 

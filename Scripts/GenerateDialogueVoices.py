@@ -18,9 +18,11 @@ import wave
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "Source/AshesOfHeaven/Gameplay/Chapter/AHLevelOneNarrative.cpp"
+STORY = ROOT / "Source/AshesOfHeaven/Gameplay/Story/AHOpeningStory.cpp"
 OUTPUT = ROOT / "Content/Ashes/Audio/Dialogue"
 STAGING = ROOT / "Saved/VoiceGeneration/Expressive"
 MANIFEST = ROOT / "Docs/DialogueVoices.json"
+NARRATOR_MODEL = "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign"
 APPROVED_CHILD = ROOT / "SourceAudio/Dialogue/Child_Ana_Subtle.mp3"
 MODEL = "mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-8bit"
 # Stable casting descriptions and per-character seeds keep successive takes close in timbre.
@@ -34,6 +36,7 @@ CAST = {
     "OTHER LUCIAN": (2051, "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. An impossible duplicate of a military commander. Intimate, haunted, soft accusatory certainty with years of buried grief."),
     "NYSA": (7013, "A young adult woman with a soft breathy intimate mid-high voice, natural American English. An unknown voice reaching a loved one across an impossible distance."),
     "CIVILIAN": (8011, "An elderly woman with a fragile thin slightly raspy voice, natural British English. Shell-shocked survivor recognizing a terrifying presence."),
+    "NARRATOR": (4100, "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through."),
     "STATION ANNOUNCEMENT": (9001, "An adult female public transport announcer with clear British English diction and a calm measured professional voice. Human recorded station announcement with clean articulation."),
 }
 SCENES = {
@@ -61,6 +64,7 @@ OVERRIDES = {
     ("CIVILIAN", "It remembers us."): "An elderly woman with a fragile thin slightly raspy voice, natural British English. Shell-shocked survivor recognizing a terrifying presence. A hushed trembling realization, genuine fear held inside the words, slightly broken breath. Natural dramatic acting, clear words.",
 }
 LINE_PATTERN = re.compile(r'NarrativeLine\(TEXT\(("(?:\\.|[^"\\])*")\),\s*TEXT\(("(?:\\.|[^"\\])*")\),\s*([\d.]+)f\)')
+STORY_PATTERN = re.compile(r'\{EAHStoryPicture::(\w+),\s*TEXT\(("(?:\\.|[^"\\])*")\),\s*TEXT\(("(?:\\.|[^"\\])*")\),\s*TEXT\(("(?:\\.|[^"\\])*")\),')
 SCENE_PATTERN = re.compile(r'TArray<FAHDialogueLine> (\w+)\(\)|case EAHChapterStage::(\w+):')
 
 
@@ -97,6 +101,24 @@ def collect_lines() -> list[dict]:
     if not lines:
         raise ValueError("No dialogue found")
     return list(lines.values())
+
+
+def collect_story() -> list[dict]:
+    """The narrator reads every line of the opening story as it stands on the screen."""
+    source = STORY.read_text()
+    scenes = list(STORY_PATTERN.finditer(source))
+    if len(scenes) != source.count("{EAHStoryPicture::"):
+        raise ValueError("A scene of the opening was not parsed; update the extractor.")
+    seed, description = CAST["NARRATOR"]
+    lines = []
+    for scene in scenes:
+        for text in (json.loads(scene[3]), json.loads(scene[4])):
+            if text:
+                name = asset_name("NARRATOR", text)
+                lines.append(dict(speaker="NARRATOR", text=text, asset_name=name, asset_path=f"/Game/Ashes/Audio/Dialogue/{name}.{name}",
+                    model=NARRATOR_MODEL, voice="narrator", seed=seed, direction=description, scene="OpeningStory." + scene[1],
+                    source_line=source[:scene.start()].count("\n") + 1))
+    return lines
 
 
 def inspect_wave(path: Path) -> float:
@@ -163,7 +185,7 @@ def main() -> None:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--install", action="store_true")
     args = parser.parse_args()
-    lines = collect_lines()
+    lines = collect_lines() + collect_story()
     print(f"{len(lines)} unique lines; {dict(Counter(x['speaker'] for x in lines))}", flush=True)
     if args.check:
         validate(json.loads(MANIFEST.read_text()), OUTPUT, lines)

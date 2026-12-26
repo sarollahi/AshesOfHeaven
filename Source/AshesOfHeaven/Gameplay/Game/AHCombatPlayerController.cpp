@@ -6,6 +6,7 @@
 #include "Gameplay/Checkpoints/AHCheckpointSubsystem.h"
 #include "Gameplay/Chapter/AHCampaignLevels.h"
 #include "Gameplay/Chapter/AHChapterSubsystem.h"
+#include "Gameplay/Chapter/AHLevelOneNarrative.h"
 #include "Gameplay/Combat/AHInventoryComponent.h"
 #include "Gameplay/Combat/AHCombatComponent.h"
 #include "Gameplay/Combat/AHCombatantCharacter.h"
@@ -33,12 +34,14 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/AudioComponent.h"
 #include "Engine/AssetManager.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/StreamableManager.h"
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
 #include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 #include "EngineUtils.h"
 
 namespace
@@ -242,6 +245,15 @@ void AAHCombatPlayerController::PlayOpeningStory()
 	OpeningStory->AddToViewport(115);
 	StoryScene = INDEX_NONE;
 	StoryPhotographs = 0;
+	NarratedLines = 0;
+	Narration.Reset();
+	for (const FAHStoryScene& Told : AHOpeningStory::GetScenes())
+	{
+		for (const TCHAR* Words : {Told.First, Told.Second})
+		{
+			Narration.Add(Words[0] != 0 ? AHLevelOneNarrative::FindRecording(TEXT("NARRATOR"), Words) : nullptr);
+		}
+	}
 	PrepareStage();
 #if !UE_BUILD_SHIPPING
 	// -OpeningScene=<number> begins with that one, to look at it without waiting for the others.
@@ -422,6 +434,8 @@ void AAHCombatPlayerController::TickOpeningStory(float DeltaSeconds)
 	if (bNewScene)
 	{
 		StoryScene = Scene;
+		StopNarrator();
+		NarratedLines = 0;
 		if (bStaged)
 		{
 			OpenStage(Shot, Now.Length);
@@ -444,6 +458,7 @@ void AAHCombatPlayerController::TickOpeningStory(float DeltaSeconds)
 		}
 		UE_LOG(LogAshesOfHeaven, Display, TEXT("[Story] scene=%d heading=%s"), Scene, Now.Heading);
 	}
+	TickNarrator(Scene, OpeningStory->GetSceneTime());
 
 #if !UE_BUILD_SHIPPING
 	static const bool bPhotograph = FCString::Strifind(FCommandLine::Get(), TEXT("-MenuCapture=Opening")) != nullptr;
@@ -456,12 +471,42 @@ void AAHCombatPlayerController::TickOpeningStory(float DeltaSeconds)
 #endif
 }
 
+void AAHCombatPlayerController::TickNarrator(int32 Scene, float SceneTime)
+{
+	const FAHStoryScene& Now = AHOpeningStory::GetScenes()[Scene];
+	if (NarratedLines > 1 || SceneTime < (NarratedLines == 0 ? AHOpeningStory::GetFirstAt(Now.Picture) : Now.SecondAt))
+	{
+		return;
+	}
+	const int32 Entry = Scene * 2 + NarratedLines++;
+	USoundBase* Recording = Narration.IsValidIndex(Entry) ? Narration[Entry].Get() : nullptr;
+	if (!Recording)
+	{
+		return;
+	}
+	StopNarrator();
+	Narrator = UGameplayStatics::SpawnSound2D(this, Recording, 1.0f, 1.0f, 0.0f, nullptr, false, true);
+	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Story] narrator scene=%d line=%d at=%.1f seconds=%.1f playing=%s"), Scene, NarratedLines, SceneTime,
+		Recording->GetDuration(), Narrator && Narrator->IsPlaying() ? TEXT("true") : TEXT("false"));
+}
+
+void AAHCombatPlayerController::StopNarrator()
+{
+	if (IsValid(Narrator))
+	{
+		Narrator->FadeOut(0.12f, 0.0f);
+	}
+	Narrator = nullptr;
+}
+
 void AAHCombatPlayerController::CloseOpeningStory()
 {
 	if (!OpeningStory)
 	{
 		return;
 	}
+	StopNarrator();
+	Narration.Reset();
 	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Story] opening finished skipped=%s"), OpeningStory->WasSkipped() ? TEXT("true") : TEXT("false"));
 	OpeningStory->RemoveFromParent();
 	OpeningStory = nullptr;

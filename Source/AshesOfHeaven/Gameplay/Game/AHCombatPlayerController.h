@@ -21,6 +21,8 @@ class UAHEndSceneWidget;
 class AAHStoryStage;
 struct FStreamableHandle;
 class ACameraActor;
+class UAudioComponent;
+class USoundBase;
 enum class EAHMenuMode : uint8;
 enum class EAHMobileTouchAction : uint8;
 enum class EAHShotResult : uint8;
@@ -165,6 +167,10 @@ protected:
 
 	void MaybeOpenFrontEndMenu();
 	void TickOpeningStory(float DeltaSeconds);
+	/** The narrator reads each line of a scene when it appears on the screen. */
+	void TickNarrator(int32 Scene, float SceneTime);
+	/** The player went on: what she was saying ends as well. */
+	void StopNarrator();
 	/** Never in a test, an unattended run or an art capture; -EndScenes asks for them without the front end. */
 	bool AreEndScenesWanted() const;
 	void PlayLevelEnd(int32 Level, float FinishedSeconds, float CountdownSeconds);
@@ -215,6 +221,16 @@ protected:
 
 	/** Keeps the people of the scenes loaded as long as one may still come. */
 	TSharedPtr<FStreamableHandle> StageAssets;
+
+	/** The narrator's recordings, two for each scene of the opening; a scene with one line has a null. */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USoundBase>> Narration;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> Narrator;
+
+	/** Lines of the present scene that she has begun. */
+	int32 NarratedLines = 0;
 
 	/** The scene whose sound and camera are set up. */
 	int32 StoryScene = INDEX_NONE;

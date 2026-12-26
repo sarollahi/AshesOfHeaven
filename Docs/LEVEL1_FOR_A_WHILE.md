@@ -33,8 +33,9 @@ attack that leaves Lucian unconscious. It ends in black, where the cold open bel
 - It says only what the mission briefing and the character notes already say. What the Veil does to
   people, the signal, the failsafe and Nysa stay out of it, and so does "seventeen minutes", which
   is Maya's line. `AshesOfHeaven.Story.OpeningScript` checks that.
-- The words are text without a voice. They are not part of the canonical dialogue, so the voice
-  coverage test does not ask for takes; see `Docs/DIALOGUE_VOICES.md` for how takes are made.
+- A narrator reads every line as it appears, word for word (`TickNarrator` in the player controller).
+  She is nobody in the story and adds nothing to it. `AshesOfHeaven.Story.OpeningNarrator` checks that
+  every line has its recording and that a scene leaves time for it; see `Docs/DIALOGUE_VOICES.md`.
 - `UAHDialogueSubsystem::SetHeld` keeps the cold open waiting meanwhile and then speaks its first
   line from the beginning.
 - `-MenuCapture=Opening` starts it directly and saves one picture per scene as `Opening_N.png`.

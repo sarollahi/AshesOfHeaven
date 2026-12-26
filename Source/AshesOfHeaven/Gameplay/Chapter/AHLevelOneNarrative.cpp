@@ -13,22 +13,11 @@ namespace
 		Result.Speaker = FName(Speaker);
 		Result.Subtitle = FText::FromString(Text);
 		Result.Duration = Duration;
-		// The same UTF-8 speaker/text key is used by GenerateDialogueVoices.py. Text edits
-		// cannot silently play an old take, and different speakers never share a recording.
-		const FString VoiceKey = FString(Speaker) + TEXT("\n") + Text;
-		const FTCHARToUTF8 VoiceKeyUtf8(*VoiceKey);
-		const FString Digest = FMD5::HashBytes(reinterpret_cast<const uint8*>(VoiceKeyUtf8.Get()), VoiceKeyUtf8.Length()).ToLower();
-		const FString AssetName = FString::Printf(TEXT("SW_%s_%s"), *FString(Speaker).Replace(TEXT(" "), TEXT("_")), *Digest);
-		const FString AssetPath = FString::Printf(TEXT("/Game/Ashes/Audio/Dialogue/%s.%s"), *AssetName, *AssetName);
-		Result.Voice = LoadObject<USoundBase>(nullptr, *AssetPath);
+		Result.Voice = AHLevelOneNarrative::FindRecording(Speaker, Text);
 		if (Result.Voice)
 		{
 			// Stage holds and subtitle timers must agree on the performed line length.
 			Result.Duration = FMath::Max(Duration, Result.Voice->GetDuration() + 0.15f);
-		}
-		else
-		{
-			UE_LOG(LogAshesOfHeaven, Warning, TEXT("[DialogueVoice] Missing take for %s: %s. Regenerate and import dialogue voices."), Speaker, Text);
 		}
 		return Result;
 	}
@@ -96,6 +85,22 @@ namespace
 
 namespace AHLevelOneNarrative
 {
+	USoundBase* FindRecording(const TCHAR* Speaker, const TCHAR* Text)
+	{
+		// The same UTF-8 speaker/text key is used by GenerateDialogueVoices.py.
+		const FString VoiceKey = FString(Speaker) + TEXT("\n") + Text;
+		const FTCHARToUTF8 VoiceKeyUtf8(*VoiceKey);
+		const FString Digest = FMD5::HashBytes(reinterpret_cast<const uint8*>(VoiceKeyUtf8.Get()), VoiceKeyUtf8.Length()).ToLower();
+		const FString AssetName = FString::Printf(TEXT("SW_%s_%s"), *FString(Speaker).Replace(TEXT(" "), TEXT("_")), *Digest);
+		const FString AssetPath = FString::Printf(TEXT("/Game/Ashes/Audio/Dialogue/%s.%s"), *AssetName, *AssetName);
+		USoundBase* Recording = LoadObject<USoundBase>(nullptr, *AssetPath);
+		if (!Recording)
+		{
+			UE_LOG(LogAshesOfHeaven, Warning, TEXT("[DialogueVoice] Missing take for %s: %s. Regenerate and import dialogue voices."), Speaker, Text);
+		}
+		return Recording;
+	}
+
 	FMissionBriefing GetMissionBriefing(EAHChapterStage Stage)
 	{
 		const TCHAR* Location = TEXT("EREBUS / DISTRICT NINE");

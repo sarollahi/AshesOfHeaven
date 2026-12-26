@@ -236,7 +236,8 @@ namespace
 			StoryNone, FLinearColor(0.0f, 0.0f, 0.0f, 0.50f), FLinearColor(0.0f, 0.0f, 0.0f, 0.50f), StoryNone);
 		Frame.Box(FVector2f(Frame.Size.X * 0.66f, 0.0f), Frame.Size, FLinearColor(0.0f, 0.0f, 0.0f, 0.50f));
 
-		const float Name = Rise(0.35f, 1.0f, Local);
+		const float NameAt = AHOpeningStory::GetFirstAt(Scene.Picture);
+		const float Name = Rise(NameAt, NameAt + 0.65f, Local);
 		const float Note = Rise(Scene.SecondAt, Scene.SecondAt + 0.8f, Local);
 		const float Slide = (1.0f - Name) * 26.0f * Unit;
 		const float Y = Frame.Size.Y * 0.385f;
@@ -252,7 +253,7 @@ namespace
 		const float Unit = Frame.Size.Y / 1080.0f;
 		const float Left = Frame.Size.X * 0.070f;
 		const bool bFall = Scene.Picture == EAHStoryPicture::Fall;
-		const float FirstAt = bFall ? 1.7f : 0.7f;
+		const float FirstAt = AHOpeningStory::GetFirstAt(Scene.Picture);
 		const float First = Rise(FirstAt, FirstAt + 0.8f, Local);
 		const float Second = Rise(Scene.SecondAt, Scene.SecondAt + 0.8f, Local);
 		if (!bFall)
