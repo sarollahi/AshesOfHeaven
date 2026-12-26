@@ -17,6 +17,7 @@
 #include "Gameplay/Game/AHCombatPlayerController.h"
 #include "Gameplay/Level/AHChapterOneDirector.h"
 #include "Gameplay/Level/AHSceneryCollision.h"
+#include "Gameplay/Level/AHSceneryStains.h"
 #include "Gameplay/Level/AHHallShell.h"
 #include "Gameplay/Map/AHMapPainter.h"
 #include "Gameplay/Map/AHTacticalMapSubsystem.h"
@@ -36,7 +37,9 @@
 #include "GameFramework/WorldSettings.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Components/DecalComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/DecalActor.h"
 #include "Engine/StaticMesh.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "Animation/AnimSingleNodeInstance.h"
@@ -984,6 +987,12 @@ bool FAHLevelOneSolidSceneryTest::RunTest(const FString& Parameters)
 	{
 		AddError(FString::Printf(TEXT("Scenery stands on the route: %s at %s"), *GetNameSafe(Obstruction->GetStaticMesh()), *Obstruction->GetComponentLocation().ToString()));
 	}
+	int32 HardEdged = 0;
+	for (TActorIterator<ADecalActor> It(Session.Director->GetWorld()); It; ++It)
+	{
+		HardEdged += AHSceneryStains::IsHardEdged(It->GetDecal()) ? 1 : 0;
+	}
+	TestEqual(TEXT("Stains that draw as see-through boxes"), HardEdged, 0);
 
 	// The trench walls run along both sides of the opening street at Y=965 and Y=-1035.
 	for (const float Side : {-1.0f, 1.0f})

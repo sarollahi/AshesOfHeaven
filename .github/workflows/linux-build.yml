@@ -95,6 +95,7 @@ jobs:
             Content/Ashes/Environment/Halls
             Content/Ashes/Environment/Street
             Content/Ashes/Environment/Field
+            Content/Ashes/Materials/M_AHSoftStain.uasset
           if-no-files-found: warn
 
       # A plain artifact loses the executable bits, so the game goes in as a tar archive.

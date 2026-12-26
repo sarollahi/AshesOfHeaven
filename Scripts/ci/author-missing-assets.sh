@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Makes the modelled meshes (Scripts/art) that are not in the repository yet. Needs the editor build
-# of the project. Does nothing when they are all there.
+# Makes the stain material and the modelled meshes (Scripts/art) that are not in the repository yet.
+# Needs the editor build of the project. Does nothing when they are all there.
 # Usage: author-missing-assets.sh <engine root>
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -21,9 +21,20 @@ for source in glob.glob(os.path.join(sys.argv[1], "Scripts/art/*.json.gz")):
 PY
 }
 
+run_script() {
+  "$EDITOR" "$PROJECT_ROOT/AshesOfHeaven.uproject" -run=pythonscript "-script=$PROJECT_ROOT/Scripts/$1" \
+    -unattended -nop4 -nosplash -nullrhi -nosound -stdout -FullStdOutLogOutput || true
+}
+
+STAIN="$PROJECT_ROOT/Content/Ashes/Materials/M_AHSoftStain.uasset"
+if [[ ! -f "$STAIN" ]]; then
+  echo "Creating the stain material..."
+  run_script AuthorStainMaterial.py
+  [[ -f "$STAIN" ]] || echo "::warning::Not created, the game hides its stains without it: $STAIN"
+fi
+
 [[ -n "$(missing)" ]] || { echo "All modelled meshes are present."; exit 0; }
 echo "Creating the modelled meshes..."
-AH_ONLY_MISSING=1 "$EDITOR" "$PROJECT_ROOT/AshesOfHeaven.uproject" -run=pythonscript "-script=$PROJECT_ROOT/Scripts/AuthorModelledMeshes.py" \
-  -unattended -nop4 -nosplash -nullrhi -nosound -stdout -FullStdOutLogOutput || true
+AH_ONLY_MISSING=1 run_script AuthorModelledMeshes.py
 LEFT="$(missing)"
 [[ -z "$LEFT" ]] || echo "::warning::Not created, the game runs without them: $(echo $LEFT)"

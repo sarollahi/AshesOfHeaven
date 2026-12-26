@@ -16,6 +16,7 @@
 #include "Gameplay/Encounters/AHCombatEncounter.h"
 #include "Gameplay/Characters/AHSoldierArmor.h"
 #include "Gameplay/Level/AHHallShell.h"
+#include "Gameplay/Level/AHSceneryStains.h"
 #include "Gameplay/Combat/AHCombatantCharacter.h"
 #include "Gameplay/Enemies/AHEnemyAssetSubsystem.h"
 #include "Gameplay/Enemies/AHEnemyDefinition.h"
@@ -1221,6 +1222,8 @@ void AAHChapterOneDirector::BuildPlayableScenery()
 	}
 
 	const AHSceneryCollision::FResult Result = AHSceneryCollision::Apply(GetWorld());
+	const AHSceneryStains::FResult Stains = AHSceneryStains::Apply(GetWorld());
+	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Scenery] stains softened=%d hidden=%d"), Stains.Softened, Stains.Hidden);
 	// The route must stay open whatever the art does. A piece that still stands in it stops being
 	// solid instead of ending the game, and the log names it.
 	TArray<UStaticMeshComponent*> Obstructions;
