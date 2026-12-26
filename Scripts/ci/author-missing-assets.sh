@@ -2,7 +2,8 @@
 set -euo pipefail
 
 # Makes the assets that are not in the repository yet: the stain material, the sounds of new recordings,
-# the people (Scripts/people, fetched by fetch-people.sh) and the modelled meshes (Scripts/art).
+# the rendered pictures of the story (Scripts/art/pictures), the people (Scripts/people/made, a third of the
+# size of their meshes, which are therefore not stored) and the modelled meshes (Scripts/art).
 # Needs the editor build of the project. Does nothing when they are all there.
 # Usage: author-missing-assets.sh <engine root>
 
@@ -41,9 +42,24 @@ if [[ -n "$(python3 "$PROJECT_ROOT/Scripts/voices/recordings.py")" ]]; then
   [[ -f "$PROJECT_ROOT/Saved/voices-imported.txt" ]] || echo "::warning::Not all voices were imported, some lines are still the old recordings."
 fi
 
-if [[ -n "$(python3 "$PROJECT_ROOT/Scripts/people/missing.py")" && -d "$PROJECT_ROOT/Saved/People" ]]; then
+pictures() {
+  local file name
+  for file in "$PROJECT_ROOT"/Scripts/art/pictures/*; do
+    name="$(basename "$file")"
+    [[ -f "$PROJECT_ROOT/Content/Ashes/Story/T_${name%.*}.uasset" ]] || echo "$name"
+  done
+}
+
+if [[ -n "$(pictures)" ]]; then
+  echo "Importing the pictures of the story..."
+  run_script AuthorStoryPictures.py
+  WITHOUT="$(pictures)"
+  [[ -z "$WITHOUT" ]] || echo "::warning::Not imported, the story is black there: $(echo $WITHOUT)"
+fi
+
+if [[ -n "$(python3 "$PROJECT_ROOT/Scripts/people/missing.py")" ]]; then
   echo "Creating the people..."
-  AH_PEOPLE_FOLDER="$PROJECT_ROOT/Saved/People" run_script AuthorPeople.py
+  AH_PEOPLE_FOLDER="$PROJECT_ROOT/Scripts/people/made" run_script AuthorPeople.py
   NOBODY="$(python3 "$PROJECT_ROOT/Scripts/people/missing.py")"
   [[ -z "$NOBODY" ]] || echo "::warning::Not created, mannequins stand in for them: $(echo $NOBODY)"
 fi

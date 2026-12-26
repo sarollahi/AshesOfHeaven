@@ -102,3 +102,6 @@ graphify-out/
 /Content/SciFiWorld/
 /Content/Whisper/
 /Content/NW_MuzzleFX/
+
+# Made in every build from Scripts/people/made, which is a third of the size.
+/Content/Ashes/Characters/People/

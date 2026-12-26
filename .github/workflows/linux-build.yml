@@ -20,8 +20,6 @@ on:
 
 permissions:
   contents: read
-  # To fetch what the People workflow exported.
-  actions: read
 
 concurrency:
   group: linux-build-${{ github.ref }}
@@ -86,11 +84,6 @@ jobs:
           key: linux-ddc-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: linux-ddc-
 
-      - name: Fetch the people
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash Scripts/ci/fetch-people.sh
-
       - name: Package the game
         id: package
         timeout-minutes: 280
@@ -105,7 +98,7 @@ jobs:
           name: authored-assets
           path: |
             Content/Ashes/Audio/Dialogue/*.uasset
-            Content/Ashes/Characters/People
+            Content/Ashes/Story
             Content/Ashes/Characters/Soldier
             Content/Ashes/Environment/Terminal
             Content/Ashes/Vehicles/Manticore

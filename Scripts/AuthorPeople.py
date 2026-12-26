@@ -189,6 +189,8 @@ def dress(folder, person, slot, look, master, sources):
     MEL.set_material_instance_parent(made, master[kind])
     if look.get("colour"):
         MEL.set_material_instance_texture_parameter_value(made, "Colour", texture(folder, os.path.join(sources, look["colour"])))
+    if look.get("tone"):
+        MEL.set_material_instance_vector_parameter_value(made, "Tint", unreal.LinearColor(*look["tone"], 1.0))
     if look.get("relief") and kind != "eye":
         MEL.set_material_instance_texture_parameter_value(made, "Relief", texture(folder, os.path.join(sources, look["relief"])))
     MEL.update_material_instance(made)

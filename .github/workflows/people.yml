@@ -1,13 +1,15 @@
 name: People
 
 # Builds the people of Chapter One in Blender from the openly licensed (CC0) MakeHuman model. The
-# results are only uploaded, to be looked at and stored by hand. It uses no secret.
+# results are only uploaded, to be looked at. Those that are good are stored by hand in
+# Scripts/people/made (the .json.gz and the textures it names). It uses no secret.
 on:
   workflow_dispatch:
   push:
     branches: [feat/combat-feel-and-ui-pass]
     paths:
       - Scripts/people/**
+      - '!Scripts/people/made/**'
       - .github/workflows/people.yml
 
 permissions:

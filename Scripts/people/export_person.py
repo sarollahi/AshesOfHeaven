@@ -282,9 +282,16 @@ class Exporter:
                 count += len(vertex)
         low = min(v[:, 2].min() for v in out["v"])
         self.save_pictures(folder, pictures)
+        for look in pictures.values():
+            # Eyebrows without a picture take the colour of the hair, darker. A tone is linear.
+            if look["kind"] == "hair" and not look.get("file") and pictures.get("Hair", {}).get("colour"):
+                hair = read_picture(os.path.join(folder, pictures["Hair"]["colour"]), 128)
+                hair = hair[hair[..., 3] > 0.5][:, :3]
+                light = np.where(hair <= 0.04045, hair / 12.92, ((hair + 0.055) / 1.055) ** 2.4)
+                look["tone"] = [round(float(c), 4) for c in 0.45 * light.mean(0)]
         whole = {k: np.concatenate(v) for k, v in out.items()}
         data = {"name": self.name, "frame": "SKM_" + self.who.get("frame", "Manny") + "_Simple", "slots": slots, "bones": bones,
-                "looks": {s: {k: v for k, v in p.items() if k in ("kind", "colour", "relief")} for s, p in pictures.items()},
+                "looks": {s: {k: v for k, v in p.items() if k in ("kind", "colour", "relief", "tone")} for s, p in pictures.items()},
                 "v": pack(whole["v"], "<f4"), "n": pack(whole["n"], "<f4"), "uv": pack(whole["uv"], "<f4"), "t": pack(whole["t"], "<i4"),
                 "m": pack(whole["m"], "<u1"), "wi": pack(whole["wi"], "<u1"), "ww": pack(whole["ww"], "<f4"),
                 "moves": {m: {"i": pack(np.concatenate(p["i"]), "<i4"), "d": pack(np.concatenate(p["d"]), "<f4"), "n": pack(np.concatenate(p["n"]), "<f4")}
