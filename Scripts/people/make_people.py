@@ -36,8 +36,8 @@ AssetService = service("assetservice", "AssetService")
 def install_parts(folder):
     for name in sorted(os.listdir(folder)):
         if name.endswith(".zip"):
-            done = AssetService.install_asset_pack_zip(os.path.join(folder, name), LocationService.get_user_data(), "FIX")
-            print("PACK", name, done[:3], flush=True)
+            problem = AssetService.fix_and_extract_asset_pack_zip(os.path.join(folder, name), LocationService.get_user_data())
+            print("PACK", name, problem or "installed", flush=True)
     AssetService.update_all_asset_lists()
 
 
