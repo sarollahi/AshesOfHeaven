@@ -2,6 +2,7 @@
 
 #include "Gameplay/Game/AHCombatPlayerController.h"
 #include "Gameplay/UI/AHHUDRootWidget.h"
+#include "Gameplay/UI/AHLevelWidget.h"
 #include "Gameplay/UI/AHNavigationWidget.h"
 #include "UObject/SoftObjectPath.h"
 
@@ -25,6 +26,12 @@ void AAHCombatHUD::BeginPlay()
 	{
 		NavigationWidget->SetVisibility(ESlateVisibility::HitTestInvisible);
 		NavigationWidget->AddToViewport(98);
+	}
+	LevelWidget = CreateWidget<UAHLevelWidget>(GetOwningPlayerController(), UAHLevelWidget::StaticClass());
+	if (LevelWidget)
+	{
+		LevelWidget->SetVisibility(ESlateVisibility::HitTestInvisible);
+		LevelWidget->AddToViewport(99);
 	}
 	RootWidget = CreateWidget<UAHHUDRootWidget>(GetOwningPlayerController(), RootClass);
 	if (RootWidget)
@@ -57,6 +64,11 @@ void AAHCombatHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		NavigationWidget->RemoveFromParent();
 		NavigationWidget = nullptr;
 	}
+	if (LevelWidget)
+	{
+		LevelWidget->RemoveFromParent();
+		LevelWidget = nullptr;
+	}
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -70,6 +82,11 @@ void AAHCombatHUD::DrawHUD()
 bool AAHCombatHUD::IsGameplayPresentationVisible() const
 {
 	return RootWidget && RootWidget->IsGameplayPresentationVisible();
+}
+
+bool AAHCombatHUD::IsTitleShown() const
+{
+	return RootWidget && RootWidget->IsTitleShown();
 }
 
 void AAHCombatHUD::SetPossessedPawn(APawn* NewPawn)
@@ -99,6 +116,10 @@ void AAHCombatHUD::SetHiddenForMenu(bool bHidden)
 	if (NavigationWidget)
 	{
 		NavigationWidget->SetRenderOpacity(bHidden ? 0.0f : 1.0f);
+	}
+	if (LevelWidget)
+	{
+		LevelWidget->SetRenderOpacity(bHidden ? 0.0f : 1.0f);
 	}
 }
 

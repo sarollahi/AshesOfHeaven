@@ -33,6 +33,31 @@ attack that leaves Lucian unconscious. It ends in black, where the cold open bel
   line from the beginning.
 - `-MenuCapture=Opening` starts it directly and saves one picture per scene as `Opening_N.png`.
 
+## Levels inside the chapter
+
+The player sees the chapter as six levels. Each has a start, one goal and an end point, and starts
+where the one before it ended.
+
+| Level | Starts at stage | Ends at | Goal |
+| --- | --- | --- | --- |
+| 1 District Nine | OpeningBlack | the line, once the attack is beaten | Hold the defensive line so the survivors can get out |
+| 2 Transit Station | TransitStation | Platform 02 | Go through the station and find out what the survivor has seen |
+| 3 Open Battlefield | OpenBattlefield | the Manticore | Cross the battlefield and board Ivo's Manticore |
+| 4 Cathedral Approach | CathedralApproach | the Cathedral doors | Reach the Cathedral and get inside |
+| 5 The Cathedral | CathedralInterior | the failsafe terminal | Authorize the failsafe before the countdown ends |
+| 6 Escape Route | Escape | the shelter | Get out with Maya before the Cathedral comes down |
+
+- `Gameplay/Chapter/AHCampaignLevels` is the only place that knows the levels. They are read off the
+  stages and objectives below, so saves, checkpoints and objectives are unchanged, and an old save
+  continues in the level its stage belongs to.
+- `UAHLevelWidget` announces a level with its goal and end point, reports it complete, and keeps a
+  small level line under the objective. A time is only shown for a level that was played whole.
+- The waypoint says LEVEL END when the current objective finishes the level. The field map marks
+  where the level began and where it ends, and the pause menu and briefing repeat the goal.
+- `AshesOfHeaven.Levels.*` checks that every stage and objective belongs to exactly one level, that
+  each end can be walked to, and when the cards appear. The game logs `[Levels] begin` and
+  `[Levels] complete`.
+
 ## Runtime progression
 
 1. `OpeningBlack` — black-screen cold open: CHILD `Did we win?` / LUCIAN `For a while.`

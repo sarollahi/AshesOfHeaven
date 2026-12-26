@@ -60,6 +60,19 @@ wait_for() {
   sleep 3
 }
 
+# wait_log <seconds> <text the game writes to its log>
+wait_log() {
+  local end=$((SECONDS + $1))
+  while (( SECONDS < end )); do
+    grep -aqF "$2" "$OUTPUT/$scene.log" && return 0
+    kill -0 "$GAME" 2>/dev/null || break
+    sleep 1
+  done
+  echo "::warning::'$2' was not seen in the $scene run."
+  status=1
+  return 1
+}
+
 # What the oldest supported computer shows: everything turned down.
 start menu 0 960 540
 sleep 80
@@ -84,8 +97,10 @@ fi
 finish
 cp "$SAVED"/Opening_*.png "$OUTPUT/" 2>/dev/null || echo "::warning::The opening story left no pictures."
 
-start field 0 960 540 -NoFrontEnd
-sleep 90
+# F9 stands in for beating the first attack, which would take a player here.
+start field 0 960 540 -NoFrontEnd "-ExecCmds=setbind F9 ChapterSkipStage 3"
+wait_log 110 "[Levels] begin level=1" && { sleep 3; photograph level; }
+sleep 12
 if alive; then
   photograph 1
   # Without a window manager nothing has the keyboard until it is told to.
@@ -93,6 +108,11 @@ if alive; then
   xdotool keydown m sleep 2 keyup m
   sleep 15
   photograph map
+  xdotool keydown m sleep 1 keyup m
+  sleep 5
+  xdotool keydown F9 sleep 1 keyup F9
+  wait_log 40 "[Levels] complete level=1" && { sleep 2; photograph level-done; }
+  wait_log 40 "[Levels] begin level=2" && { sleep 3; photograph level-next; }
 fi
 finish
 

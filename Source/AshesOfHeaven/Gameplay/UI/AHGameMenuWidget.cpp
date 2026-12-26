@@ -18,6 +18,7 @@
 #include "Components/ScrollBox.h"
 #include "Components/ScaleBox.h"
 #include "Components/SafeZone.h"
+#include "Gameplay/Chapter/AHCampaignLevels.h"
 #include "Gameplay/Chapter/AHChapterSubsystem.h"
 #include "Gameplay/Chapter/AHLevelOneNarrative.h"
 #include "Engine/Engine.h"
@@ -335,6 +336,16 @@ UWidget* UAHGameMenuWidget::BuildRootPage()
 	const UAHChapterSubsystem* Chapter = GetGameInstance() ? GetGameInstance()->GetSubsystem<UAHChapterSubsystem>() : nullptr;
 	const auto Briefing = AHLevelOneNarrative::GetMissionBriefing(
 		Mode == EAHMenuMode::Pause && Chapter ? Chapter->GetStage() : EAHChapterStage::OpeningBlack);
+	const TConstArrayView<FAHCampaignLevel> Levels = AHCampaignLevels::GetLevels();
+	if (const int32 Level = Mode == EAHMenuMode::Pause && Chapter ? AHCampaignLevels::FindLevel(Chapter->GetStage()) : INDEX_NONE; Levels.IsValidIndex(Level))
+	{
+		Page->AddChildToVerticalBox(MakeText(FText::FromString(FString::Printf(TEXT("LEVEL %d OF %d  /  %s"), Level + 1, Levels.Num(), Levels[Level].Name)),
+			14.0f, AHMenuStyle::Amber, 150.0f))->SetPadding(FMargin(18.0f, 0.0f, 0.0f, 6.0f));
+		UTextBlock* Goal = MakeText(FText::FromString(FString(TEXT("GOAL:  ")) + Levels[Level].Goal), 17.0f, AHMenuStyle::Bone, 0.0f);
+		Goal->SetAutoWrapText(true);
+		Goal->SetWrapTextAt(660.0f);
+		Page->AddChildToVerticalBox(Goal)->SetPadding(FMargin(18.0f, 0.0f, 0.0f, 8.0f));
+	}
 	UTextBlock* Premise = MakeText(Mode == EAHMenuMode::FrontEnd
 		? FText::FromString(TEXT("A colony falling silent. A squad still holding on.\nYou are Lucian Vale. Bring your people through the fall of Erebus."))
 		: Briefing.Orders, 17.0f, AHMenuStyle::Cool, 0.0f);
@@ -389,8 +400,25 @@ UWidget* UAHGameMenuWidget::BuildBriefingPage()
 		Text->SetWrapTextAt(650.0f);
 		Body->AddChildToVerticalBox(Text)->SetPadding(FMargin(0.0f, 0.0f, 16.0f, 18.0f));
 	};
+	const TConstArrayView<FAHCampaignLevel> Levels = AHCampaignLevels::GetLevels();
+	const bool bInGame = Mode == EAHMenuMode::Pause && Chapter;
+	const int32 Level = bInGame ? AHCampaignLevels::FindLevel(Chapter->GetStage()) : 0;
+	if (Levels.IsValidIndex(Level))
+	{
+		Paragraph(FText::FromString(FString::Printf(TEXT("LEVEL %d OF %d  /  %s"), Level + 1, Levels.Num(), Levels[Level].Name)), AHMenuStyle::Cool, 13.0f);
+		Paragraph(FText::FromString(FString::Printf(TEXT("GOAL:  %s\nENDS AT:  %s"), Levels[Level].Goal, Levels[Level].End)), AHMenuStyle::Bone, 18.0f);
+	}
 	Paragraph(Briefing.Situation, AHMenuStyle::Bone, 18.0f);
 	Paragraph(Briefing.Orders, AHMenuStyle::Amber, 18.0f);
+	Paragraph(FText::FromString(TEXT("LEVELS")), AHMenuStyle::Cool, 13.0f);
+	const bool bAllDone = bInGame && Chapter->IsChapterComplete();
+	FString Overview;
+	for (int32 Index = 0; Index < Levels.Num(); ++Index)
+	{
+		const TCHAR* State = bAllDone || Index < Level ? TEXT("DONE") : Index == Level ? TEXT("NOW") : TEXT("AHEAD");
+		Overview += FString::Printf(TEXT("%s%d   %s   /   %s"), Index > 0 ? TEXT("\n") : TEXT(""), Index + 1, Levels[Index].Name, State);
+	}
+	Paragraph(FText::FromString(Overview), AHMenuStyle::Bone, 16.0f);
 	Paragraph(FText::FromString(TEXT("YOUR SQUAD / COMMAND CHANNEL")), AHMenuStyle::Cool, 13.0f);
 	Paragraph(FText::FromString(TEXT("LUCIAN VALE  /  MOURNER ACTUAL\nYou lead the survivors. Your orders can save lives; their cost stays with you.")), AHMenuStyle::Bone, 16.0f);
 	Paragraph(FText::FromString(TEXT("MAYA SERRIN  /  COMBAT ENGINEER\nYour squadmate and the voice that challenges an order when people disappear behind the numbers.")), AHMenuStyle::Bone, 16.0f);

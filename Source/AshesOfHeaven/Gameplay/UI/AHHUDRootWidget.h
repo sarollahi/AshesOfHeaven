@@ -58,6 +58,7 @@ public:
 
 	bool IsPresentationReady() const { return bPresentationReady; }
 	bool IsGameplayPresentationVisible() const { return bGameplayPresentationVisible; }
+	bool IsTitleShown() const;
 
 protected:
 	void ResolveAuthoredWidgets();

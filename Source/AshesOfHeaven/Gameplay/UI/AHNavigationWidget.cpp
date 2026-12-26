@@ -6,6 +6,8 @@
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Gameplay/Chapter/AHCampaignLevels.h"
+#include "Gameplay/Chapter/AHChapterSubsystem.h"
 #include "Gameplay/Map/AHMapCanvas.h"
 #include "Gameplay/Map/AHTacticalMapSubsystem.h"
 #include "Gameplay/UI/AHCombatHUD.h"
@@ -64,6 +66,11 @@ void UAHNavigationWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaT
 		FieldOfView = Camera->GetFOVAngle();
 	}
 	bHasObjective = Map->FindObjective(Pawn, Objective);
+	if (const UAHChapterSubsystem* Chapter = GetGameInstance() ? GetGameInstance()->GetSubsystem<UAHChapterSubsystem>() : nullptr)
+	{
+		bObjectiveEndsLevel = AHCampaignLevels::IsHeadingForEnd(Chapter->GetStage());
+		LevelEnd = AHCampaignLevels::GetEnd(AHCampaignLevels::FindLevel(Chapter->GetStage()));
+	}
 	Reach = FMath::FInterpTo(Reach, Pawn->IsA<AAHManticoreVehicle>() ? 6200.0f : 3600.0f, InDeltaTime, 2.0f);
 	const UAHPlatformManagerSubsystem* Platform = GetGameInstance() ? GetGameInstance()->GetSubsystem<UAHPlatformManagerSubsystem>() : nullptr;
 	bTouchLayout = Platform && Platform->ShouldUseTouchControls();
@@ -204,6 +211,10 @@ void UAHNavigationWidget::PaintMinimap(FAHMapCanvas& Canvas, const FVector2f& Sc
 		const FVector2f At = ClampToBox(View.Origin, View.ToScreen(Objective), Min + Rim, Max - Rim, bClamped);
 		Canvas.Dashes(View.Origin, At, 1.6f, 5.0f, 5.0f, 0.0f, AHUIPalette::WithAlpha(AHUIPalette::Amber, 0.55f));
 	}
+	if (const FVector2f End = View.ToScreen(LevelEnd); !LevelEnd.IsZero() && Inside(End - FVector2f(0.0f, 20.0f)) && Inside(End))
+	{
+		Canvas.Flag(End, 20.0f, AHUIPalette::Bone);
+	}
 	for (const FAHMapContact& Contact : Map.GetContacts())
 	{
 		const FVector2f At = View.ToScreen(Contact.Location);
@@ -301,5 +312,10 @@ void UAHNavigationWidget::PaintWaypoint(FAHMapCanvas& Canvas, const FVector2f& S
 		const FVector2f Base = At + Direction * 20.0f;
 		Canvas.Fill({Base + Direction * 8.0f, Base + Side * 6.0f, Base - Side * 6.0f}, Colour);
 	}
-	Canvas.Text(DistanceText(Distance), At + FVector2f(0.0f, bOff && Direction.Y > 0.5f ? -26.0f : 26.0f), 11.0f, AHUIPalette::WithAlpha(AHUIPalette::Bone, Alpha), FVector2f(0.5f, 0.5f));
+	const float Under = bOff && Direction.Y > 0.5f ? -1.0f : 1.0f;
+	Canvas.Text(DistanceText(Distance), At + FVector2f(0.0f, 26.0f * Under), 11.0f, AHUIPalette::WithAlpha(AHUIPalette::Bone, Alpha), FVector2f(0.5f, 0.5f));
+	if (bObjectiveEndsLevel)
+	{
+		Canvas.Text(TEXT("LEVEL END"), At + FVector2f(0.0f, 42.0f * Under), 9.0f, Colour, FVector2f(0.5f, 0.5f));
+	}
 }

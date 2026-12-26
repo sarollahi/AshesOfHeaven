@@ -31,6 +31,8 @@ protected:
 
 private:
 	const UAHTacticalMapSubsystem* GetMap() const;
+	/** The level the player is in, or INDEX_NONE. */
+	int32 GetLevel() const;
 	/** Zooms so that the ground under Anchor stays under it. */
 	void ZoomBy(float Factor, const FVector2f& Anchor);
 	void KeepInView();

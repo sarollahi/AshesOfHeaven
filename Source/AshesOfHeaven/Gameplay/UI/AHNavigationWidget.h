@@ -34,6 +34,9 @@ private:
 	float FieldOfView = 90.0f;
 	FVector Objective = FVector::ZeroVector;
 	bool bHasObjective = false;
+	/** The current objective is the one that finishes the level. */
+	bool bObjectiveEndsLevel = false;
+	FVector LevelEnd = FVector::ZeroVector;
 	bool bTouchLayout = false;
 	/** Half the width of the minimap, in cm. Wider when driving. */
 	float Reach = 3600.0f;

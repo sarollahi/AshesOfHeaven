@@ -3,6 +3,9 @@
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Engine/GameInstance.h"
+#include "Gameplay/Chapter/AHCampaignLevels.h"
+#include "Gameplay/Chapter/AHChapterSubsystem.h"
 #include "Gameplay/Game/AHCombatPlayerController.h"
 #include "Gameplay/Level/AHSceneryCollision.h"
 #include "Gameplay/Map/AHTacticalMapSubsystem.h"
@@ -52,6 +55,12 @@ UAHFieldMapWidget::UAHFieldMapWidget(const FObjectInitializer& ObjectInitializer
 	: Super(ObjectInitializer)
 {
 	SetIsFocusable(true);
+}
+
+int32 UAHFieldMapWidget::GetLevel() const
+{
+	const UAHChapterSubsystem* Chapter = GetGameInstance() ? GetGameInstance()->GetSubsystem<UAHChapterSubsystem>() : nullptr;
+	return Chapter ? AHCampaignLevels::FindLevel(Chapter->GetStage()) : INDEX_NONE;
 }
 
 const UAHTacticalMapSubsystem* UAHFieldMapWidget::GetMap() const
@@ -139,7 +148,18 @@ int32 UAHFieldMapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& Al
 
 	const AAHCombatHUD* HUD = GetOwningPlayer() ? Cast<AAHCombatHUD>(GetOwningPlayer()->GetHUD()) : nullptr;
 	Canvas.Text(TEXT("FIELD MAP"), FVector2f(PanelMin.X, 34.0f), 28.0f, AHUIPalette::Bone, FVector2f(0.0f, 0.0f));
-	Canvas.Text(TEXT("EREBUS  /  FOR A WHILE"), FVector2f(PanelMin.X + 2.0f, 78.0f), 12.0f, AHUIPalette::Cool, FVector2f(0.0f, 0.0f), false);
+	const TConstArrayView<FAHCampaignLevel> Levels = AHCampaignLevels::GetLevels();
+	if (const int32 Level = GetLevel(); Levels.IsValidIndex(Level))
+	{
+		const FString Name = FString::Printf(TEXT("LEVEL %d OF %d  /  %s"), Level + 1, Levels.Num(), Levels[Level].Name);
+		const FVector2f At(PanelMin.X + 2.0f, 78.0f);
+		Canvas.Text(Name, At, 12.0f, MissionTone, FVector2f(0.0f, 0.0f));
+		Canvas.Text(FString(TEXT("GOAL:  ")) + Levels[Level].Goal, At + FVector2f(FAHMapCanvas::Measure(Name, 12.0f).X + 24.0f, 0.0f), 12.0f, AHUIPalette::Bone, FVector2f(0.0f, 0.0f), false);
+	}
+	else
+	{
+		Canvas.Text(TEXT("EREBUS  /  FOR A WHILE"), FVector2f(PanelMin.X + 2.0f, 78.0f), 12.0f, AHUIPalette::Cool, FVector2f(0.0f, 0.0f), false);
+	}
 	const APawn* Pawn = GetOwningPlayerPawn();
 	FVector Objective;
 	if (HUD && Pawn && !HUD->GetCurrentObjective().IsEmpty())
@@ -225,6 +245,29 @@ void UAHFieldMapWidget::PaintMission(FAHMapCanvas& Canvas, const UAHTacticalMapS
 		}
 	}
 
+	if (const int32 Level = GetLevel(); Level != INDEX_NONE)
+	{
+		// Where this level began and where it ends.
+		const auto Label = [&Canvas](const TCHAR* Name, const FVector2f& At)
+		{
+			const FVector2f Size = FAHMapCanvas::Measure(Name, 10.0f);
+			Canvas.Box(At - FVector2f(5.0f, Size.Y * 0.5f + 2.0f), At + FVector2f(Size.X + 5.0f, Size.Y * 0.5f + 2.0f), AHUIPalette::WithAlpha(AHUIPalette::Ink, 0.72f), 2.0f);
+			Canvas.Text(Name, At, 10.0f, AHUIPalette::Bone, FVector2f(0.0f, 0.5f));
+		};
+		const FVector2f Start = View.ToScreen(AHCampaignLevels::GetStart(Level));
+		if (InPanel(Start, Min, Max - FVector2f(110.0f, 0.0f)))
+		{
+			Canvas.Ring(Start, 8.0f, 2.4f, AHUIPalette::Bone);
+			Label(TEXT("LEVEL START"), Start + FVector2f(18.0f, 20.0f));
+		}
+		const FVector2f End = View.ToScreen(AHCampaignLevels::GetEnd(Level));
+		if (InPanel(End, Min + FVector2f(0.0f, 34.0f), Max - FVector2f(110.0f, 0.0f)))
+		{
+			Canvas.Flag(End, 32.0f, AHUIPalette::Bone);
+			Label(TEXT("LEVEL END"), End + FVector2f(34.0f, -24.0f));
+		}
+	}
+
 	for (const FAHMapContact& Contact : Map.GetContacts())
 	{
 		const FVector2f At = View.ToScreen(Contact.Location);
@@ -284,6 +327,8 @@ void UAHFieldMapWidget::PaintLegend(FAHMapCanvas& Canvas, const FVector2f& Scree
 	Entry(TEXT("FRIENDLY"), [&Canvas, &Up](const FVector2f& At) { Canvas.Arrow(At, Up, 8.0f, FriendlyTone); });
 	Entry(TEXT("SPOTTED ENEMY"), [&Canvas](const FVector2f& At) { Canvas.Disc(At, 5.6f, HostileTone); });
 	Entry(TEXT("OBJECTIVE"), [&Canvas](const FVector2f& At) { Canvas.Diamond(At, 8.0f, MissionTone); });
+	Entry(TEXT("LEVEL START"), [&Canvas](const FVector2f& At) { Canvas.Ring(At, 6.0f, 2.0f, AHUIPalette::Bone); });
+	Entry(TEXT("LEVEL END"), [&Canvas](const FVector2f& At) { Canvas.Flag(At + FVector2f(-3.0f, 9.0f), 18.0f, AHUIPalette::Bone); });
 	Canvas.Text(TEXT("WHEEL  ZOOM      DRAG  MOVE      M  CLOSE"), FVector2f(PanelMax.X, Y), 11.0f, AHUIPalette::Cool, FVector2f(1.0f, 0.5f), false);
 }
 

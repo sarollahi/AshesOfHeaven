@@ -186,6 +186,12 @@ void UAHHUDRootWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 	}
 }
 
+bool UAHHUDRootWidget::IsTitleShown() const
+{
+	return OpeningRevealElapsed >= 0.0f || (ChapterTitleWidget && ChapterTitleWidget->GetVisibility() != ESlateVisibility::Collapsed
+		&& ChapterTitleWidget->GetVisibility() != ESlateVisibility::Hidden);
+}
+
 void UAHHUDRootWidget::SetGameplayPresentationVisible(bool bVisible)
 {
 	bGameplayPresentationVisible = bVisible;

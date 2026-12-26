@@ -48,6 +48,8 @@ public:
 	void Ring(const FVector2f& Centre, float Radius, float Thickness, const FLinearColor& Color);
 	/** The mission marker: a filled diamond in a dark rim. */
 	void Diamond(const FVector2f& Centre, float Radius, const FLinearColor& Color);
+	/** Where a level ends: a pennant on a pole that stands on the place. */
+	void Flag(const FVector2f& Foot, float Height, const FLinearColor& Color);
 	/** A person: an arrowhead with a notched tail, in a dark rim. */
 	void Arrow(const FVector2f& Centre, const FVector2f& Direction, float Radius, const FLinearColor& Color);
 

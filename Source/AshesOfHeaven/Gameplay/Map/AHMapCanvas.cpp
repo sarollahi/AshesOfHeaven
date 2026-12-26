@@ -209,6 +209,18 @@ void FAHMapCanvas::Diamond(const FVector2f& Centre, float Radius, const FLinearC
 	Draw(Radius * 0.42f, FLinearColor(0.0f, 0.0f, 0.0f, 0.60f * Color.A));
 }
 
+void FAHMapCanvas::Flag(const FVector2f& Foot, float Height, const FLinearColor& Color)
+{
+	const auto Draw = [this, &Foot, Height](float Rim, const FLinearColor& Tone)
+	{
+		const FVector2f Top = Foot - FVector2f(0.0f, Height);
+		Fill({Foot + FVector2f(-1.2f - Rim, Rim), Top + FVector2f(-1.2f - Rim, -Rim), Top + FVector2f(1.2f + Rim, -Rim), Foot + FVector2f(1.2f + Rim, Rim)}, Tone);
+		Fill({Top + FVector2f(1.2f, -Rim), Top + FVector2f(1.2f + Height * 0.72f + Rim * 2.0f, Height * 0.27f), Top + FVector2f(1.2f, Height * 0.54f + Rim)}, Tone);
+	};
+	Draw(2.0f, FLinearColor(0.0f, 0.0f, 0.0f, 0.75f * Color.A));
+	Draw(0.0f, Color);
+}
+
 void FAHMapCanvas::Head(const FVector2f& Centre, const FVector2f& Direction, float Radius, const FLinearColor& Color)
 {
 	const FVector2f Side(-Direction.Y, Direction.X);

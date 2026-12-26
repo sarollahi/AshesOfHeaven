@@ -5,6 +5,7 @@
 #include "AHCombatHUD.generated.h"
 
 class UAHHUDRootWidget;
+class UAHLevelWidget;
 class UAHNavigationWidget;
 class APawn;
 
@@ -35,7 +36,10 @@ public:
 	bool IsMissionCompleteDisplayed() const { return bMissionComplete; }
 	/** False during the opening cinematic, when the HUD stays off the picture. */
 	bool IsGameplayPresentationVisible() const;
+	/** The chapter title, or the headline after a defeat, has the screen. */
+	bool IsTitleShown() const;
 	UAHHUDRootWidget* GetRootWidget() const { return RootWidget; }
+	UAHLevelWidget* GetLevelWidget() const { return LevelWidget; }
 
 private:
 	UPROPERTY(Transient)
@@ -44,6 +48,10 @@ private:
 	/** Compass, minimap and objective marker, under the rest of the HUD. */
 	UPROPERTY(Transient)
 	TObjectPtr<UAHNavigationWidget> NavigationWidget;
+
+	/** Which level this is, its goal, and the card when it begins or is done. */
+	UPROPERTY(Transient)
+	TObjectPtr<UAHLevelWidget> LevelWidget;
 
 	bool bMissionComplete = false;
 	FText CurrentObjective;
