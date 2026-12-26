@@ -76,7 +76,6 @@ class Fit:
         a, b = neck, s["head"][0]
         place("neck_01", turn(b - a, g["head"] - game_neck), np.linalg.norm(g["head"] - game_neck) / np.linalg.norm(b - a), game_neck, b - a)
         place("head", upright, size, g["head"])
-        self.twist = {}
         for side in SIDES:
             for chain in (("clavicle", "upperarm", "lowerarm"), ("thigh", "calf")):
                 before = upright
@@ -85,7 +84,6 @@ class Fit:
                     A, B = g[name + side], g[NEXT[name] + side]
                     before = turn(before @ (b - a), B - A) @ before
                     place(name + side, before, np.linalg.norm(B - A) / np.linalg.norm(b - a), A, b - a)
-                    self.twist[name + side] = before
             a, b, A, B = s["foot" + side][0], s["ball" + side][0], g["foot" + side], g["ball" + side]
             up = np.array((0.0, 0.0, 1.0))
             foot = frame(B - A, up) @ frame(b - a, up).T
@@ -113,8 +111,6 @@ class Fit:
                     else:
                         a, b, A, along = s[bone][0], s[bone][1], g[bone], size
                     place(bone, last, along, A, b - a)
-        self.hand = {side: self.moves["hand" + side][1] for side in SIDES}
-        self.source = s
 
     def carry(self, points, weights):
         """Moves points; returns them with the turn of each, for what is bound to them."""

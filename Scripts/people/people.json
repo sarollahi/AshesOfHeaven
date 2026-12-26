@@ -1,30 +1,89 @@
 {
-  "note": "The people of Chapter One, as shapes and parts of the openly licensed (CC0) MakeHuman model. 'shape' values are the model's own sliders, 'face' names its face targets.",
+  "note": "The people of Chapter One, as shapes and parts of the openly licensed (CC0) MakeHuman model. 'shape' values are the model's own sliders, 'face' names its face targets, 'frame' is the game skeleton the person is fitted to, 'tints' are [colour as on the screen, strength] for a part's picture.",
   "people": {
     "Lucian": {
       "shape": {"gender": 1.0, "age": 0.62, "muscle": 0.72, "weight": 0.52, "height": 0.6, "proportions": 0.75, "race": {"caucasian": 0.75, "african": 0.15, "asian": 0.1}},
       "face": {"head/head-square": 0.35, "head/head-rectangular": 0.25, "chin/chin-width-incr": 0.35, "chin/chin-prominent-incr": 0.25, "chin/chin-bones-incr": 0.4, "cheek/?-cheek-bones-incr": 0.35, "cheek/?-cheek-volume-decr": 0.35, "nose/nose-hump-incr": 0.3, "nose/nose-width1-incr": 0.2, "eyes/?-eye-height2-decr": 0.35, "eyes/?-eye-eyefold-down": 0.3, "eyebrows/eyebrows-trans-down": 0.35, "eyebrows/eyebrows-trans-forward": 0.3, "mouth/mouth-angles-down": 0.15, "mouth/mouth-laugh-lines-in": 0.3, "neck/measure-neck-circ-incr": 0.35, "asym/asym-nose-2-l": 0.25, "asym/asym-jaw-1-r": 0.2},
-      "skin": "middleage_caucasian_male", "eyes": "brown", "hair": "short02", "brows": "eyebrow009", "lashes": "eyelashes01", "clothes": ["male_worksuit01"]
+      "skin": "middleage_caucasian_male",
+      "eyes": "brown",
+      "hair": "culturalibre_hair_02",
+      "brows": "eyebrow009",
+      "lashes": "eyelashes01",
+      "clothes": ["matcreator_mc-bodysuit-2021"],
+      "tints": {"eyebrows": [[0.26, 0.22, 0.19], 0.8], "hair": [[0.27, 0.23, 0.21], 0.7]}
     },
     "Maya": {
       "shape": {"gender": 0.0, "age": 0.52, "muscle": 0.6, "weight": 0.45, "height": 0.58, "proportions": 0.7, "race": {"caucasian": 0.5, "african": 0.15, "asian": 0.35}},
       "face": {"head/head-oval": 0.4, "cheek/?-cheek-bones-incr": 0.35, "chin/chin-width-decr": 0.1, "chin/chin-bones-incr": 0.2, "nose/nose-scale-horiz-decr": 0.15, "nose/nose-point-up": 0.1, "eyes/?-eye-scale-incr": 0.1, "eyebrows/eyebrows-trans-down": 0.15, "mouth/mouth-lowerlip-volume-incr": 0.2, "asym/asym-mouth-1-l": 0.15, "asym/asym-brown-1-r": 0.2},
-      "skin": "young_caucasian_female", "eyes": "brown", "hair": "ponytail01", "brows": "eyebrow001", "lashes": "eyelashes01", "clothes": ["male_worksuit01"]
+      "skin": "young_caucasian_female",
+      "eyes": "brown",
+      "hair": "ponytail01",
+      "brows": "eyebrow001",
+      "lashes": "eyelashes01",
+      "clothes": ["matcreator_mc-bodysuit-2021"],
+      "frame": "Quinn",
+      "tints": {"eyebrows": [[0.25, 0.21, 0.18], 0.6], "hair": [[0.25, 0.2, 0.18], 0.8]}
     },
     "Sael": {
       "shape": {"gender": 1.0, "age": 0.8, "muscle": 0.55, "weight": 0.56, "height": 0.62, "proportions": 0.65, "race": {"caucasian": 0.95, "african": 0.0, "asian": 0.05}},
       "face": {"head/head-rectangular": 0.5, "head/head-scale-vert-incr": 0.2, "chin/chin-height-incr": 0.2, "chin/chin-bones-incr": 0.3, "cheek/?-cheek-volume-decr": 0.4, "cheek/?-cheek-bones-incr": 0.3, "nose/nose-scale-vert-incr": 0.2, "nose/nose-hump-incr": 0.4, "nose/nose-width1-decr": 0.15, "eyes/?-eye-bag-incr": 0.4, "eyes/?-eye-eyefold-down": 0.45, "eyebrows/eyebrows-trans-down": 0.3, "mouth/mouth-upperlip-volume-decr": 0.3, "mouth/mouth-angles-down": 0.3, "mouth/mouth-laugh-lines-in": 0.5},
-      "skin": "old_caucasian_male", "eyes": "ice", "hair": "short01", "brows": "eyebrow006", "lashes": "eyelashes01", "clothes": ["male_elegantsuit01"]
+      "skin": "old_caucasian_male",
+      "eyes": "ice",
+      "hair": "short01",
+      "brows": "eyebrow006",
+      "lashes": "eyelashes01",
+      "clothes": ["thegreatengineer_galactic_warrior_uniform"],
+      "tints": {"hair": [[0.68, 0.68, 0.68], 0.95], "eyebrows": [[0.53, 0.52, 0.52], 0.9], "thegreatengineer_galactic_warrior_uniform": [[0.3, 0.33, 0.38], 0.9]}
     },
     "Ivo": {
       "shape": {"gender": 1.0, "age": 0.57, "muscle": 0.6, "weight": 0.6, "height": 0.5, "proportions": 0.6, "race": {"caucasian": 0.9, "african": 0.05, "asian": 0.05}},
       "face": {"head/head-round": 0.35, "head/head-fat-incr": 0.15, "chin/chin-cleft-incr": 0.2, "nose/nose-scale-horiz-incr": 0.25, "nose/nose-point-up": 0.2, "ears/?-ear-wing-incr": 0.35, "eyes/?-eye-scale-incr": 0.1, "mouth/mouth-angles-up": 0.3, "mouth/mouth-scale-horiz-incr": 0.2, "mouth/mouth-dimples-in": 0.3, "asym/asym-mouth-2-r": 0.35},
-      "skin": "young_caucasian_male2", "eyes": "lightblue", "hair": "short04", "brows": "eyebrow010", "lashes": "eyelashes01", "clothes": ["male_worksuit01"]
+      "skin": "young_caucasian_male2",
+      "eyes": "lightblue",
+      "hair": "short04",
+      "brows": "eyebrow010",
+      "lashes": "eyelashes01",
+      "clothes": ["male_casualsuit05"],
+      "tints": {"eyebrows": [[0.35, 0.28, 0.22], 0.6]}
     },
     "Survivor": {
       "shape": {"gender": 0.0, "age": 0.92, "muscle": 0.35, "weight": 0.45, "height": 0.42, "proportions": 0.4, "race": {"caucasian": 0.9, "african": 0.05, "asian": 0.05}},
       "face": {"cheek/?-cheek-volume-decr": 0.4, "eyes/?-eye-bag-incr": 0.5, "eyes/?-eye-eyefold-down": 0.4, "mouth/mouth-upperlip-volume-decr": 0.4, "mouth/mouth-lowerlip-volume-decr": 0.3, "mouth/mouth-laugh-lines-in": 0.5},
-      "skin": "old_caucasian_female", "eyes": "ice", "hair": "bob01", "brows": "eyebrow002", "lashes": "eyelashes01", "clothes": ["female_casualsuit02"]
+      "skin": "old_caucasian_female",
+      "eyes": "ice",
+      "hair": "rehmanpolanski_hair_bun_brown",
+      "brows": "eyebrow002",
+      "lashes": "eyelashes01",
+      "clothes": ["toigo_fisherman_sweater", "toigo_wool_pants", "shoes03"],
+      "frame": "Quinn",
+      "tints": {"hair": [[0.7, 0.69, 0.68], 0.95], "eyebrows": [[0.63, 0.62, 0.61], 0.9], "toigo_fisherman_sweater": [[0.45, 0.42, 0.39], 0.9]}
+    },
+    "WalkerMan": {
+      "note": "Seen from afar among the survivors.",
+      "shape": {"gender": 1.0, "age": 0.7, "muscle": 0.45, "weight": 0.62, "height": 0.5, "proportions": 0.5, "race": {"caucasian": 0.2, "african": 0.75, "asian": 0.05}},
+      "face": {"cheek/?-cheek-bones-incr": 0.2, "mouth/mouth-laugh-lines-in": 0.4},
+      "skin": "middleage_african_male",
+      "eyes": "brown",
+      "hair": "afro01",
+      "brows": "eyebrow006",
+      "lashes": "eyelashes01",
+      "clothes": ["male_casualsuit05", "shoes03"],
+      "tints": {"male_casualsuit05": [[0.4, 0.38, 0.37], 0.7]},
+      "face_size": 1024
+    },
+    "WalkerWoman": {
+      "note": "Seen from afar among the survivors.",
+      "shape": {"gender": 0.0, "age": 0.6, "muscle": 0.45, "weight": 0.52, "height": 0.5, "proportions": 0.55, "race": {"caucasian": 0.25, "african": 0.05, "asian": 0.7}},
+      "face": {"head/head-oval": 0.3, "eyes/?-eye-bag-incr": 0.3},
+      "skin": "middleage_asian_female",
+      "eyes": "brown",
+      "hair": "bob02",
+      "brows": "eyebrow001",
+      "lashes": "eyelashes01",
+      "frame": "Quinn",
+      "clothes": ["donitz_monk_robe", "shoes03"],
+      "tints": {"donitz_monk_robe": [[0.38, 0.39, 0.4], 0.8]},
+      "face_size": 1024
     }
   }
 }
