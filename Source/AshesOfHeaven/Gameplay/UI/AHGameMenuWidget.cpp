@@ -768,6 +768,7 @@ void UAHGameMenuWidget::StepQuality(int32 Direction)
 		Settings->SetOverallScalabilityLevel(Next);
 		Settings->ApplySettings(false);
 		Settings->SaveSettings();
+		UAHPlatformManagerSubsystem::SetChosenQuality(Next);
 	}
 	FinishOptionChange();
 }
