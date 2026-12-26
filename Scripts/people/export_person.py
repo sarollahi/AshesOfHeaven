@@ -66,7 +66,7 @@ def read_picture(path, size=None):
 
 def write_picture(path, pixels, keep_alpha):
     h, w = pixels.shape[:2]
-    image = bpy.data.images.new("out", w, h, alpha=keep_alpha)
+    image = bpy.data.images.new("out", w, h, alpha=bool(keep_alpha))
     image.colorspace_settings.name = "sRGB"
     image.pixels.foreach_set(np.ascontiguousarray(pixels, np.float32).ravel())
     image.filepath_raw = path
@@ -267,7 +267,7 @@ class Exporter:
         if key == "body":
             skin = material_of(self.who["skin_file"])["diffusetexture"]
             above = sum(weights.get(b, 0) for b in ("head", "neck_01"))
-            face = above[triangles].min(1) > 0.5
+            face = self.one_piece(uv, above[triangles].min(1) > 0.5)
             box = self.box(uv[face])
             pictures["Face"] = {"kind": "skin", "file": skin, "box": box, "size": self.who.get("face_size", 2048), "strength": self.who.get("relief", 14.0)}
             pictures["Skin"] = {"kind": "skin", "file": skin, "box": (0, 0, 1, 1), "size": 1024, "strength": 8.0}
@@ -292,6 +292,30 @@ class Exporter:
         pictures[slot] = {"kind": kind, "file": colour, "normal": look.get("normalmaptexture"), "size": 512 if kind in ("eye", "teeth") else 1024,
                           "tint": self.who.get("tints", {}).get(key)}
         yield slot, chosen, uv[chosen]
+
+    @staticmethod
+    def one_piece(uv, chosen):
+        """Of the chosen triangles only those that lie together in the picture; the inside of the mouth is far away in it."""
+        picked = np.nonzero(chosen)[0]
+        points, corner = np.unique(np.round(uv[picked].reshape(-1, 2) * 16384).astype(np.int64), axis=0, return_inverse=True)
+        corner = corner.reshape(-1, 3)
+        label = np.arange(len(points))
+        while True:
+            low = label[corner].min(1)
+            after = label.copy()
+            np.minimum.at(after, corner.reshape(-1), np.repeat(low, 3))
+            if (after == label).all():
+                break
+            label = after
+        piece = label[corner[:, 0]]
+        a, b = uv[picked][:, 1] - uv[picked][:, 0], uv[picked][:, 2] - uv[picked][:, 0]
+        area = np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0])
+        sizes = {int(k): float(area[piece == k].sum()) for k in np.unique(piece)}
+        largest = max(sizes, key=sizes.get)
+        print("PIECES", len(sizes), "largest", round(sizes[largest] / 2, 4), "of", round(sum(sizes.values()) / 2, 4), flush=True)
+        out = np.zeros_like(chosen)
+        out[picked[piece == largest]] = True
+        return out
 
     @staticmethod
     def box(uv):

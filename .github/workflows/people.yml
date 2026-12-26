@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [export Lucian, export Maya, export Sael, export Ivo, export Survivor, export WalkerMan WalkerWoman, brows Lucian]
+        what: [export Lucian, export Maya, export Sael, export Ivo, export Survivor, export WalkerMan WalkerWoman]
     steps:
       - uses: actions/checkout@v4
         with:
