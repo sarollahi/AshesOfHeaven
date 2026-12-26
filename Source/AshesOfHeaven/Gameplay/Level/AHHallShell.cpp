@@ -61,6 +61,45 @@ namespace AHHallLayout
 	const FVector StairFoot(11400.0f, 0.0f, -50.0f);
 	const FVector StairHead(14000.0f, 0.0f, 790.0f);
 
+	/** Slabs on chains, low enough to be over the walkway's head. Each carries a glyph towards the entrance. */
+	const FVector HangingSlabs[] = {FVector(15350.0f, 430.0f, 2500.0f), FVector(16700.0f, -470.0f, 2300.0f), FVector(17950.0f, 480.0f, 2700.0f)};
+
+	/** What the travellers left: a piece, where it stands and the box that stops a body. */
+	struct FFurniture
+	{
+		const TCHAR* Mesh;
+		float X;
+		float Y;
+		float Height;
+		float Yaw;
+		FVector Half;
+	};
+	constexpr float StationFloor = -20.0f;
+	const FVector NameWallHalf(196.0f, 10.0f, 146.0f);
+	const FVector RouteMapHalf(190.0f, 10.0f, 113.0f);
+	const FVector BenchHalf(150.0f, 32.0f, 46.0f);
+	const FVector GateHalf(72.0f, 14.0f, 52.0f);
+	const FVector MachineHalf(46.0f, 37.0f, 110.0f);
+	const FVector LuggageHalf(55.0f, 40.0f, 30.0f);
+	const FFurniture Furniture[] = {
+		// The gunship took the other half of the barrier with it.
+		{TEXT("Halls/Station_TicketGate"), 2560.0f, 210.0f, 0.0f, 180.0f, GateHalf},
+		{TEXT("Halls/Station_TicketGate"), 2560.0f, 300.0f, 0.0f, 180.0f, GateHalf},
+		{TEXT("Halls/Station_TicketGate"), 2560.0f, 390.0f, 0.0f, 180.0f, GateHalf},
+		{TEXT("Halls/Station_TicketMachine"), 4025.0f, -600.0f, 0.0f, 180.0f, MachineHalf},
+		{TEXT("Halls/Station_TicketMachine"), 4135.0f, -630.0f, 0.0f, 180.0f, MachineHalf},
+		{TEXT("Halls/Station_TicketMachine"), 4080.0f, 645.0f, 0.0f, 0.0f, MachineHalf},
+		{TEXT("Halls/Station_NameWall"), 2990.0f, 512.0f, 30.0f, 0.0f, NameWallHalf},
+		{TEXT("Halls/Station_RouteMap"), 3540.0f, 552.0f, 95.0f, 0.0f, RouteMapHalf},
+		{TEXT("Halls/Station_RouteMap"), 4535.0f, -578.0f, 110.0f, 180.0f, RouteMapHalf},
+		{TEXT("Halls/Station_Bench"), 2960.0f, 330.0f, 0.0f, 0.0f, BenchHalf},
+		{TEXT("Halls/Station_Bench"), 3780.0f, 330.0f, 0.0f, 0.0f, BenchHalf},
+		{TEXT("Halls/Station_Bench"), 3870.0f, -320.0f, 0.0f, 180.0f, BenchHalf},
+		{TEXT("Halls/Station_Bench"), 4600.0f, -330.0f, 0.0f, 180.0f, BenchHalf},
+		{TEXT("Halls/Station_Luggage"), 4050.0f, 370.0f, 0.0f, 200.0f, LuggageHalf},
+		{TEXT("Halls/Station_Luggage"), 4310.0f, -330.0f, 0.0f, 110.0f, LuggageHalf},
+	};
+
 	/** Folder/Name to the package that holds it. */
 	FString GetPackage(const TCHAR* MeshPath)
 	{
@@ -110,6 +149,20 @@ int32 AAHHallShell::Build(UWorld* World)
 bool AAHHallShell::IsInstalled(const TCHAR* MeshPath)
 {
 	return FPackageName::DoesPackageExist(AHHallLayout::GetPackage(MeshPath));
+}
+
+TArray<FVector> AAHHallShell::GetGlyphSpots()
+{
+	TArray<FVector> Spots;
+	if (IsInstalled(TEXT("Halls/Cathedral_HangingSlab")))
+	{
+		for (const FVector& Slab : AHHallLayout::HangingSlabs)
+		{
+			// Just off the metal plate on the side the player comes from.
+			Spots.Add(Slab + FVector(-168.0f, 0.0f, 420.0f));
+		}
+	}
+	return Spots;
 }
 
 bool AAHHallShell::IsUnderRoof(const FVector& Location)
@@ -436,7 +489,7 @@ int32 AAHHallShell::BuildCathedral()
 	}
 	Pieces += Place(TEXT("Halls/Cathedral_Front"), FVector(FrontX, 0.0f, DeckTop), 180.0f);
 	Pieces += Place(TEXT("Halls/Cathedral_End"), FVector(EndX, 0.0f, DeckTop));
-	for (const FVector& Hanging : {FVector(15350.0f, 430.0f, 3500.0f), FVector(16700.0f, -470.0f, 3300.0f), FVector(17950.0f, 480.0f, 3700.0f)})
+	for (const FVector& Hanging : HangingSlabs)
 	{
 		Pieces += Place(TEXT("Halls/Cathedral_HangingSlab"), Hanging);
 	}
@@ -473,6 +526,16 @@ int32 AAHHallShell::BuildStation()
 	}
 	Pieces += Place(TEXT("Halls/Station_Portal"), FVector(StationFrontX, 0.0f, 0.0f));
 	Pieces += Place(TEXT("Halls/Station_Portal"), FVector(StationEndX, 0.0f, 0.0f), 180.0f);
+
+	for (const FFurniture& Item : Furniture)
+	{
+		const FVector Foot(Item.X, Item.Y, StationFloor + Item.Height);
+		if (Place(Item.Mesh, Foot, Item.Yaw))
+		{
+			++Pieces;
+			AddSolid(Foot + FVector(0.0f, 0.0f, Item.Half.Z), Item.Half, Item.Yaw, true);
+		}
+	}
 
 	const TCHAR* const BaySigns[RoofCount] = {
 		TEXT("NORTH LINE   PLATFORM 02"), TEXT("CIVIL DEFENSE   EVACUATION"), TEXT("SERVICE SUSPENDED"),

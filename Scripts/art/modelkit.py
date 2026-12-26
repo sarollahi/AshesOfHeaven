@@ -49,6 +49,17 @@ def chunk(n,g,s,at,mat):
     h=bmesh.ops.convex_hull(bm,input=bm.verts); bmesh.ops.delete(bm,geom=[v for v in h['geom_interior'] if isinstance(v,bmesh.types.BMVert)],context='VERTS'); bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
     add(n,bm,mat,Matrix.Translation(at))
 
+def letters(name,text,size,depth,at,mat,align='CENTER',up=0.):
+    """Raised lettering on a face towards -Y, size tall. The game's Y axis is mirrored against
+    Blender's, so the text runs towards -X here and reads correctly there."""
+    c=bpy.data.curves.new('text','FONT'); c.body=text; c.size=size*1.38; c.extrude=depth/2; c.align_x=align; c.resolution_u=2; c.space_character=1.06
+    o=bpy.data.objects.new('text',c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update()
+    m=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); bm=bmesh.new(); bm.from_mesh(m); bpy.data.objects.remove(o)
+    bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.01)
+    # x to -x, y to z, z to -y: one mirror, so the faces are turned back afterwards
+    for v in bm.verts: v.co=Vector((-v.co.x,-v.co.z,v.co.y+up))
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces); add(name,bm,mat,Matrix.Translation(at))
+
 def export(filename,folder,slots):
     """Writes every piece for Scripts/AuthorModelledMeshes.py and returns them as Blender meshes."""
     pieces={}; objs={}; total=0

@@ -1786,9 +1786,17 @@ void AAHChapterOneDirector::BuildCathedralGlyphs()
 	// Runtime for the same reason as the Transit signage, plus one of its own: a glyph needs
 	// a dynamic emissive material instance, which a saved level cannot carry.
 	const FVector CathedralOrigin = AHChapterSpatial::GetStageDefinition(EAHChapterStage::CathedralApproach).StageAnchor;
-	SpawnCathedralGlyph(CathedralOrigin + FVector(1500.0f, -255.0f, 630.0f), 150.0f, 1.0f);
-	SpawnCathedralGlyph(CathedralOrigin + FVector(3100.0f, -255.0f, 920.0f), 95.0f, 0.72f);
-	SpawnCathedralGlyph(CathedralOrigin + FVector(3600.0f, -250.0f, 700.0f), 210.0f, 1.35f);
+	const TArray<FVector> Slabs = AAHHallShell::GetGlyphSpots();
+	for (const FVector& Slab : Slabs)
+	{
+		SpawnCathedralGlyph(Slab, 75.0f, 1.25f);
+	}
+	if (Slabs.IsEmpty())
+	{
+		SpawnCathedralGlyph(CathedralOrigin + FVector(1500.0f, -255.0f, 630.0f), 150.0f, 1.0f);
+		SpawnCathedralGlyph(CathedralOrigin + FVector(3100.0f, -255.0f, 920.0f), 95.0f, 0.72f);
+		SpawnCathedralGlyph(CathedralOrigin + FVector(3600.0f, -250.0f, 700.0f), 210.0f, 1.35f);
+	}
 	SpawnLabel(CathedralOrigin + FVector(1200.0f, -1320.0f, 1910.0f), TEXT("CATHEDRAL / INNER VOID"), FColor(190, 200, 232), 120.0f);
 }
 
@@ -2095,7 +2103,7 @@ void AAHChapterOneDirector::SpawnCathedralGlyph(const FVector& Location, float R
 		}
 	};
 	TagGlyphSegment(SpawnVisualShape(Cube, Location, FVector(0.08f, 0.08f, 0.80f * SafeScale), FRotator::ZeroRotator, EmissiveTechnologyMaterial));
-	TagGlyphSegment(SpawnVisualShape(Cube, Location, FVector(0.08f, 0.72f * SafeScale, 0.08f), FRotator(0.0f, 0.0f, 90.0f), EmissiveTechnologyMaterial));
+	TagGlyphSegment(SpawnVisualShape(Cube, Location, FVector(0.08f, 0.72f * SafeScale, 0.08f), FRotator::ZeroRotator, EmissiveTechnologyMaterial));
 	for (int32 Index = 0; Index < 8; ++Index)
 	{
 		const float Angle = Index * 45.0f;
@@ -2794,6 +2802,11 @@ void AAHChapterOneDirector::HandleEnemyLineupAssetsReady(FGuid RequestId, bool b
 			Movement->DisableMovement();
 			Movement->StopMovementImmediately();
 		}
+		// Bodies differ in size and nothing pulls them down here, so each is stood on the street.
+		constexpr float StreetGround = -50.0f;
+		FVector Standing = Subject->GetActorLocation();
+		Standing.Z = StreetGround + Subject->GetSimpleCollisionHalfHeight();
+		Subject->SetActorLocation(Standing, false, nullptr, ETeleportType::TeleportPhysics);
 		EnemyLineupSubjects.Add(Subject);
 
 		const USkeletalMeshComponent* Body = Subject->GetMesh();

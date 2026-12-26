@@ -27,6 +27,17 @@ namespace AHSceneryCollision
 		bool bRemove;
 	};
 
+	/** Pieces found by mesh and area that a modelled hall replaces. Only applied where that hall is installed. */
+	struct FHallFix
+	{
+		const TCHAR* Hall;
+		const TCHAR* Mesh;
+		FVector Min;
+		FVector Max;
+		FVector Offset;
+		bool bRemove;
+	};
+
 	/** A kit piece the director adds. */
 	struct FKitPiece
 	{
@@ -37,6 +48,7 @@ namespace AHSceneryCollision
 	};
 
 	ASHESOFHEAVEN_API TConstArrayView<FRouteFix> GetRouteFixes();
+	ASHESOFHEAVEN_API TConstArrayView<FHallFix> GetHallFixes();
 	ASHESOFHEAVEN_API TConstArrayView<FKitPiece> GetDressing();
 
 	/** The walking line through the ground and Cathedral sections, on the floor. */

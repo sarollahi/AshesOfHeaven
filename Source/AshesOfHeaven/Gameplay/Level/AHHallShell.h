@@ -34,6 +34,9 @@ public:
 	/** Whether a piece, named as in Halls/Cathedral_Pier, came with this build. */
 	static bool IsInstalled(const TCHAR* MeshPath);
 
+	/** Where the Cathedral's hanging slabs carry a glyph. Empty when this build has no slabs. */
+	static TArray<FVector> GetGlyphSpots();
+
 	/** Whether a point is under one of the two roofs. */
 	static bool IsUnderRoof(const FVector& Location);
 

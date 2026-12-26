@@ -51,6 +51,51 @@ namespace AHSceneryCollision
 			{TEXT("SM_Erebus_RubbleLarge_A"), FVector(21000.0f, 300.0f, 790.0f), FVector(0.0f, 180.0f, 0.0f), false},
 		};
 
+		// The authored zones were dressed before the halls were modelled around them. What a hall has
+		// a better version of, or what hung from a piece that is gone, is taken out or stood elsewhere.
+		const TCHAR* const StationHall = TEXT("Halls/Station_Roof");
+		const TCHAR* const StationBench = TEXT("Halls/Station_Bench");
+		const TCHAR* const CathedralHall = TEXT("Halls/Cathedral_Vault");
+		const TCHAR* const CathedralDeck = TEXT("Halls/Cathedral_DeckWide");
+		const FHallFix HallFixTable[] = {
+			// Station: a flat ceiling at 6 m hid the vault at 12 m.
+			{StationHall, TEXT("SM_Erebus_BeamHeavy_A"), FVector(2400.0f, -60.0f, 500.0f), FVector(5700.0f, 60.0f, 650.0f), FVector::ZeroVector, true},
+			{StationHall, TEXT("SM_Erebus_StructureFrame_A"), FVector(3400.0f, -60.0f, 400.0f), FVector(3600.0f, 60.0f, 500.0f), FVector::ZeroVector, true},
+			{StationHall, TEXT("SM_Erebus_Overhang_A"), FVector(3300.0f, -60.0f, 600.0f), FVector(3480.0f, 60.0f, 700.0f), FVector::ZeroVector, true},
+			{StationHall, TEXT("SM_Erebus_Pipe_Large_A"), FVector(2400.0f, -300.0f, 450.0f), FVector(5400.0f, 300.0f, 600.0f), FVector::ZeroVector, true},
+			{StationHall, TEXT("SM_Erebus_Pipe_Elbow_A"), FVector(4200.0f, -300.0f, 450.0f), FVector(4320.0f, -200.0f, 600.0f), FVector::ZeroVector, true},
+			{StationHall, TEXT("SM_Erebus_PipeSupport_A"), FVector(2600.0f, -300.0f, 380.0f), FVector(5400.0f, -200.0f, 460.0f), FVector::ZeroVector, true},
+			// The cables hung to head height over the way through, and the lamp stands had no floor.
+			{StationHall, TEXT("SM_Erebus_CableSpan_A"), FVector(2600.0f, -60.0f, 400.0f), FVector(5800.0f, 60.0f, 540.0f), FVector(0.0f, 0.0f, 600.0f), false},
+			{StationHall, TEXT("SM_Erebus_WorkLight_A"), FVector(2600.0f, -600.0f, 340.0f), FVector(5300.0f, 600.0f, 420.0f), FVector(0.0f, 0.0f, -402.0f), false},
+			// A 6 m control desk and two loose doors stood a metre from the way through.
+			{StationHall, TEXT("SM_Erebus_ServiceBay_A"), FVector(3400.0f, -300.0f, -100.0f), FVector(3480.0f, -200.0f, 0.0f), FVector(0.0f, -400.0f, 0.0f), false},
+			{StationHall, TEXT("SM_Erebus_PanelBank_A"), FVector(3400.0f, -300.0f, 60.0f), FVector(3480.0f, -200.0f, 160.0f), FVector(0.0f, -400.0f, 0.0f), false},
+			{StationHall, TEXT("SM_Erebus_ServiceBay_Destroyed_A"), FVector(4700.0f, 250.0f, -100.0f), FVector(4800.0f, 350.0f, 0.0f), FVector(0.0f, 200.0f, 0.0f), false},
+			{StationHall, TEXT("SM_Erebus_IndustrialDoor_A"), FVector(3400.0f, -380.0f, -100.0f), FVector(3520.0f, 380.0f, 0.0f), FVector::ZeroVector, true},
+			{StationHall, TEXT("SM_Erebus_UtilityPole_A"), FVector(3450.0f, -800.0f, -100.0f), FVector(3550.0f, -720.0f, 0.0f), FVector::ZeroVector, true},
+			// Benches made of a kerb across two crates.
+			{StationBench, TEXT("SM_Erebus_Curb_A"), FVector(3200.0f, -420.0f, 20.0f), FVector(3830.0f, 420.0f, 80.0f), FVector::ZeroVector, true},
+			{StationBench, TEXT("SM_Erebus_Crate_A"), FVector(3170.0f, -384.0f, -80.0f), FVector(3330.0f, -376.0f, -20.0f), FVector::ZeroVector, true},
+			{StationBench, TEXT("SM_Erebus_Crate_A"), FVector(3700.0f, 376.0f, -80.0f), FVector(3860.0f, 384.0f, -20.0f), FVector::ZeroVector, true},
+			// Cathedral: beams, slabs and frames 15 to 30 m up hid the vault and the sigil at 40 m.
+			{CathedralHall, TEXT("SM_Erebus_BeamHeavy_A"), FVector(14200.0f, -60.0f, 2200.0f), FVector(19800.0f, 60.0f, 2400.0f), FVector::ZeroVector, true},
+			{CathedralHall, TEXT("SM_Erebus_Overhang_A"), FVector(14600.0f, -60.0f, 2800.0f), FVector(20300.0f, 60.0f, 3000.0f), FVector::ZeroVector, true},
+			{CathedralHall, TEXT("SM_Erebus_StructureFrame_A"), FVector(18000.0f, -60.0f, 2100.0f), FVector(18200.0f, 60.0f, 2300.0f), FVector::ZeroVector, true},
+			{CathedralHall, TEXT("SM_Erebus_StructureFrame_B"), FVector(14200.0f, -60.0f, 3300.0f), FVector(18900.0f, 60.0f, 3500.0f), FVector::ZeroVector, true},
+			// A 100 m slab hung 3 m over the terminal, with the glyph it was meant to carry inside it.
+			{CathedralHall, TEXT("SM_Erebus_TowerSlab_A"), FVector(17500.0f, -350.0f, 1000.0f), FVector(17700.0f, -150.0f, 1200.0f), FVector::ZeroVector, true},
+			// The end wall stands where this fin came through.
+			{CathedralHall, TEXT("SM_Erebus_Facade_Heavy_A"), FVector(20200.0f, -800.0f, 800.0f), FVector(20400.0f, -600.0f, 960.0f), FVector(660.0f, 0.0f, 0.0f), false},
+			// The supports of the old catwalk came up through the walkway that replaces it, and its
+			// barriers doubled the parapets of the narrow part. Two stay there as cover.
+			{CathedralDeck, TEXT("SM_Erebus_CatwalkSupport_A"), FVector(14100.0f, -340.0f, 600.0f), FVector(19300.0f, 340.0f, 740.0f), FVector::ZeroVector, true},
+			{CathedralDeck, TEXT("SM_Erebus_Barricade_A"), FVector(14100.0f, -320.0f, 740.0f), FVector(14200.0f, 320.0f, 840.0f), FVector::ZeroVector, true},
+			{CathedralDeck, TEXT("SM_Erebus_Barricade_A"), FVector(14800.0f, 240.0f, 740.0f), FVector(15600.0f, 320.0f, 840.0f), FVector::ZeroVector, true},
+			{CathedralDeck, TEXT("SM_Erebus_Barricade_A"), FVector(15500.0f, -320.0f, 740.0f), FVector(17000.0f, -240.0f, 840.0f), FVector::ZeroVector, true},
+			{CathedralDeck, TEXT("SM_Erebus_Barricade_A"), FVector(16900.0f, 240.0f, 740.0f), FVector(17000.0f, 320.0f, 840.0f), FVector::ZeroVector, true},
+		};
+
 		// The narrow catwalk had handrails 90 cm either side of the centre line on a deck three
 		// metres wide, so the body walked through the rails. The full-width deck replaces it.
 		const TCHAR* const RemovedCathedralMesh = TEXT("SM_Erebus_Catwalk_A");
@@ -113,6 +158,7 @@ namespace AHSceneryCollision
 	}
 
 	TConstArrayView<FRouteFix> GetRouteFixes() { return MakeArrayView(RouteFixTable); }
+	TConstArrayView<FHallFix> GetHallFixes() { return MakeArrayView(HallFixTable); }
 	TConstArrayView<FKitPiece> GetDressing() { return MakeArrayView(DressingTable); }
 	TConstArrayView<FVector> GetRoute() { return MakeArrayView(RouteTable); }
 
@@ -157,7 +203,15 @@ namespace AHSceneryCollision
 		{
 			return Result;
 		}
-		const bool bHasWalkway = AAHHallShell::IsInstalled(TEXT("Halls/Cathedral_DeckWide"));
+		const bool bHasWalkway = AAHHallShell::IsInstalled(CathedralDeck);
+		TArray<const FHallFix*> HallFixes;
+		for (const FHallFix& Candidate : HallFixTable)
+		{
+			if (AAHHallShell::IsInstalled(Candidate.Hall))
+			{
+				HallFixes.Add(&Candidate);
+			}
+		}
 		for (TActorIterator<AActor> It(World); It; ++It)
 		{
 			if (!It->ActorHasTag(PresentationTag))
@@ -185,17 +239,22 @@ namespace AHSceneryCollision
 				}
 				const bool bReplaced = Origin.Z > 700.0f && FMath::Abs(Origin.Y) < 50.0f
 					&& (MeshName == RemovedCathedralMesh || (bHasWalkway && MeshName == CoveredCathedralMesh));
-				if ((Fix && Fix->bRemove) || bReplaced)
+				const FHallFix* const* Found = HallFixes.FindByPredicate([&MeshName, &Origin](const FHallFix* Candidate)
+				{
+					return MeshName == Candidate->Mesh && FBox(Candidate->Min, Candidate->Max).IsInsideOrOn(Origin);
+				});
+				const FHallFix* const HallFix = Found ? *Found : nullptr;
+				if ((Fix && Fix->bRemove) || (HallFix && HallFix->bRemove) || bReplaced)
 				{
 					Component->SetVisibility(false);
 					Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 					++Result.Removed;
 					continue;
 				}
-				if (Fix)
+				if (Fix || HallFix)
 				{
 					Component->SetMobility(EComponentMobility::Movable);
-					Component->SetWorldLocation(Origin + Fix->Offset);
+					Component->SetWorldLocation(Origin + (Fix ? Fix->Offset : HallFix->Offset));
 					++Result.Moved;
 				}
 				const FBox Bounds = Component->Bounds.GetBox();

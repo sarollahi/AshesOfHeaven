@@ -987,6 +987,30 @@ bool FAHLevelOneSolidSceneryTest::RunTest(const FString& Parameters)
 	{
 		AddError(FString::Printf(TEXT("Scenery stands on the route: %s at %s"), *GetNameSafe(Obstruction->GetStaticMesh()), *Obstruction->GetComponentLocation().ToString()));
 	}
+	// What a modelled hall replaces must not be left standing inside it.
+	for (const AHSceneryCollision::FHallFix& Cleared : AHSceneryCollision::GetHallFixes())
+	{
+		if (!AAHHallShell::IsInstalled(Cleared.Hall))
+		{
+			continue;
+		}
+		const FBox Area(Cleared.Min, Cleared.Max);
+		for (TActorIterator<AActor> It(Session.Director->GetWorld()); It; ++It)
+		{
+			TInlineComponentArray<UStaticMeshComponent*> Pieces;
+			if (It->ActorHasTag(FName(TEXT("Phase4Presentation"))))
+			{
+				It->GetComponents(Pieces);
+			}
+			for (const UStaticMeshComponent* Piece : Pieces)
+			{
+				if (Piece->IsVisible() && Piece->GetStaticMesh() && Piece->GetStaticMesh()->GetName() == Cleared.Mesh && Area.IsInsideOrOn(Piece->GetComponentLocation()))
+				{
+					AddError(FString::Printf(TEXT("Still inside the hall: %s at %s"), Cleared.Mesh, *Piece->GetComponentLocation().ToString()));
+				}
+			}
+		}
+	}
 	int32 HardEdged = 0;
 	for (TActorIterator<ADecalActor> It(Session.Director->GetWorld()); It; ++It)
 	{

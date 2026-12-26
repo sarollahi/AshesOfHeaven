@@ -6,9 +6,9 @@ Writes Scripts/art/halls.json.gz for Scripts/AuthorModelledMeshes.py. AHHallShel
 its spacing has to match PITCH and STATION here.
 """
 import bmesh,math,os,random,sys
-from mathutils import Vector
+from mathutils import Matrix,Vector
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from modelkit import INST,Preview,add,bar,box,chunk,export,strip
+from modelkit import INST,Preview,add,bar,box,chunk,export,letters,strip
 ARGS=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 STONE,METAL,GLOW,PANEL,LAMP,LAMPED,PAPER=range(7)      # LAMPED: the yellow warning tiles
 SLOTS=[['Stone',INST+'MI_Erebus_RuinDark'],['Metal',INST+'MI_Erebus_Steel_Dark'],['Glow',INST+'MI_EmissiveGlyph_Cyan'],['Panel',INST+'MI_Erebus_Concrete_Panels'],['Lamp',INST+'MI_FireGlow_Orange'],['Warning',INST+'MI_Erebus_Sandbag'],['Paper',INST+'MI_Erebus_Concrete_Light']]
@@ -201,6 +201,74 @@ def station_portal():
     box(n,(-200,-W-40,1420),(260,W+40,1560),PANEL,22); box(n,(-90,-780,960),(120,780,1000),METAL,8)
     for y in range(-700,701,200): box(n,(-160,y-20,1250),(0,y+20,1420),PANEL,8)
 
+# What people used the station for. Everything stands on Z=0; what belongs on a wall is modelled for
+# the +Y side, its face towards -Y.
+def bench():
+    n='Station_Bench'; W=150
+    for x in (-120,0,120):
+        box(n,(x-4,-30,0),(x+4,30,5),METAL,1.5); box(n,(x-4,-5,4),(x+4,5,40),METAL,1.5); box(n,(x-3,-27,36),(x+3,27,42),METAL,1.5); box(n,(x-3,20,40),(x+3,27,92),METAL,1.5,1.,(-10,0,0))
+    for y in (-24,-13,-2,9,20): box(n,(-W,y-4.4,42),(W,y+4.4,45.4),PANEL,1.2)
+    for z,y in ((56,27.5),(67,29.5),(78,31.5),(89,33.5)): box(n,(-W,y-1.8,z-4.4),(W,y+1.8,z+4.4),PANEL,1.2,1.,(-10,0,0))
+    for x in (-148,-60,60,148): box(n,(x-2.4,-26,60),(x+2.4,22,63),METAL,1); box(n,(x-2.4,-26,44),(x+2.4,-22,62),METAL,1)
+
+def ticket_machine():
+    n='Station_TicketMachine'
+    box(n,(-46,-36,0),(46,36,10),METAL,2); box(n,(-44,-34,8),(44,34,206),PANEL,5); box(n,(-47,-38,198),(47,36,222),METAL,3)
+    box(n,(-38,-36.5,112),(38,-30,178),METAL,2); box(n,(-33,-37.4,118),(33,-35,172),LAMP,0)           # the screen
+    for k in range(4): box(n,(-30,-38,124+k*12),(30-(k*13)%27,-36.8,129+k*12),METAL,0)
+    box(n,(-38,-37,70),(-4,-30,102),METAL,2); box(n,(4,-37,70),(38,-30,102),METAL,2); box(n,(-30,-38,84),(-12,-36,87),LAMP,0)
+    for i in range(3):
+        for k in range(4): box(n,(10+i*8,-39,74+k*6.5),(15.5+i*8,-36,78.5+k*6.5),PANEL,.6)
+    box(n,(-34,-42,38),(34,-30,60),METAL,3); box(n,(-28,-43,42),(28,-38,54),STONE,1); letters(n,'TICKETS',12,2,(0,-39,204),LAMP)
+
+def ticket_gate():
+    n='Station_TicketGate'       # one lane of the barrier, 90 cm to the next
+    box(n,(-70,-13,0),(70,13,8),METAL,2); box(n,(-66,-11,6),(66,11,96),PANEL,4); box(n,(-72,-14,94),(72,14,104),METAL,4)
+    for s in (-1,1): box(n,(s*52-13,-9,103.4),(s*52+13,9,105.4),LAMP,0); box(n,(s*66.6-1,-7,60),(s*66.6+1,7,84),LAMP,0)
+    box(n,(-20,10,30),(20,34,92),METAL,2,1.,(0,0,0)); box(n,(-24,-15,22),(24,-9,96),METAL,2)
+
+def route_map():
+    n='Station_RouteMap'; W,H=190,104      # hangs on a wall, Z=0 is its lower edge
+    box(n,(-W,-9,0),(W,3,2*H),METAL,3); box(n,(-W+9,-11,9),(W-9,-7,2*H-34),STONE,1); box(n,(-W+9,-11,2*H-28),(W-9,-7,2*H-9),PANEL,1)
+    letters(n,'EREBUS TRANSIT   ROUTE MAP',11,1.6,(W-18,-11.4,2*H-24),METAL,'LEFT')
+    g=random.Random(77); P=lambda x,z:Vector((x,-11.6,z))
+    lines=[[(-168,40),(-90,40),(-40,90),(40,90),(96,146),(168,146)],[(-168,120),(-104,120),(-60,76),(10,76),(60,26),(168,26)],[(-130,160),(-130,96),(-86,52),(-86,18)],[(-20,164),(-20,112),(34,58),(34,16)],[(120,166),(120,84),(76,40),(-10,40),(-52,18)],[(-168,82),(-20,82),(24,126),(168,126)]]
+    for k,line in enumerate(lines):
+        for (x0,z0),(x1,z1) in zip(line,line[1:]):
+            d=Vector((x1-x0,0,z1-z0)); m=int(d.length//24); bar(n,P(x0,z0),P(x1,z1),1.5 if k<2 else 1.,LAMP if k in (0,3) else PAPER,6)
+            for i in range(m+1):
+                c=P(x0,z0)+d*((i+g.uniform(.2,.6))/(m+1)); box(n,(c.x-2.3,-13.4,c.z-2.3),(c.x+2.3,-11,c.z+2.3),PAPER,.8)
+    for k in range(9): box(n,(-W+16,-11.8,20+k*15),(-W+16+g.uniform(16,34),-10.6,24+k*15),PAPER,0)
+    for s in (-1,1): bar(n,(s*150,-24,2*H+14),(s*150,0,2*H+2),2,METAL,6)
+    box(n,(-166,-30,2*H+9),(166,-20,2*H+17),METAL,2); box(n,(-160,-28,2*H+7),(160,-22,2*H+10),LAMP,0)
+
+def name_wall():
+    n='Station_NameWall'; W=196            # also on a wall
+    for z,h in ((0,64),(76,86),(174,118)):
+        box(n,(-W,-7,z),(W,3,z+h),METAL,3); box(n,(-W+5,-12,z+5),(W-5,-6,z+h-5),STONE,2)
+    letters(n,'EREBUS',74,5,(0,-13.5,174+24),PAPER); letters(n,'TRANSIT STATION',29,4,(0,-13.5,76+29),PAPER); letters(n,'NORTH LINE',24,3,(-20,-13,21),PAPER)
+    for k in range(5): box(n,(W-30-k*15,-13.4,18),(W-22-k*15,-11.6,46),LAMP,0,1.,(0,28,0))
+    for z in (70,168): box(n,(-W,-15,z-3),(W,2,z+3),METAL,1.5)
+
+def luggage():
+    n='Station_Luggage'
+    def case(x,y,yaw,w,d,h,mat,tip=False):
+        a=math.radians(yaw); R=lambda u,v:(x+u*math.cos(a)-v*math.sin(a),y+u*math.sin(a)+v*math.cos(a))
+        if tip: w,d,h=w,h,d
+        c=R(0,0); box(n,(c[0]-w/2,c[1]-d/2,3),(c[0]+w/2,c[1]+d/2,3+h),mat,5,1.,(0,0,yaw))
+        for u in (-w*.3,w*.3): c=R(u,0); box(n,(c[0]-2.4,c[1]-d/2-1,2.5),(c[0]+2.4,c[1]+d/2+1,3.8+h),METAL,.8,1.,(0,0,yaw))
+        if not tip:
+            for u in (-9,9): p=R(u,d*.3); bar(n,(p[0],p[1],h),(p[0],p[1],h+34),1.1,METAL,6)
+            p,q=R(-10,d*.3),R(10,d*.3); bar(n,(p[0],p[1],h+34),(q[0],q[1],h+34),1.7,METAL,6)
+            for u in (-w*.36,w*.36): p=R(u,0); bar(n,(p[0],p[1]-4,2.6),(p[0],p[1]+4,2.6),2.6,METAL,8)
+    case(0,0,12,46,26,70,STONE); case(62,-18,-38,40,24,58,LAMPED); case(-74,34,64,66,28,46,PANEL,True); case(20,-78,-8,58,22,40,STONE,True)
+    g=random.Random(5)
+    bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=2,radius=1.)
+    for v in bm.verts: v.co=Vector((v.co.x*34,v.co.y*17,max(-.72,v.co.z)*16*(1+.18*math.sin(v.co.x*6))))
+    add(n,bm,LAMPED,Matrix.Translation((-58,-52,14)))
+    for _ in range(9): x,y=g.uniform(-60,70),g.uniform(-130,-70); box(n,(x,y,.4),(x+g.uniform(16,38),y+g.uniform(12,30),2.6),g.choice((PAPER,STONE,PAPER)),.6,1.,(g.uniform(-3,3),g.uniform(-3,3),g.uniform(0,180)))
+
+bench(); ticket_machine(); ticket_gate(); route_map(); name_wall(); luggage()
 pier(); wall(); vault(); slab(); endwall('Cathedral_Front',380,1000); endwall('Cathedral_End',670,900); stair(); deck('Cathedral_Deck',300,5); deck('Cathedral_DeckWide',600,8); rail_end(); station_floor(); station_roof(); station_portal()
 objs=export('halls.json.gz','/Game/Ashes/Environment/Halls',SLOTS)
 if not ARGS: sys.exit(0)
