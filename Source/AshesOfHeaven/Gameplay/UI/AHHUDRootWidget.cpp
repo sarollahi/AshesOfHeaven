@@ -2,6 +2,8 @@
 
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
+#include "Components/CanvasPanel.h"
+#include "Components/CanvasPanelSlot.h"
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "Gameplay/Characters/AHCombatPlayerCharacter.h"
@@ -13,19 +15,17 @@
 #include "Gameplay/Combat/AHHealthComponent.h"
 #include "Gameplay/Combat/AHInteractionComponent.h"
 #include "Gameplay/Combat/AHInventoryComponent.h"
+#include "Gameplay/Map/AHTacticalMapSubsystem.h"
+#include "Gameplay/UI/AHUIPalette.h"
 #include "Gameplay/Weapons/AHWeaponBase.h"
 #include "Gameplay/Vehicles/AHManticoreVehicle.h"
 #include "GameFramework/PlayerController.h"
+#include "TimerManager.h"
 #include "HAL/IConsoleManager.h"
 #include "UObject/WeakObjectPtr.h"
 
 namespace
 {
-	const FLinearColor Red(0.82f, 0.14f, 0.10f, 1.0f);
-	const FLinearColor Amber(0.94f, 0.62f, 0.22f, 1.0f);
-	const FLinearColor Cyan(0.42f, 0.68f, 0.71f, 1.0f);
-	const FLinearColor Bone(0.84f, 0.85f, 0.81f, 1.0f);
-
 	// Verbose combat text (HIT CONFIRMED / INCOMING FIRE / ...) is a debug aid, not part of
 	// the restrained gameplay HUD contract. Peripheral cues (reticle flash, directional
 	// rule pulse) remain on in all builds.
@@ -38,12 +38,37 @@ namespace
 	{
 		return Parent ? Cast<WidgetType>(Parent->GetWidgetFromName(FName(Name))) : nullptr;
 	}
+
+	void PlaceOnCanvas(UWidget* Widget, const FMargin& Offsets)
+	{
+		if (UCanvasPanelSlot* CanvasSlot = Widget ? Cast<UCanvasPanelSlot>(Widget->Slot) : nullptr)
+		{
+			CanvasSlot->SetOffsets(Offsets);
+		}
+	}
+
+	void StyleText(UTextBlock* Text, float Size, const FLinearColor& Color)
+	{
+		if (!Text)
+		{
+			return;
+		}
+		FSlateFontInfo Font = Text->GetFont();
+		Font.Size = Size;
+		// The street runs from black doorways to a white sky. Bone on that sky has almost no
+		// contrast of its own, so every line carries a dark edge with it.
+		Font.OutlineSettings = FFontOutlineSettings(1, FLinearColor(0.0f, 0.0f, 0.0f, 0.75f));
+		Text->SetFont(Font);
+		Text->SetColorAndOpacity(FSlateColor(Color));
+	}
 }
 
 void UAHHUDRootWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
 	ResolveAuthoredWidgets();
+	ApplyPresentationLayout();
+	BuildHitTicks();
 	bPresentationReady = ObjectiveText && ObjectiveIndexText && HealthValueText && ArmorValueText
 		&& HealthBar && ArmorBar && WeaponNameText && AmmoText && GrenadeText && CrosshairText
 		&& InteractionText && DamageText && DialogueSpeakerText && DialogueSubtitleText
@@ -57,6 +82,7 @@ void UAHHUDRootWidget::NativeConstruct()
 	ApplyVisibility(CrosshairLeft, false);
 	ApplyVisibility(CrosshairRight, false);
 	ApplyVisibility(CrosshairHit, false);
+	HideHitMarker();
 	ApplyVisibility(OpeningCurtain, false);
 	ApplyVisibility(MissionCompleteText, false);
 	ApplyVisibility(ChapterTitleWidget, false);
@@ -118,31 +144,27 @@ void UAHHUDRootWidget::NativeDestruct()
 void UAHHUDRootWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
+	if (const UWorld* World = GetWorld(); World && DamageIndicatorWidget && World->GetTimerManager().IsTimerActive(DamageFeedbackTimer))
+	{
+		// Full strength at once, then a fade over the last part of its life.
+		DamageIndicatorWidget->SetRenderOpacity(FMath::Clamp(
+			World->GetTimerManager().GetTimerRemaining(DamageFeedbackTimer) / 0.4f, 0.0f, 1.0f));
+	}
 	NavigationElapsed += InDeltaTime;
 	if (NavigationElapsed >= 0.2f && bGameplayPresentationVisible && ObjectiveIndexText && GetOwningPlayer() && GetOwningPlayer()->GetPawn())
 	{
 		NavigationElapsed = 0.0f;
-		UAHChapterSubsystem* Chapter = GetGameInstance() ? GetGameInstance()->GetSubsystem<UAHChapterSubsystem>() : nullptr;
-		if (Chapter && !Chapter->IsChapterComplete())
+		const APawn* Pawn = GetOwningPlayer()->GetPawn();
+		const UAHChapterSubsystem* Chapter = GetGameInstance() ? GetGameInstance()->GetSubsystem<UAHChapterSubsystem>() : nullptr;
+		const UAHTacticalMapSubsystem* Map = GetWorld() ? GetWorld()->GetSubsystem<UAHTacticalMapSubsystem>() : nullptr;
+		if (Map && Chapter && !Chapter->IsChapterComplete())
 		{
-			const EAHChapterStage Stage = Chapter->GetStage();
-			const FAHStageSpatialDefinition& Definition = AHChapterSpatial::GetStageDefinition(Stage);
-			APawn* Pawn = GetOwningPlayer()->GetPawn();
-			FVector Target = Definition.ObjectiveTargetLocation;
-			if (Stage == EAHChapterStage::OtherLucian)
-				Target = AHChapterSpatial::GetStageDefinition(EAHChapterStage::Escape).ObjectiveTargetLocation;
-			if (Stage == EAHChapterStage::CathedralApproach)
-				Target = Cast<AAHManticoreVehicle>(Pawn) ? FVector(11000, 0, -12)
-					: (Pawn->GetActorLocation().X < 11400 ? FVector(11400, 0, 50) : FVector(14000, 0, 890));
-			if (Definition.ObjectiveTargetId != NAME_None)
-			{
-				const FVector Offset = Target - Pawn->GetActorLocation();
-				const float Angle = FMath::FindDeltaAngleDegrees(GetOwningPlayer()->GetControlRotation().Yaw, Offset.Rotation().Yaw);
-				const TCHAR* Direction = FMath::Abs(Angle) > 135 ? TEXT("TURN BACK")
-					: (Angle > 35 ? TEXT("RIGHT") : (Angle < -35 ? TEXT("LEFT") : TEXT("AHEAD")));
-				SetText(ObjectiveIndexText, FText::FromString(FString::Printf(TEXT("%s | %d m"), Direction, FMath::CeilToInt(Offset.Size2D() / 100.0f))));
-			}
-			else SetText(ObjectiveIndexText, NSLOCTEXT("AshesHUD", "HoldPosition", "HOLD POSITION"));
+			// The compass and the marker give the direction; this line gives the numbers.
+			FVector Target;
+			SetText(ObjectiveIndexText, Map->FindObjective(Pawn, Target)
+				? FText::FromString(FString::Printf(TEXT("GRID %s  /  %d M"), *Map->GetGridReference(Target),
+					FMath::CeilToInt(FVector::Dist2D(Target, Pawn->GetActorLocation()) / 100.0)))
+				: NSLOCTEXT("AshesHUD", "HoldPosition", "HOLD POSITION"));
 		}
 	}
 	if (OpeningRevealElapsed < 0.0f) return;
@@ -164,10 +186,16 @@ void UAHHUDRootWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 	}
 }
 
-void UAHHUDRootWidget::SetGameplayPresentationVisible(bool bVisible)
+bool UAHHUDRootWidget::IsTitleShown() const
+{
+	return OpeningRevealElapsed >= 0.0f || (ChapterTitleWidget && ChapterTitleWidget->GetVisibility() != ESlateVisibility::Collapsed
+		&& ChapterTitleWidget->GetVisibility() != ESlateVisibility::Hidden);
+}
+
+void UAHHUDRootWidget::SetGameplayPresentationVisible(bool bVisible, bool bCurtain)
 {
 	bGameplayPresentationVisible = bVisible;
-	ApplyVisibility(OpeningCurtain, !bVisible || OpeningRevealElapsed >= 0.0f);
+	ApplyVisibility(OpeningCurtain, bCurtain && (!bVisible || OpeningRevealElapsed >= 0.0f));
 	if (!bVisible && OpeningCurtain) OpeningCurtain->SetRenderOpacity(1.0f);
 
 	if (!bVisible)
@@ -237,6 +265,124 @@ void UAHHUDRootWidget::ResolveAuthoredWidgets()
 	VehicleHealthBar = FindChildWidget<UProgressBar>(ManticoreWidget, TEXT("ManticoreHealth"));
 }
 
+void UAHHUDRootWidget::ApplyPresentationLayout()
+{
+	// The reticle's marks are authored around its widget's top-left corner, and that corner was
+	// placed at (-20, -16) from the middle of the screen as though they were centred in the box.
+	// Rounds leave through the exact middle, so every shot landed low and right of the crosshair.
+	PlaceOnCanvas(CrosshairWidget, FMargin(0.0f, 0.0f, 40.0f, 32.0f));
+
+	// Centred text was given a wider box than the widget holding it, which pushed subtitles,
+	// prompts and titles 40 units right of centre. Match the boxes.
+	PlaceOnCanvas(DialogueSpeakerText, FMargin(0.0f, 0.0f, 720.0f, 22.0f));
+	PlaceOnCanvas(DialogueSubtitleText, FMargin(0.0f, 24.0f, 720.0f, 96.0f));
+	PlaceOnCanvas(InteractionText, FMargin(0.0f, 0.0f, 440.0f, 32.0f));
+	PlaceOnCanvas(MissionCompleteText, FMargin(0.0f, 0.0f, 640.0f, 112.0f));
+	// Lines run to 145 characters and one row holds about 60. Without wrapping the rest left the
+	// subtitle area on both sides.
+	if (DialogueSubtitleText)
+	{
+		DialogueSubtitleText->SetAutoWrapText(true);
+	}
+
+	// The title used to sit on the crosshair while the player already had control.
+	PlaceOnCanvas(ChapterTitleWidget, FMargin(-320.0f, -266.0f, 640.0f, 112.0f));
+
+	// Status blocks: one 36-unit margin and one baseline for both corners, and nothing smaller
+	// than 14 points (18 pixels at 1080p), which the 11-point labels were well under.
+	PlaceOnCanvas(PlayerStatusWidget, FMargin(36.0f, -40.0f, 248.0f, 66.0f));
+	PlaceOnCanvas(ArmorValueText, FMargin(0.0f, 0.0f, 248.0f, 22.0f));
+	PlaceOnCanvas(ArmorBar, FMargin(0.0f, 23.0f, 248.0f, 5.0f));
+	PlaceOnCanvas(HealthValueText, FMargin(0.0f, 34.0f, 248.0f, 22.0f));
+	PlaceOnCanvas(HealthBar, FMargin(0.0f, 57.0f, 248.0f, 7.0f));
+	PlaceOnCanvas(WeaponStatusWidget, FMargin(-266.0f, -40.0f, 230.0f, 84.0f));
+	PlaceOnCanvas(WeaponNameText, FMargin(0.0f, 0.0f, 230.0f, 22.0f));
+	PlaceOnCanvas(AmmoText, FMargin(0.0f, 20.0f, 230.0f, 40.0f));
+	PlaceOnCanvas(GrenadeText, FMargin(0.0f, 60.0f, 230.0f, 22.0f));
+	PlaceOnCanvas(ObjectiveText, FMargin(16.0f, 22.0f, 520.0f, 32.0f));
+	PlaceOnCanvas(ObjectiveIndexText, FMargin(16.0f, 0.0f, 420.0f, 22.0f));
+	PlaceOnCanvas(CountdownWidget, FMargin(-256.0f, 28.0f, 220.0f, 38.0f));
+
+	// The damage cue is a bar on a ring around the crosshair. Turning it about the middle of the
+	// ring, far outside its own box, puts it on the side the shot came from. It used to be a
+	// three-unit sliver spinning in place near the top left, which pointed at nothing.
+	constexpr float RingRadius = 150.0f;
+	constexpr float BarHeight = 5.0f;
+	if (UCanvasPanelSlot* CanvasSlot = DamageIndicatorWidget ? Cast<UCanvasPanelSlot>(DamageIndicatorWidget->Slot) : nullptr)
+	{
+		CanvasSlot->SetAnchors(FAnchors(0.5f, 0.5f));
+		CanvasSlot->SetAlignment(FVector2D::ZeroVector);
+		CanvasSlot->SetOffsets(FMargin(0.0f, 0.0f, 40.0f, 32.0f));
+	}
+	PlaceOnCanvas(DamageText, FMargin(-210.0f, 96.0f, 420.0f, 32.0f));
+	if (DamageRule)
+	{
+		PlaceOnCanvas(DamageRule, FMargin(-42.0f, -RingRadius, 84.0f, BarHeight));
+		DamageRule->SetRenderTransformPivot(FVector2D(0.5f, RingRadius / BarHeight));
+	}
+
+	StyleText(ObjectiveText, 19.0f, AHUIPalette::Bone);
+	StyleText(ObjectiveIndexText, 14.0f, AHUIPalette::Cool);
+	StyleText(CountdownText, 24.0f, AHUIPalette::Amber);
+	StyleText(ArmorValueText, 14.0f, AHUIPalette::Cool);
+	StyleText(HealthValueText, 14.0f, AHUIPalette::Bone);
+	StyleText(AmmoText, 26.0f, AHUIPalette::Bone);
+	StyleText(GrenadeText, 14.0f, AHUIPalette::Cool);
+	StyleText(WeaponNameText, 14.0f, AHUIPalette::Amber);
+	StyleText(InteractionText, 17.0f, AHUIPalette::Amber);
+	StyleText(DamageText, 16.0f, AHUIPalette::Alert);
+	StyleText(DialogueSpeakerText, 14.0f, AHUIPalette::Amber);
+	StyleText(DialogueSubtitleText, 20.0f, AHUIPalette::Bone);
+	StyleText(MissionCompleteText, 30.0f, AHUIPalette::Bone);
+	StyleText(VehicleText, 17.0f, AHUIPalette::Amber);
+}
+
+void UAHHUDRootWidget::BuildHitTicks()
+{
+	// NativeConstruct runs again whenever the widget re-enters the viewport.
+	if (!HitTicks.IsEmpty() || !CrosshairHit || !CrosshairWidget || !CrosshairWidget->WidgetTree)
+	{
+		return;
+	}
+	UCanvasPanel* Canvas = Cast<UCanvasPanel>(CrosshairHit->GetParent());
+	if (!Canvas)
+	{
+		return;
+	}
+	const FVector2D Corners[] = { FVector2D(1, -1), FVector2D(1, 1), FVector2D(-1, 1), FVector2D(-1, -1) };
+	for (const FVector2D& Corner : Corners)
+	{
+		UBorder* Tick = CrosshairWidget->WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
+		constexpr float Reach = 10.0f;
+		constexpr float Width = 3.0f;
+		constexpr float Length = 11.0f;
+		Canvas->AddChildToCanvas(Tick);
+		PlaceOnCanvas(Tick, FMargin(Corner.X * Reach - Width * 0.5f, Corner.Y * Reach - Length * 0.5f, Width, Length));
+		Tick->SetRenderTransformAngle(Corner.X * Corner.Y < 0.0f ? 45.0f : -45.0f);
+		HitTicks.Add(Tick);
+	}
+}
+
+void UAHHUDRootWidget::HideHitMarker()
+{
+	for (UBorder* Tick : HitTicks)
+	{
+		ApplyVisibility(Tick, false);
+	}
+}
+
+bool UAHHUDRootWidget::IsHitMarkerVisible() const
+{
+	return HitTicks.Num() > 0 && HitTicks[0] && HitTicks[0]->GetVisibility() != ESlateVisibility::Collapsed;
+}
+
+void UAHHUDRootWidget::HideDamageFeedback()
+{
+	ApplyVisibility(DamageText, false);
+	ApplyVisibility(DamageRule, false);
+	ApplyVisibility(DamageIndicatorWidget, false);
+}
+
 void UAHHUDRootWidget::SetPossessedPawn(APawn* NewPawn)
 {
 	if (PossessedPawn.Get() == NewPawn)
@@ -301,6 +447,7 @@ void UAHHUDRootWidget::UnbindPlayerState()
 	{
 		Weapon->OnAmmoChanged.RemoveDynamic(this, &UAHHUDRootWidget::HandleAmmoChanged);
 		Weapon->OnReloaded.RemoveDynamic(this, &UAHHUDRootWidget::HandleWeaponEvent);
+		Weapon->OnReloadStarted.RemoveDynamic(this, &UAHHUDRootWidget::HandleWeaponEvent);
 	}
 	if (AAHManticoreVehicle* Vehicle = Cast<AAHManticoreVehicle>(PossessedPawn.Get()))
 	{
@@ -319,17 +466,17 @@ void UAHHUDRootWidget::BindWeapon(AAHWeaponBase* Weapon)
 	{
 		Previous->OnAmmoChanged.RemoveDynamic(this, &UAHHUDRootWidget::HandleAmmoChanged);
 		Previous->OnReloaded.RemoveDynamic(this, &UAHHUDRootWidget::HandleWeaponEvent);
+		Previous->OnReloadStarted.RemoveDynamic(this, &UAHHUDRootWidget::HandleWeaponEvent);
 	}
 	BoundWeapon = Weapon;
 	if (Weapon)
 	{
 		Weapon->OnAmmoChanged.AddDynamic(this, &UAHHUDRootWidget::HandleAmmoChanged);
 		Weapon->OnReloaded.AddDynamic(this, &UAHHUDRootWidget::HandleWeaponEvent);
+		Weapon->OnReloadStarted.AddDynamic(this, &UAHHUDRootWidget::HandleWeaponEvent);
+		// The weapon model already identifies the weapon, so its name stays off screen. The line
+		// authored for it is empty until the magazine needs attention.
 		HandleAmmoChanged(Weapon->GetAmmoState());
-		// The weapon model already identifies the weapon. Keeping its name permanently on screen
-		// crowds the lower-right viewmodel and is not part of the gameplay HUD contract.
-		SetText(WeaponNameText, FText::GetEmpty());
-		ApplyVisibility(WeaponNameText, false);
 	}
 }
 
@@ -354,7 +501,7 @@ void UAHHUDRootWidget::RefreshVehicleState(AAHManticoreVehicle* Vehicle)
 	ApplyVisibility(VehicleText, true);
 	ApplyVisibility(VehicleHealthBar, true);
 	SetText(VehicleText, FText::FromString(FString::Printf(TEXT("MANTICORE  //  HULL %03d  //  SPEED %03d"), FMath::RoundToInt(Vehicle->GetHealthPercent() * 100.0f), FMath::RoundToInt(FMath::Abs(Vehicle->GetSpeed())))));
-	SetBar(VehicleHealthBar, Vehicle->GetHealthPercent(), Amber);
+	SetBar(VehicleHealthBar, Vehicle->GetHealthPercent(), AHUIPalette::Amber);
 	ApplyVisibility(HealthBar, false);
 	ApplyVisibility(ArmorBar, false);
 }
@@ -393,12 +540,13 @@ void UAHHUDRootWidget::SetReticleVisibility(bool bVisible, bool bAimingDownSight
 	ApplyVisibility(CrosshairBottom, bShowArms);
 	ApplyVisibility(CrosshairLeft, bShowArms);
 	ApplyVisibility(CrosshairRight, bShowArms);
-	ApplyVisibility(CrosshairHit, false);
+	// The hit marker is not touched here. This runs every frame from the controller, and clearing
+	// the marker as part of it is why hit confirmation only ever lasted one frame.
 }
 
 void UAHHUDRootWidget::SetReticleColor(const FLinearColor& Color) const
 {
-	for (UWidget* Widget : { CrosshairCore.Get(), CrosshairTop.Get(), CrosshairBottom.Get(), CrosshairLeft.Get(), CrosshairRight.Get(), CrosshairHit.Get() })
+	for (UWidget* Widget : { CrosshairCore.Get(), CrosshairTop.Get(), CrosshairBottom.Get(), CrosshairLeft.Get(), CrosshairRight.Get() })
 	{
 		if (UBorder* Border = Cast<UBorder>(Widget))
 		{
@@ -470,47 +618,43 @@ void UAHHUDRootWidget::SetObjective(const FText& Objective, int32 Index, int32 C
 	}
 }
 
-void UAHHUDRootWidget::ShowHitMarker(bool bHeadshot)
+void UAHHUDRootWidget::ShowHitMarker(bool bHeadshot, bool bKill)
 {
-	// Normal gameplay keeps hit confirmation subtle: a short reticle flash, slightly
-	// stronger on headshots. The text labels are debug-only.
-	const bool bDebugText = CVarHUDDebugText.GetValueOnGameThread() != 0;
-	SetText(DamageText, bDebugText ? (bHeadshot ? NSLOCTEXT("AshesHUD", "HeadshotLabel", "HEADSHOT CONFIRMED") : NSLOCTEXT("AshesHUD", "HitLabel", "HIT CONFIRMED")) : FText::GetEmpty());
-	ApplyVisibility(CrosshairHit, true);
-	if (UBorder* HitBorder = Cast<UBorder>(CrosshairHit))
+	// Three readings: bone for a hit, amber for the head, and a wider alert-red cross for a kill.
+	// The kill is larger as well as red so it does not depend on telling the colours apart.
+	const FLinearColor Color = bKill ? AHUIPalette::Alert : bHeadshot ? AHUIPalette::Amber : AHUIPalette::Bone;
+	for (UBorder* Tick : HitTicks)
 	{
-		HitBorder->SetBrushColor(bHeadshot ? Amber : Bone);
-	}
-	ApplyVisibility(DamageText, bDebugText);
-	ApplyVisibility(DamageRule, bDebugText);
-	ApplyVisibility(DamageIndicatorWidget, bDebugText);
-	if (DamageRule)
-	{
-		DamageRule->SetBrushColor(bHeadshot ? Amber : Bone);
-	}
-	if (bDebugText)
-	{
-		PlayPresentationAnimation(DamagePulseAnimation);
-	}
-	if (GetWorld())
-	{
-		FTimerHandle Timer;
-		GetWorld()->GetTimerManager().SetTimer(Timer, [WeakThis = TWeakObjectPtr<UAHHUDRootWidget>(this)]()
+		if (Tick)
 		{
-			if (UAHHUDRootWidget* Widget = WeakThis.Get())
-			{
-				Widget->ApplyVisibility(Widget->DamageText, false);
-				Widget->ApplyVisibility(Widget->DamageRule, false);
-				Widget->ApplyVisibility(Widget->DamageIndicatorWidget, false);
-				Widget->ApplyVisibility(Widget->CrosshairHit, false);
-			}
-		}, 0.22f, false);
+			Tick->SetBrushColor(Color);
+			Tick->SetRenderScale(bKill ? FVector2D(1.35f, 1.7f) : FVector2D(1.0f, 1.0f));
+			ApplyVisibility(Tick, true);
+		}
+	}
+	if (CVarHUDDebugText.GetValueOnGameThread() != 0)
+	{
+		SetText(DamageText, bKill ? NSLOCTEXT("AshesHUD", "KillLabel", "KILL CONFIRMED")
+			: bHeadshot ? NSLOCTEXT("AshesHUD", "HeadshotLabel", "HEADSHOT CONFIRMED")
+			: NSLOCTEXT("AshesHUD", "HitLabel", "HIT CONFIRMED"));
+		ApplyVisibility(DamageText, true);
+		ApplyVisibility(DamageIndicatorWidget, true);
+		if (UWorld* World = GetWorld())
+		{
+			World->GetTimerManager().SetTimer(DamageFeedbackTimer, this, &UAHHUDRootWidget::HideDamageFeedback, 0.75f, false);
+		}
+	}
+	if (UWorld* World = GetWorld())
+	{
+		// One handle, so each hit restarts the clock. A fresh timer per hit let the first round of
+		// a burst hide the marker the third had just shown.
+		World->GetTimerManager().SetTimer(HitMarkerTimer, this, &UAHHUDRootWidget::HideHitMarker, bKill ? 0.4f : 0.2f, false);
 	}
 }
 
 void UAHHUDRootWidget::ShowDamageFeedback(bool bArmorBreak, float DirectionAngle)
 {
-	// Damage feedback stays peripheral: a short directional rule pulse and color cue.
+	// Damage feedback stays peripheral: a bar on the side the shot came from and a colour cue.
 	// Center-screen text (INCOMING FIRE / ARMOR IMPACT) is debug-only.
 	const bool bDebugText = CVarHUDDebugText.GetValueOnGameThread() != 0;
 	SetText(DamageText, bDebugText ? FText::FromString(bArmorBreak ? TEXT("ARMOR IMPACT") : TEXT("INCOMING FIRE")) : FText::GetEmpty());
@@ -518,23 +662,19 @@ void UAHHUDRootWidget::ShowDamageFeedback(bool bArmorBreak, float DirectionAngle
 	if (DamageRule)
 	{
 		ApplyVisibility(DamageRule, true);
-		DamageRule->SetBrushColor(bArmorBreak ? Cyan : Red);
+		DamageRule->SetBrushColor(bArmorBreak ? AHUIPalette::Cool : AHUIPalette::Alert);
 		DamageRule->SetRenderTransformAngle(DirectionAngle);
 	}
 	ApplyVisibility(DamageIndicatorWidget, true);
-	PlayPresentationAnimation(DamagePulseAnimation);
-	if (GetWorld())
+	// The authored pulse starts at zero, peaks and is gone within 0.22 seconds, too short to read a
+	// direction from. NativeTick fades this instead.
+	if (DamageIndicatorWidget)
 	{
-		FTimerHandle Timer;
-		GetWorld()->GetTimerManager().SetTimer(Timer, [WeakThis = TWeakObjectPtr<UAHHUDRootWidget>(this)]()
-		{
-			if (UAHHUDRootWidget* Widget = WeakThis.Get())
-			{
-				Widget->ApplyVisibility(Widget->DamageText, false);
-				Widget->ApplyVisibility(Widget->DamageRule, false);
-				Widget->ApplyVisibility(Widget->DamageIndicatorWidget, false);
-			}
-		}, 0.75f, false);
+		DamageIndicatorWidget->SetRenderOpacity(1.0f);
+	}
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().SetTimer(DamageFeedbackTimer, this, &UAHHUDRootWidget::HideDamageFeedback, 0.75f, false);
 	}
 }
 
@@ -586,7 +726,7 @@ void UAHHUDRootWidget::HideMissionComplete()
 void UAHHUDRootWidget::SetCrosshairState(bool bAimingDownSights, float Spread, bool bHit, bool bHeadshot, bool bInteraction, bool bVehicle)
 {
 	SetReticleVisibility(!bHit, bAimingDownSights, bVehicle, bInteraction);
-	SetReticleColor(bVehicle ? Cyan : bInteraction ? Amber : Bone);
+	SetReticleColor(bVehicle ? AHUIPalette::Cool : bInteraction ? AHUIPalette::Amber : AHUIPalette::Bone);
 	const float ReticleScale = bAimingDownSights ? 0.72f : FMath::Clamp(0.88f + Spread * 0.02f, 0.88f, 1.18f);
 	for (UWidget* Widget : { CrosshairCore.Get(), CrosshairTop.Get(), CrosshairBottom.Get(), CrosshairLeft.Get(), CrosshairRight.Get() })
 	{
@@ -600,14 +740,14 @@ void UAHHUDRootWidget::SetCrosshairState(bool bAimingDownSights, float Spread, b
 void UAHHUDRootWidget::HandleHealthChanged(float Health, float MaxHealth)
 {
 	const float Percent = MaxHealth > 0.0f ? Health / MaxHealth : 0.0f;
-	SetBar(HealthBar, Percent, Percent < 0.25f ? Red : Amber);
+	SetBar(HealthBar, Percent, Percent < 0.25f ? AHUIPalette::Alert : AHUIPalette::Amber);
 	SetText(HealthValueText, FText::FromString(FString::Printf(TEXT("VITALS  %03d"), FMath::RoundToInt(FMath::Clamp(Percent, 0.0f, 1.0f) * 100.0f))));
 }
 
 void UAHHUDRootWidget::HandleArmorChanged(float Armor, float MaxArmor)
 {
 	const float Percent = MaxArmor > 0.0f ? Armor / MaxArmor : 0.0f;
-	SetBar(ArmorBar, Percent, Cyan);
+	SetBar(ArmorBar, Percent, AHUIPalette::Cool);
 	SetText(ArmorValueText, FText::FromString(FString::Printf(TEXT("ARMOR  %03d"), FMath::RoundToInt(FMath::Clamp(Percent, 0.0f, 1.0f) * 100.0f))));
 }
 
@@ -626,6 +766,59 @@ void UAHHUDRootWidget::HandleInventoryChanged()
 void UAHHUDRootWidget::HandleAmmoChanged(const FAHAmmoState& Ammo)
 {
 	SetText(AmmoText, FText::FromString(FString::Printf(TEXT("%02d  /  %03d"), Ammo.Magazine, Ammo.Reserve)));
+	RefreshWeaponStatus();
+}
+
+EAHAmmoReadout UAHHUDRootWidget::ClassifyAmmo(const FAHAmmoState& Ammo, bool bReloading)
+{
+	if (bReloading)
+	{
+		return EAHAmmoReadout::Reloading;
+	}
+	if (Ammo.Magazine <= 0)
+	{
+		return Ammo.Reserve > 0 ? EAHAmmoReadout::Empty : EAHAmmoReadout::Dry;
+	}
+	return Ammo.Magazine * 4 <= Ammo.MagazineCapacity ? EAHAmmoReadout::Low : EAHAmmoReadout::Ready;
+}
+
+void UAHHUDRootWidget::RefreshWeaponStatus()
+{
+	const AAHWeaponBase* Weapon = BoundWeapon.Get();
+	const EAHAmmoReadout Readout = Weapon
+		? ClassifyAmmo(Weapon->GetAmmoState(), Weapon->IsReloading()) : EAHAmmoReadout::Ready;
+	FText Status;
+	FLinearColor Color = AHUIPalette::Bone;
+	switch (Readout)
+	{
+	case EAHAmmoReadout::Reloading:
+		Status = NSLOCTEXT("AshesHUD", "WeaponReloading", "RELOADING");
+		Color = AHUIPalette::Cool;
+		break;
+	case EAHAmmoReadout::Low:
+		Status = NSLOCTEXT("AshesHUD", "WeaponLow", "LOW AMMO");
+		Color = AHUIPalette::Amber;
+		break;
+	case EAHAmmoReadout::Empty:
+		Status = NSLOCTEXT("AshesHUD", "WeaponEmpty", "RELOAD");
+		Color = AHUIPalette::Alert;
+		break;
+	case EAHAmmoReadout::Dry:
+		Status = NSLOCTEXT("AshesHUD", "WeaponDry", "NO AMMO");
+		Color = AHUIPalette::Alert;
+		break;
+	default:
+		break;
+	}
+	SetText(WeaponNameText, Status);
+	ApplyVisibility(WeaponNameText, !Status.IsEmpty());
+	for (UTextBlock* Text : { WeaponNameText.Get(), AmmoText.Get() })
+	{
+		if (Text)
+		{
+			Text->SetColorAndOpacity(FSlateColor(Color));
+		}
+	}
 }
 
 void UAHHUDRootWidget::HandleWeaponEvent()
@@ -684,7 +877,7 @@ void UAHHUDRootWidget::HandleCountdownChanged(float SecondsRemaining, bool bActi
 	SetText(CountdownText, FText::FromString(FString::Printf(TEXT("FAILSAFE  %02d:%02d"), Remaining / 60, Remaining % 60)));
 	if (CountdownText)
 	{
-		CountdownText->SetColorAndOpacity(Remaining <= 10 ? Red : Amber);
+		CountdownText->SetColorAndOpacity(Remaining <= 10 ? AHUIPalette::Alert : AHUIPalette::Amber);
 	}
 	ApplyVisibility(CountdownText, true);
 	if (Remaining <= 10)

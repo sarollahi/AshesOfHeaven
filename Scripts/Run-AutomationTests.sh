@@ -36,12 +36,16 @@ MIN_LEVEL_ONE_TESTS="${AH_MIN_LEVEL_ONE_TESTS:-8}"
 # the run, so the list cannot quietly outlive the bug it documents. Empty by default.
 export AH_KNOWN_FAILURES="${AH_KNOWN_FAILURES:-}"
 
-if [[ "$(uname -s)" != "Darwin" ]]; then
-  echo "ERROR: this runner script targets macOS hosts. Use the engine's Build.bat/UnrealEditor-Cmd.exe equivalents on Windows." >&2
-  exit 2
-fi
-BUILD_SH="$ENGINE_ROOT/Engine/Build/BatchFiles/Mac/Build.sh"
-EDITOR_CMD="$ENGINE_ROOT/Engine/Binaries/Mac/UnrealEditor-Cmd"
+case "$(uname -s)" in
+  Darwin) HOST_PLATFORM=Mac ;;
+  Linux) HOST_PLATFORM=Linux ;;
+  *)
+    echo "ERROR: this runner script targets macOS and Linux hosts. Use the engine's Build.bat/UnrealEditor-Cmd.exe equivalents on Windows." >&2
+    exit 2
+    ;;
+esac
+BUILD_SH="$ENGINE_ROOT/Engine/Build/BatchFiles/$HOST_PLATFORM/Build.sh"
+EDITOR_CMD="$ENGINE_ROOT/Engine/Binaries/$HOST_PLATFORM/UnrealEditor-Cmd"
 for required in "$BUILD_SH" "$EDITOR_CMD"; do
   [[ -x "$required" ]] || { echo "ERROR: $required not found. Set UE_ROOT to the installed Unreal Engine root." >&2; exit 2; }
 done
@@ -49,11 +53,11 @@ done
 rm -rf "$REPORT_DIR"
 mkdir -p "$REPORT_DIR" "$(dirname "$LOG_FILE")"
 
-echo "Building AshesOfHeavenEditor (Mac Development)..."
+echo "Building AshesOfHeavenEditor ($HOST_PLATFORM Development)..."
 # A second editor may be open. Hot-reload builds produce a suffixed dylib while the
 # commandlet's module manifest can still select the previous one, silently testing
 # stale code. Headless verification must build the ordinary editor module.
-"$BUILD_SH" AshesOfHeavenEditor Mac Development -project="$PROJECT_FILE" -NoHotReload
+"$BUILD_SH" AshesOfHeavenEditor "$HOST_PLATFORM" Development -project="$PROJECT_FILE" -NoHotReload
 
 echo "Running automation tests matching '$TEST_FILTER'..."
 set +e

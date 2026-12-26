@@ -3,6 +3,7 @@
 #include "Gameplay/Characters/AHCombatPlayerCharacter.h"
 #include "Gameplay/Checkpoints/AHCheckpointSubsystem.h"
 #include "Gameplay/Combat/AHCombatantCharacter.h"
+#include "Gameplay/Encounters/AHEncounterDirectorSubsystem.h"
 #include "Gameplay/Enemies/AHEncounterDefinition.h"
 #include "Gameplay/Enemies/AHEnemyAssetSubsystem.h"
 #include "Gameplay/Enemies/AHEnemyDefinition.h"
@@ -157,6 +158,9 @@ void AAHCombatEncounter::SpawnLoadedEnemies()
 	{
 		if (Definition) DefinitionsById.Add(Definition->GetPrimaryAssetId(), Definition);
 	}
+	TArray<UAHEnemyDefinition*> Candidates;
+	DefinitionsById.GenerateValueArray(Candidates);
+	UAHEnemyDefinition* StandIn = UAHEncounterDirectorSubsystem::FindStandIn(Candidates);
 
 	bActive = true;
 	bActivationRequested = false;
@@ -174,6 +178,12 @@ void AAHCombatEncounter::SpawnLoadedEnemies()
 		}
 
 		UAHEnemyDefinition* EnemyDefinition = DefinitionsById.FindRef(SpawnSequence[Index]);
+		if (EnemyDefinition && !EnemyDefinition->IsBodyInstalled())
+		{
+			UE_LOG(LogAshesOfHeaven, Warning, TEXT("[Assets][Encounter] %s has no body in this build; sending %s"),
+				*SpawnSequence[Index].ToString(), StandIn ? *StandIn->GetPrimaryAssetId().ToString() : TEXT("nobody"));
+			EnemyDefinition = StandIn;
+		}
 		UClass* SpawnClass = EnemyDefinition ? EnemyDefinition->CombatClass.Get() : nullptr;
 		if (!SpawnClass)
 		{

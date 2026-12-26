@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "Gameplay/Chapter/AHChapterTypes.h"
 
+class USoundBase;
+
 namespace AHLevelOneNarrative
 {
 	/** Spoiler-bounded field briefing for the current point in the mission. */
@@ -15,6 +17,12 @@ namespace AHLevelOneNarrative
 
 	ASHESOFHEAVEN_API FMissionBriefing GetMissionBriefing(EAHChapterStage Stage);
 	ASHESOFHEAVEN_API FText GetSpeakerIdentity(FName Speaker);
+
+	/**
+	 * The recording of these very words by this speaker, or null. The key is made of both, so text that
+	 * was changed cannot silently play an old take, and two speakers never share a recording.
+	 */
+	ASHESOFHEAVEN_API USoundBase* FindRecording(const TCHAR* Speaker, const TCHAR* Text);
 
 	/** Returns canonical Level One dialogue for a sequence owned by the legacy chapter director. */
 	ASHESOFHEAVEN_API bool ResolveDirectorSequence(FName SequenceId, TArray<FAHDialogueLine>& OutLines);

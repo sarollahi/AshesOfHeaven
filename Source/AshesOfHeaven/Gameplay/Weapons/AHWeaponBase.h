@@ -9,6 +9,8 @@
 class USceneComponent;
 class USkeletalMeshComponent;
 class UStaticMeshComponent;
+class UPointLightComponent;
+class UNiagaraComponent;
 class USoundBase;
 class AAHCombatantCharacter;
 struct FStreamableHandle;
@@ -16,6 +18,15 @@ struct FAHEnemyLoadout;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAHWeaponAmmoChangedDelegate, const FAHAmmoState&, Ammo);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAHWeaponEventDelegate);
+
+/** What a round did, for hit confirmation. World and corpse hits confirm nothing. */
+enum class EAHShotResult : uint8
+{
+	NoTarget,
+	Hit,
+	Headshot,
+	Kill
+};
 
 UCLASS(Blueprintable)
 class ASHESOFHEAVEN_API AAHWeaponBase : public AActor
@@ -30,6 +41,10 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
 	TObjectPtr<UStaticMeshComponent> CapacitorMesh;
+
+	/** One frame-scale burst of light per round. Works with no effect assets installed. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+	TObjectPtr<UPointLightComponent> MuzzleLight;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Weapon")
 	FName WeaponId = FName(TEXT("M91_Revenant"));
@@ -101,6 +116,22 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="VFX")
 	TObjectPtr<UNiagaraSystem> TracerEffect;
 
+	/** Used when no loadout supplies an effect, which today is every weapon in the game. The
+	 *  flash comes from the NW_MuzzleFX pack, which is not in source control: a checkout without
+	 *  it still gets MuzzleLight. */
+	UPROPERTY(EditDefaultsOnly, Category="VFX")
+	TSoftObjectPtr<UNiagaraSystem> DefaultMuzzleFlash;
+
+	UPROPERTY(EditDefaultsOnly, Category="VFX")
+	TSoftObjectPtr<UNiagaraSystem> DefaultImpact;
+
+	/** Peak candelas. Erebus is keyed around 320 lux, so this has to be large to register at all. */
+	UPROPERTY(EditDefaultsOnly, Category="VFX", meta=(ClampMin=0.0))
+	float MuzzleLightIntensity = 1400.0f;
+
+	UPROPERTY(EditDefaultsOnly, Category="VFX", meta=(ClampMin=0.01))
+	float MuzzleFlashSeconds = 0.05f;
+
 	UPROPERTY(BlueprintAssignable, Category="Weapon")
 	FAHWeaponAmmoChangedDelegate OnAmmoChanged;
 
@@ -109,6 +140,9 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category="Weapon")
 	FAHWeaponEventDelegate OnReloaded;
+
+	UPROPERTY(BlueprintAssignable, Category="Weapon")
+	FAHWeaponEventDelegate OnReloadStarted;
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
@@ -125,6 +159,10 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Weapon")
 	bool IsReloading() const { return bIsReloading; }
+
+	/** 0..1 through the current reload, or -1 when not reloading. */
+	UFUNCTION(BlueprintPure, Category="Weapon")
+	float GetReloadProgress() const;
 
 	UFUNCTION(BlueprintPure, Category="Weapon")
 	bool IsFiring() const { return bWantsToFire; }
@@ -160,6 +198,14 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon")
 	FVector FirstPersonHoldScale = FVector(0.56f);
 
+	/** How far in front of the eye the weapon sits on the sights. */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon")
+	float AimForwardOffset = 34.0f;
+
+	/** Gap left between the top of the sights and the centre of the view. */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon")
+	float AimSightClearance = 0.4f;
+
 	USceneComponent* GetFirstPersonHoldParent(AAHCombatantCharacter* Combatant, USkeletalMeshComponent* AttachTarget) const;
 
 	bool bUsingFirstPersonHold = false;
@@ -167,6 +213,29 @@ protected:
 	bool bLocalPresentationVisible = true;
 	bool bHasStreamedLoadout = false;
 	TSharedPtr<FStreamableHandle> LegacyPresentationHandle;
+
+	/** Player only: aim, bob, sway, sprint, reload and recoil, all from AHViewmodel::Evaluate. */
+	void UpdateFirstPersonPose(float DeltaSeconds);
+	float AimAlpha = 0.0f;
+	float SprintAlpha = 0.0f;
+	float BobPhase = 0.0f;
+	float BobStrength = 0.0f;
+	float KickAlpha = 0.0f;
+	FRotator Sway = FRotator::ZeroRotator;
+	FRotator LastViewRotation = FRotator::ZeroRotator;
+	bool bHasLastViewRotation = false;
+
+	void RequestDefaultEffectsAsync();
+	void HandleDefaultEffectsLoaded();
+	void PlayMuzzleFlash();
+	void UpdateMuzzleFlash(float DeltaSeconds);
+	void PlayImpactEffect(const FHitResult& Hit);
+	TSharedPtr<FStreamableHandle> DefaultEffectsHandle;
+	/** One reused component. The flash must never outlive its shot whatever the asset's own
+	 *  loop settings say, and at 700 rounds a minute a fresh component per round adds up. */
+	UPROPERTY(Transient)
+	TObjectPtr<UNiagaraComponent> MuzzleFlashComponent;
+	float MuzzleFlashRemaining = 0.0f;
 
 	FRotator GetRestRotation() const;
 	void RequestLegacyPresentationAsync();

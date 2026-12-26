@@ -135,6 +135,12 @@ public:
 protected:
 	void BuildGreybox();
 	void BuildCathedralSpatialRoute();
+	/** Invisible cover blocks for the primitive art, unused when the authored levels load. */
+	void BuildFallbackCover();
+	/** Adds missing ground and cover, then makes the visible scenery solid. */
+	void BuildPlayableScenery();
+	void BuildCathedralDeckVisuals();
+	AStaticMeshActor* SpawnKitPiece(const TCHAR* MeshName, const FVector& Location, const FRotator& Rotation, const FVector& Scale);
 	void BuildStageAnchors();
 	void SpawnGreyboxLighting();
 	void BuildMissionGraph();
@@ -212,6 +218,8 @@ protected:
 	void HandleEnemyLineupAssetsReady(FGuid RequestId, bool bSuccess, const TArray<UAHEnemyDefinition*>& Definitions, const FString& Error);
 	FGuid EnemyLineupLease;
 	TArray<TWeakObjectPtr<ACharacter>> EnemyLineupSubjects;
+	/** Shoots the lineup and photographs the fall, for judging deaths without playing. */
+	void ShootEnemyLineup();
 #endif
 	bool ValidateStageSpatialDefinition(const FAHStageSpatialDefinition& Definition, bool bLogDetails) const;
 	bool ValidateStageSpatialState(EAHChapterStage Stage, bool bLogDetails) const;

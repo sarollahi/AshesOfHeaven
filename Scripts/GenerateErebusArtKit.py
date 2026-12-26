@@ -253,39 +253,39 @@ INSTANCES = {
     # name: (parent master, BaseTint, scalar params, texture family or None)
     # Phase 4.7 PBR retune: surface materials ride M_ErebusSurface, which samples
     # the baked procedural texture sets (albedo detail x tint, normal, roughness).
-    # Concrete albedos lift again: the gate feedback said the walls crush so dark
-    # the secondary geometry is lost. Ground stays dark/wet like the reference.
-    "MI_Erebus_Concrete_Dry":    ("M_ErebusSurface", (0.230, 0.222, 0.204), {"Roughness": 0.92, "GrimeAmount": 0.30, "WearAmount": 0.30, "Wetness": 0.0}, "concrete"),
-    "MI_Erebus_Concrete_Light":  ("M_ErebusSurface", (0.420, 0.410, 0.385), {"Roughness": 0.90, "GrimeAmount": 0.22, "WearAmount": 0.26, "Wetness": 0.0}, "concrete"),
-    "MI_Erebus_Concrete_Panels": ("M_ErebusSurface", (0.260, 0.252, 0.230), {"Roughness": 0.90, "GrimeAmount": 0.34, "WearAmount": 0.45, "Wetness": 0.0}, "concrete"),
-    "MI_Erebus_Concrete_Wet":    ("M_ErebusSurface", (0.085, 0.088, 0.092), {"Roughness": 0.55, "GrimeAmount": 0.40, "Wetness": 0.55}, "concrete"),
-    "MI_Erebus_Concrete_Burned": ("M_ErebusSurface", (0.060, 0.055, 0.050), {"Roughness": 0.96, "GrimeAmount": 0.65, "DamageMaskStrength": 0.75, "Wetness": 0.0}, "concrete"),
-    "MI_Erebus_Steel_Dark":      ("M_ErebusSurface", (0.085, 0.088, 0.094), {"Roughness": 0.70, "Metallic": 0.80, "GrimeAmount": 0.40, "WearAmount": 0.38}, "metal"),
-    "MI_Erebus_Steel_Painted":   ("M_ErebusSurface", (0.105, 0.112, 0.088), {"Roughness": 0.80, "Metallic": 0.30, "GrimeAmount": 0.38, "WearAmount": 0.50}, "metal"),
-    "MI_Erebus_Steel_Olive":     ("M_ErebusSurface", (0.085, 0.095, 0.068), {"Roughness": 0.82, "Metallic": 0.30, "GrimeAmount": 0.45, "WearAmount": 0.55}, "metal"),
-    "MI_Erebus_Metal_Bare":      ("M_ErebusSurface", (0.175, 0.175, 0.180), {"Roughness": 0.55, "Metallic": 0.90, "GrimeAmount": 0.32, "WearAmount": 0.55}, "metal"),
-    "MI_Erebus_Steel_Scorched":  ("M_ErebusSurface", (0.034, 0.031, 0.028), {"Roughness": 0.96, "Metallic": 0.35, "GrimeAmount": 0.75, "DamageMaskStrength": 0.85}, "metal"),
-    "MI_Erebus_Mud":             ("M_ErebusSurface", (0.018, 0.014, 0.011), {"Roughness": 0.95, "GrimeAmount": 0.50, "Wetness": 0.38}, "mud"),
+    # The albedos were lifted to beige while the haze kept every ray of sun off the street.
+    # With daylight reaching the ground they are back to neutral concrete values.
+    "MI_Erebus_Concrete_Dry":    ("M_ErebusSurface", (0.145, 0.146, 0.142), {"Roughness": 0.92, "GrimeAmount": 0.12, "WearAmount": 0.12, "Wetness": 0.0}, "concrete"),
+    "MI_Erebus_Concrete_Light":  ("M_ErebusSurface", (0.235, 0.238, 0.236), {"Roughness": 0.90, "GrimeAmount": 0.088, "WearAmount": 0.104, "Wetness": 0.0}, "concrete"),
+    "MI_Erebus_Concrete_Panels": ("M_ErebusSurface", (0.165, 0.168, 0.166), {"Roughness": 0.90, "GrimeAmount": 0.136, "WearAmount": 0.18, "Wetness": 0.0}, "concrete"),
+    "MI_Erebus_Concrete_Wet":    ("M_ErebusSurface", (0.085, 0.088, 0.092), {"Roughness": 0.55, "GrimeAmount": 0.16, "Wetness": 0.55}, "concrete"),
+    "MI_Erebus_Concrete_Burned": ("M_ErebusSurface", (0.060, 0.055, 0.050), {"Roughness": 0.96, "GrimeAmount": 0.26, "DamageMaskStrength": 0.75, "Wetness": 0.0}, "concrete"),
+    "MI_Erebus_Steel_Dark":      ("M_ErebusSurface", (0.085, 0.088, 0.094), {"Roughness": 0.70, "Metallic": 0.80, "GrimeAmount": 0.16, "WearAmount": 0.152}, "metal"),
+    "MI_Erebus_Steel_Painted":   ("M_ErebusSurface", (0.105, 0.112, 0.088), {"Roughness": 0.80, "Metallic": 0.30, "GrimeAmount": 0.152, "WearAmount": 0.2}, "metal"),
+    "MI_Erebus_Steel_Olive":     ("M_ErebusSurface", (0.085, 0.095, 0.068), {"Roughness": 0.82, "Metallic": 0.30, "GrimeAmount": 0.18, "WearAmount": 0.22}, "metal"),
+    "MI_Erebus_Metal_Bare":      ("M_ErebusSurface", (0.175, 0.175, 0.180), {"Roughness": 0.55, "Metallic": 0.90, "GrimeAmount": 0.128, "WearAmount": 0.22}, "metal"),
+    "MI_Erebus_Steel_Scorched":  ("M_ErebusSurface", (0.034, 0.031, 0.028), {"Roughness": 0.96, "Metallic": 0.35, "GrimeAmount": 0.3, "DamageMaskStrength": 0.85}, "metal"),
+    "MI_Erebus_Mud":             ("M_ErebusSurface", (0.036, 0.030, 0.024), {"Roughness": 0.95, "GrimeAmount": 0.2, "Wetness": 0.38}, "mud"),
     # Dark wet pavement for horizontal ground surfaces: the gate feedback said the
     # foreground ground reads bright/flat vs the reference's dark wet battlefield.
     # Round-5 correction: the previous values (1.0-1.8% linear) were below the darkest
     # natural material on earth (~4%) - real asphalt is 7-12%, weathered concrete 20-35%.
-    # These are still a deep wet-street read at 1.6-3.4%, but they return enough light to
+    # These are still a deep wet-street read at 3.6-5.4%, but they return enough light to
     # be a surface rather than a hole. Exposure is pinned (see the AutoExposureMinBrightness
     # comment in AHChapterOneDirector), so this does not get metered away.
-    "MI_Erebus_Concrete_Ground": ("M_ErebusSurface", (0.029, 0.030, 0.034), {"Roughness": 0.90, "GrimeAmount": 0.55, "WearAmount": 0.50, "Wetness": 0.30}, "concrete"),
-    "MI_Erebus_RoadAsphalt":     ("M_ErebusSurface", (0.016, 0.016, 0.019), {"Roughness": 0.94, "GrimeAmount": 0.48, "WearAmount": 0.55, "Wetness": 0.28}, "asphalt"),
-    "MI_Erebus_WreckMetal":      ("M_ErebusSurface", (0.130, 0.082, 0.052), {"Roughness": 0.92, "Metallic": 0.55, "GrimeAmount": 0.65, "DamageMaskStrength": 0.85}, "metal"),
+    "MI_Erebus_Concrete_Ground": ("M_ErebusSurface", (0.048, 0.050, 0.054), {"Roughness": 0.90, "GrimeAmount": 0.22, "WearAmount": 0.2, "Wetness": 0.30}, "concrete"),
+    "MI_Erebus_RoadAsphalt":     ("M_ErebusSurface", (0.036, 0.037, 0.041), {"Roughness": 0.94, "GrimeAmount": 0.192, "WearAmount": 0.22, "Wetness": 0.28}, "asphalt"),
+    "MI_Erebus_WreckMetal":      ("M_ErebusSurface", (0.130, 0.082, 0.052), {"Roughness": 0.92, "Metallic": 0.55, "GrimeAmount": 0.26, "DamageMaskStrength": 0.85}, "metal"),
     # Phase 4.9 chroma separation: the gate feedback said every surface sat in one
     # grey-brown family. Rust for pipework/traps, faded red for signage accents,
     # dry olive-tan burlap for sandbags (the old wet-black capsules read as blobs).
-    "MI_Erebus_Rust":            ("M_ErebusSurface", (0.062, 0.030, 0.018), {"Roughness": 0.92, "Metallic": 0.12, "GrimeAmount": 0.60, "WearAmount": 0.60}, "metal"),
-    "MI_Erebus_PaintRed":        ("M_ErebusSurface", (0.150, 0.034, 0.028), {"Roughness": 0.78, "Metallic": 0.08, "GrimeAmount": 0.50, "WearAmount": 0.55}, "metal"),
-    "MI_Erebus_Sandbag":         ("M_ErebusSurface", (0.105, 0.094, 0.072), {"Roughness": 0.96, "GrimeAmount": 0.50, "WearAmount": 0.30, "Wetness": 0.0}, "mud"),
+    "MI_Erebus_Rust":            ("M_ErebusSurface", (0.062, 0.030, 0.018), {"Roughness": 0.92, "Metallic": 0.12, "GrimeAmount": 0.24, "WearAmount": 0.24}, "metal"),
+    "MI_Erebus_PaintRed":        ("M_ErebusSurface", (0.150, 0.034, 0.028), {"Roughness": 0.78, "Metallic": 0.08, "GrimeAmount": 0.2, "WearAmount": 0.22}, "metal"),
+    "MI_Erebus_Sandbag":         ("M_ErebusSurface", (0.105, 0.094, 0.072), {"Roughness": 0.96, "GrimeAmount": 0.2, "WearAmount": 0.12, "Wetness": 0.0}, "mud"),
     "MI_Erebus_Rubber":          ("M_HumanArmor",    (0.024, 0.024, 0.025), {"Roughness": 0.90, "Metallic": 0.0, "GrimeAmount": 0.60}, None),
     "MI_Erebus_Glass_Damaged":   ("M_Glass",         (0.030, 0.038, 0.042), {"Roughness": 0.35, "GrimeAmount": 0.50}, None),
     "MI_Erebus_Puddle":          ("M_Glass",         (0.010, 0.012, 0.016), {"Roughness": 0.05, "Wetness": 1.0}, None),
-    "MI_Erebus_RuinDark":        ("M_ErebusSurface", (0.105, 0.108, 0.115), {"Roughness": 0.95, "GrimeAmount": 0.50, "WearAmount": 0.40}, "concrete"),
+    "MI_Erebus_RuinDark":        ("M_ErebusSurface", (0.105, 0.108, 0.115), {"Roughness": 0.95, "GrimeAmount": 0.2, "WearAmount": 0.16}, "concrete"),
     "MI_Erebus_CathedralSilhouette": ("M_VeilObsidian", (0.016, 0.017, 0.020), {"Roughness": 0.85}, None),
     "MI_Erebus_BannerCloth":     ("M_HumanArmor",    (0.085, 0.026, 0.022), {"Roughness": 0.95, "Metallic": 0.0}, None),
     "MI_Erebus_BannerEmblem":    ("M_HumanMetal",    (0.300, 0.310, 0.285), {"Roughness": 0.85, "Metallic": 0.08, "GrimeAmount": 0.35}, None),

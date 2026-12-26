@@ -3,14 +3,101 @@
 `FOR A WHILE` is the first campaign level of *Ashes of Heaven*. Its narrative and progression
 contract is complete and covered end to end by automation; its presentation is authored for the
 Erebus, Transit and Cathedral sections and still on the runtime primitive fallback for the
-present-day epilogue, and the characters are still mannequin proxies with no final facial
-animation, voice, music or production sound. "Complete" here means the level can **progress
+present-day epilogue. Lucian, Maya, Sael, Ivo, the survivor on Platform 02 and the people who are led
+out have a face, hair and clothes of their own (`Scripts/people`); their faces blink, look and speak,
+but nobody was filmed for them, and the music and production sound are not final. "Complete" here means the level can **progress
 through the automated campaign contract** from the cold open to `ChapterComplete`, and still
 report complete after a relaunch. It does not mean the level plays well, or that a human has
 played it: movement, aiming, combat survivability, difficulty and controller feel are
 `UNTESTED` (see `Docs/PLATFORM_MATRIX.md`), and it is not shippable art. It begins on Erebus during the opening attack and ends when Lucian authorizes the planetary failsafe, escapes the Cathedral, watches Erebus burn, and receives the impossible one-word Nysa transmission: `Lucian.`
 
 The old `TenYearsLater` / `MayaScene` / `NysaTransmission` / `FleetDeparture` / `StarsDisappearing` enum values are retained only for save compatibility and later campaign migration. They are no longer Level One objectives.
+
+## Opening story
+
+A new game first tells the story so far, about eighty seconds long: Erebus as a colony, its defense
+network falling silent, District Nine, Transit North, the four people the player will hear, and the
+attack that leaves Lucian unconscious. It ends in black, where the cold open below begins.
+
+- `Gameplay/Story/AHOpeningStory` holds the scenes, their words and the camera moves.
+  `AHStoryPainter` draws them; `UAHOpeningStoryWidget` puts them on the screen; the player controller
+  owns the camera, the sound and the hand-over (`PlayOpeningStory`, `CloseOpeningStory`).
+- Erebus from orbit, the fleet and the colony by night are rendered pictures. `PaintErebus.py`,
+  `RenderFleet.py` and `RenderColony.py` in `Scripts/art` make them in Blender, `Scripts/art/pictures`
+  keeps them and `Scripts/AuthorStoryPictures.py` imports them to `/Game/Ashes/Story`. The game lays them
+  on a net of points, so that a district can lose its light or the fire can run around the planet
+  (`AHStoryShapes`). Place and size of the planet and the camera over the city stand in both.
+- It plays after BEGIN EXPEDITION and NEW EXPEDITION, never on CONTINUE, and never in automation,
+  autoplay, art captures or with `-NoFrontEnd`. Space, Enter, click, tap or gamepad A goes to the
+  next scene; Escape, gamepad B or the corner that says so skips it.
+- It says only what the mission briefing and the character notes already say. What the Veil does to
+  people, the signal, the failsafe and Nysa stay out of it, and so does "seventeen minutes", which
+  is Maya's line. `AshesOfHeaven.Story.OpeningScript` checks that.
+- A narrator reads every line as it appears, word for word (`TickNarrator` in the player controller).
+  She is nobody in the story and adds nothing to it. `AshesOfHeaven.Story.OpeningNarrator` checks that
+  every line has its recording and that a scene leaves time for it; see `Docs/DIALOGUE_VOICES.md`.
+- `UAHDialogueSubsystem::SetHeld` keeps the cold open waiting meanwhile and then speaks its first
+  line from the beginning.
+- `-MenuCapture=Opening` starts it directly and saves one picture per scene as `Opening_N.png`.
+
+## Levels inside the chapter
+
+The player sees the chapter as six levels. Each has a start, one goal and an end point, and starts
+where the one before it ended.
+
+| Level | Starts at stage | Ends at | Goal |
+| --- | --- | --- | --- |
+| 1 District Nine | OpeningBlack | the line, once the attack is beaten | Hold the defensive line so the survivors can get out |
+| 2 Transit Station | TransitStation | Platform 02 | Go through the station and find out what the survivor has seen |
+| 3 Open Battlefield | OpenBattlefield | the Manticore | Cross the battlefield and board Ivo's Manticore |
+| 4 Cathedral Approach | CathedralApproach | the Cathedral doors | Reach the Cathedral and get inside |
+| 5 The Cathedral | CathedralInterior | the failsafe terminal | Authorize the failsafe before the countdown ends |
+| 6 Escape Route | Escape | the shelter | Get out with Maya before the Cathedral comes down |
+
+- `Gameplay/Chapter/AHCampaignLevels` is the only place that knows the levels. They are read off the
+  stages and objectives below, so saves, checkpoints and objectives are unchanged, and an old save
+  continues in the level its stage belongs to.
+- `UAHLevelWidget` announces a level with its goal and end point, reports it complete, and keeps a
+  small level line under the objective. A time is only shown for a level that was played whole.
+- The waypoint says LEVEL END when the current objective finishes the level. The field map marks
+  where the level began and where it ends, and the pause menu and briefing repeat the goal.
+- `AshesOfHeaven.Levels.*` checks that every stage and objective belongs to exactly one level, that
+  each end can be walked to, and when the cards appear. The game logs `[Levels] begin` and
+  `[Levels] complete`.
+
+## Endings
+
+Reaching the goal of a level is followed by a scene of about six seconds that shows it: the survivors
+leave behind the line, the survivor's eye changes, the Manticore drives off, the Cathedral opens, the
+failsafe is armed and the countdown stands still, Lucian and Maya reach the shelter. Dying has its own
+scene.
+
+- The six scenes are filmed in the level itself. `AHStoryShotScript.inl` says who stands where, how
+  they move and look, how it is lit and what the camera does; `AAHStoryStage` puts it on, hides the
+  fight and the player meanwhile, and gives everything back afterwards. The four people of the opening
+  story are filmed the same way.
+- `Gameplay/Story/AHEndScenes` holds their length, their one sentence and the fall; `AHEndScenePainter`
+  draws the words and lays out the two pictures from orbit; `UAHEndSceneWidget` puts them on the screen; the
+  player controller decides when.
+- A level's scene starts 0.8 s after its last objective. The world is paused and the dialogue held
+  meanwhile, so nothing shoots, counts down or speaks until the player is back. Space, Enter, Escape,
+  click, tap or gamepad A goes on at once. The next level's card follows it.
+- The last scene plays when Lucian is in the shelter. The finale is then spoken over Erebus burning,
+  seen from the fleet. If the countdown runs out, the signal leaves the planet behind the headline.
+- When the player dies, the camera falls to the free side and stays on the ground while the level goes
+  on. After 5.2 s, or a key, the last checkpoint is opened, and the game goes on there directly
+  instead of in the main menu.
+- The sentences repeat what the goal, the briefing or the dialogue already said; they add no canon.
+- They never play in automation, autoplay or art captures, for a level that was only loaded or jumped
+  into, or with `-NoFrontEnd` unless `-EndScenes` is given. There the reload comes after 1.35 s.
+- `-MenuCapture=Endings` plays all of them and saves `Ending_<level>_<number>.png`; `-EndingOnly=3`
+  takes one level and `-EndingAt=0.2,0.5,0.8` other moments. `-MenuCapture=Opening -OpeningScene=5`
+  does so for the opening. With `-StageFile=<file>` a finished game reads a changed copy of
+  `AHStoryShotScript.inl`, so a scene can be set up without building again. The log says who stands
+  behind something. `ChapterKillPlayer` dies.
+- `AshesOfHeaven.Story.Ending*`, `AshesOfHeaven.Story.FilmedScenes`,
+  `AshesOfHeaven.Story.ScenesAreFilmedInTheLevel` and `AshesOfHeaven.Story.DyingFallsToTheGround`
+  check them.
 
 ## Runtime progression
 
@@ -132,7 +219,7 @@ A Level One implementation is not considered complete unless all of these hold i
 
 ## Known gaps (decided, not defects)
 
-- **Characters are Manny/Quinn mannequin proxies.** Lucian and the Other Lucian use `SKM_Manny_Simple`; Maya uses `SKM_Quinn_Simple`. No final facial or cinematic animation. There is no character art to replace them with; this is an art-production gap, not a code one.
+- **The cast has faces.** `AHStoryPeople::Become` turns the mannequin bodies of Lucian, the Other Lucian and Maya into people with the armour on and the helmet off; Sael, Ivo and the civilians exist too. They are made with MakeHuman (CC0 assets) by `Scripts/people` and `Scripts/AuthorPeople.py`, on the mannequin's skeleton, so every animation of the game fits them. Where a build has no people, the helmeted soldier stands in. The motion is the game's own; there is no motion capture.
 - **No voice, music or production sound.** The audio layer is an authored integration palette, not a final mix.
 - **The present-day epilogue has no authored zone.** It is retained for save compatibility and is not a Level One objective, so its section still renders from the runtime primitive fallback.
 

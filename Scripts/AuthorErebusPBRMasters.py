@@ -87,7 +87,9 @@ def author_surface_master():
     # already; the explicit WorldPosition connect is rejected in 5.8 (input pin
     # is "Position"-less on this node) and unnecessary.
     noise = expr("MaterialExpressionNoise", -1300, 700)
-    noise.set_editor_property("scale", 3.6)
+    # Cells per centimetre: 0.004 makes stains about 2.5 m across, with detail down to 8 cm. This
+    # was 3.6, a cell of 3 mm, which gave every pixel on screen its own random brightness.
+    noise.set_editor_property("scale", 0.004)
     grime = scalar("GrimeAmount", 0.35, -1500, 840)
     wear = scalar("WearAmount", 0.35, -1500, 920)
     grime_mul = expr("MaterialExpressionMultiply", -1100, 760)

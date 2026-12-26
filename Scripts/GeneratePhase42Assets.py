@@ -152,7 +152,9 @@ def create_material(name, path, tint, roughness, metallic=0.0, emissive=False, d
         noise = expr("MaterialExpressionNoise", -680, 220)
         if noise and world:
             try:
-                noise.set_editor_property("scale", 3.6)
+                # Cells per centimetre, so this is a stain about 2.5 m across (see
+                # AuthorErebusPBRMasters.py; 3.6 covered every surface in per-pixel grain).
+                noise.set_editor_property("scale", 0.004)
             except Exception:
                 pass
             unreal.MaterialEditingLibrary.connect_material_expressions(world, "", noise, "Position")
@@ -249,7 +251,9 @@ def create_material(name, path, tint, roughness, metallic=0.0, emissive=False, d
         normal_add = expr("MaterialExpressionAdd", 330, 760)
         normal_scale = expr("MaterialExpressionConstant", 120, 900)
         if normal:
-            normal.set_editor_property("constant", unreal.LinearColor(0.5, 0.5, 1.0, 1.0))
+            # Already unpacked: (0.5, 0.5, 1) is the texture encoding of flat, and as a direction it
+            # leans every surface 35 degrees.
+            normal.set_editor_property("constant", unreal.LinearColor(0.0, 0.0, 1.0, 1.0))
         if normal_scale:
             normal_scale.set_editor_property("r", 1.0)
         if normal_add and normal_scale and micro_mul:

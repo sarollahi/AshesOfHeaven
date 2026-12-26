@@ -67,7 +67,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander speaking intimately to a frightened child. Bitter sadness hidden behind gentle reassurance. Say the short answer softly, with a weary breath and a faint tragic hesitation. Natural cinematic acting.",
       "scene": "Opening",
       "source_line": 40,
-      "duration": 2.0
+      "duration": 1.05,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_LUCIAN_e6142a4188fb67c5e3226a26305f246f-02.wav"
     },
     {
       "speaker": "MAYA",
@@ -80,7 +82,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer gently trying to reach an unknown elderly female survivor in shock. Concerned, alert, compassionate, speaking clearly. Pronounce Ma'am with the short A vowel in ham; she is addressing a stranger respectfully. Natural dramatic acting.",
       "scene": "VeilRevelation",
       "source_line": 47,
-      "duration": 3.52
+      "duration": 3.6,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_d1067f91bf33b0c1b88ef3d491151e4e-01.wav"
     },
     {
       "speaker": "CIVILIAN",
@@ -93,7 +97,9 @@
       "direction": "An elderly woman with a fragile thin slightly raspy voice, natural British English. Shell-shocked survivor recognizing a terrifying presence. A hushed trembling realization, genuine fear held inside the words, slightly broken breath. Natural dramatic acting, clear words.",
       "scene": "VeilRevelation",
       "source_line": 48,
-      "duration": 1.84
+      "duration": 1.61,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_CIVILIAN_21ab05556a588fe8931774e3bf03eee7-06.wav"
     },
     {
       "speaker": "MAYA",
@@ -106,7 +112,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. A survivor reveals a horrifying truth. Confusion turns into frightened realization. Speak to nearby people, not to an audience. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "VeilRevelation",
       "source_line": 49,
-      "duration": 2.64
+      "duration": 1.29,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_8ab14db95b1386044fb05c8b5752cffd-02.wav"
     },
     {
       "speaker": "LUCIAN",
@@ -119,7 +127,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. A survivor reveals a horrifying truth. Confusion turns into frightened realization. Speak to nearby people, not to an audience. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "VeilRevelation",
       "source_line": 50,
-      "duration": 0.64
+      "duration": 0.71,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_LUCIAN_8c88cb7398a07aeaa3404daa5ffdbf9c-09.wav"
     },
     {
       "speaker": "MAYA",
@@ -132,7 +142,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. A survivor reveals a horrifying truth. Confusion turns into frightened realization. Speak to nearby people, not to an audience. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "VeilRevelation",
       "source_line": 51,
-      "duration": 1.44
+      "duration": 1.22,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_806c3dafa2a873f8dfe68517c31ea6d2-00.wav"
     },
     {
       "speaker": "SAEL",
@@ -145,7 +157,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. A survivor reveals a horrifying truth. Confusion turns into frightened realization. Speak to nearby people, not to an audience. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "VeilRevelation",
       "source_line": 52,
-      "duration": 3.44
+      "duration": 4.13,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_SAEL_76e4383b7209b8bd53f033ebd5118c73-01.wav"
     },
     {
       "speaker": "MAYA",
@@ -158,7 +172,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. A survivor reveals a horrifying truth. Confusion turns into frightened realization. Speak to nearby people, not to an audience. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "VeilRevelation",
       "source_line": 53,
-      "duration": 1.52
+      "duration": 1.52,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_479de9ba1d4b69ecbad1a20184f9cf32-04.wav"
     },
     {
       "speaker": "SAEL",
@@ -171,7 +187,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. A survivor reveals a horrifying truth. Confusion turns into frightened realization. Speak to nearby people, not to an audience. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "VeilRevelation",
       "source_line": 54,
-      "duration": 1.6
+      "duration": 2.86,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_SAEL_67c2a2b28b869b8f62350cf839c550ee-11.wav"
     },
     {
       "speaker": "SAEL",
@@ -184,7 +202,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 61,
-      "duration": 0.8
+      "duration": 0.63,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_SAEL_45dfe74acbe6c285dbbd5522ea03bca1-08.wav"
     },
     {
       "speaker": "LUCIAN",
@@ -197,7 +217,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 62,
-      "duration": 0.88
+      "duration": 0.92,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_LUCIAN_acb0b3f2588be6e7e532c1c82feece0b-08.wav"
     },
     {
       "speaker": "SAEL",
@@ -210,7 +232,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 63,
-      "duration": 2.72
+      "duration": 2.45,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_SAEL_b21be25bc545c5f7416b7de96b028848-10.wav"
     },
     {
       "speaker": "MAYA",
@@ -223,7 +247,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 64,
-      "duration": 0.96
+      "duration": 1.44,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_d40c61219f3ae053cf4545084d44a7d0-08.wav"
     },
     {
       "speaker": "SAEL",
@@ -236,7 +262,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 65,
-      "duration": 6.0
+      "duration": 6.3,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_SAEL_e452194cda451a6ed15f841abe858f97-08.wav"
     },
     {
       "speaker": "LUCIAN",
@@ -249,7 +277,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 66,
-      "duration": 1.28
+      "duration": 1.26,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_LUCIAN_d77f383c8524c7622283c8a5721832bd-10.wav"
     },
     {
       "speaker": "SAEL",
@@ -262,7 +292,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 67,
-      "duration": 0.96
+      "duration": 0.98,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_SAEL_2200d1e4c3972b378a10f3586b7056a5-00.wav"
     },
     {
       "speaker": "MAYA",
@@ -275,7 +307,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 68,
-      "duration": 0.96
+      "duration": 1.14,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_d070286029a5b1a79f310c0df57632dd-10.wav"
     },
     {
       "speaker": "SAEL",
@@ -288,7 +322,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 69,
-      "duration": 2.08
+      "duration": 1.68,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_SAEL_ae7a60970c53402f9046ada224034800-11.wav"
     },
     {
       "speaker": "SAEL",
@@ -301,7 +337,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 70,
-      "duration": 10.32
+      "duration": 11.57,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_SAEL_36046d11c9410f512f84446199bf8f9f-03.wav"
     },
     {
       "speaker": "SAEL",
@@ -314,7 +352,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 71,
-      "duration": 1.76
+      "duration": 1.8,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json, voice kept with Chatterbox (MIT)",
+      "take": "kept-SW_SAEL_d580063715c9a2c982759f1834f96317-06.wav"
     },
     {
       "speaker": "MAYA",
@@ -327,7 +367,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 72,
-      "duration": 0.64
+      "duration": 0.77,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_22394023db9c3d8d70cc2df644d17603-00.wav"
     },
     {
       "speaker": "LUCIAN",
@@ -340,7 +382,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 73,
-      "duration": 0.88
+      "duration": 1.0,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_LUCIAN_c2610c556c2b0ad72de685d2b91b9259-02.wav"
     },
     {
       "speaker": "SAEL",
@@ -353,7 +397,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 74,
-      "duration": 1.44
+      "duration": 1.83,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_SAEL_10ecfaab7db9246f165e2fd4ef451934-02.wav"
     },
     {
       "speaker": "OTHER LUCIAN",
@@ -366,7 +412,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. An impossible duplicate of a military commander. Intimate, haunted, soft accusatory certainty with years of buried grief. An impossible encounter. The duplicate speaks with cold haunted certainty; Lucian is wary and confused; Maya anxiously calls to him. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "OtherLucianFirst",
       "source_line": 81,
-      "duration": 2.0
+      "duration": 2.56,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_OTHER_LUCIAN_1c4596f1e11b2a0824e62c90239693a0-03.wav"
     },
     {
       "speaker": "LUCIAN",
@@ -379,7 +427,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. An impossible encounter. The duplicate speaks with cold haunted certainty; Lucian is wary and confused; Maya anxiously calls to him. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "OtherLucianFirst",
       "source_line": 82,
-      "duration": 1.52
+      "duration": 1.33,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_LUCIAN_18554a53e9b57049ea951bdb9ec95811-01.wav"
     },
     {
       "speaker": "OTHER LUCIAN",
@@ -392,7 +442,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. An impossible duplicate of a military commander. Intimate, haunted, soft accusatory certainty with years of buried grief. An impossible encounter. The duplicate speaks with cold haunted certainty; Lucian is wary and confused; Maya anxiously calls to him. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "OtherLucianFirst",
       "source_line": 83,
-      "duration": 1.12
+      "duration": 0.93,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_OTHER_LUCIAN_a53b8c71cf45a56080b84c1acd0e40f2-07.wav"
     },
     {
       "speaker": "OTHER LUCIAN",
@@ -405,7 +457,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. An impossible duplicate of a military commander. Intimate, haunted, soft accusatory certainty with years of buried grief. An impossible encounter. The duplicate speaks with cold haunted certainty; Lucian is wary and confused; Maya anxiously calls to him. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "OtherLucianFirst",
       "source_line": 84,
-      "duration": 1.76
+      "duration": 1.76,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_OTHER_LUCIAN_3e6e6e4f73d730ae8e012a025f22d48f-09.wav"
     },
     {
       "speaker": "MAYA",
@@ -418,7 +472,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. An impossible encounter. The duplicate speaks with cold haunted certainty; Lucian is wary and confused; Maya anxiously calls to him. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "OtherLucianFirst",
       "source_line": 85,
-      "duration": 0.72
+      "duration": 0.73,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json, voice kept with Chatterbox (MIT)",
+      "take": "kept-SW_MAYA_1c9412022b97daa9f8cdec38e7fab944-04.wav"
     },
     {
       "speaker": "MAYA",
@@ -431,7 +487,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Immediate danger. Maya shouts for Lucian to move, fear driving urgent force. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "OtherLucianSecond",
       "source_line": 92,
-      "duration": 2.08
+      "duration": 2.15,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_53479abbd0d35e30af94357e18b9d70d-08.wav"
     },
     {
       "speaker": "MAYA",
@@ -444,7 +502,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 220,
-      "duration": 0.88
+      "duration": 1.51,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_9c952c3c66f47d33cfe8c599966802c0-08.wav"
     },
     {
       "speaker": "LUCIAN",
@@ -457,7 +517,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 221,
-      "duration": 2.0
+      "duration": 1.14,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_LUCIAN_5096e63bc1c7d00dba67ab26df5da293-00.wav"
     },
     {
       "speaker": "MAYA",
@@ -470,7 +532,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 222,
-      "duration": 2.16
+      "duration": 2.48,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_0e1ca61b490365dd243f192fed3b6707-04.wav"
     },
     {
       "speaker": "LUCIAN",
@@ -483,7 +547,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 223,
-      "duration": 1.12
+      "duration": 1.04,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_LUCIAN_9806791189ff72adccab66c8e4c941e7-11.wav"
     },
     {
       "speaker": "MAYA",
@@ -496,7 +562,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 224,
-      "duration": 1.2
+      "duration": 1.44,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_3b5a0aa124b993063bb6d4af820c280e-03.wav"
     },
     {
       "speaker": "MAYA",
@@ -509,7 +577,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 225,
-      "duration": 2.64
+      "duration": 3.66,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_30f7259468440d9979306389cf03982e-09.wav"
     },
     {
       "speaker": "SAEL",
@@ -522,7 +592,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 226,
-      "duration": 7.6
+      "duration": 7.65,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_SAEL_3a95f514ecca8315c591f85fd3d6a20f-06.wav"
     },
     {
       "speaker": "MAYA",
@@ -535,7 +607,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 227,
-      "duration": 1.52
+      "duration": 1.52,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_075b2039217c5115fbc94c70093ce5d1-06.wav"
     },
     {
       "speaker": "SAEL",
@@ -548,7 +622,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 228,
-      "duration": 0.96
+      "duration": 1.17,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_SAEL_a824c4b69923617bdf53ff870250b275-01.wav"
     },
     {
       "speaker": "LUCIAN",
@@ -561,7 +637,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 229,
-      "duration": 0.8
+      "duration": 0.64,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json, voice kept with Chatterbox (MIT)",
+      "take": "kept-SW_LUCIAN_8b6a7fdaeaa177979c5575d458106442-05.wav"
     },
     {
       "speaker": "SAEL",
@@ -574,7 +652,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 230,
-      "duration": 1.2
+      "duration": 0.96,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_SAEL_3ac8de5cbbf097f8e6575ae44b2ab86f-01.wav"
     },
     {
       "speaker": "STATION ANNOUNCEMENT",
@@ -587,7 +667,9 @@
       "direction": "An adult female public transport announcer with clear British English diction and a calm measured professional voice. Human recorded station announcement with clean articulation. Even polite reassurance, unhurried cadence. Abruptly interrupted at the dash.",
       "scene": "TransitStation",
       "source_line": 237,
-      "duration": 6.0
+      "duration": 6.12,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_STATION_ANNOUNCEMENT_228e5ac62743cc80803c4d2b85610d43-06.wav"
     },
     {
       "speaker": "STATION ANNOUNCEMENT",
@@ -600,7 +682,9 @@
       "direction": "An adult female public transport announcer with clear British English diction and a calm measured professional voice. Human recorded station announcement with clean articulation. Even polite reassurance, unhurried cadence. Abruptly interrupted at the dash.",
       "scene": "TransitStation",
       "source_line": 238,
-      "duration": 2.48
+      "duration": 2.43,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_STATION_ANNOUNCEMENT_ad04f93161f24a6f634f192ac6c3c711-04.wav"
     },
     {
       "speaker": "IVO",
@@ -613,7 +697,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. An abandoned evacuation station. Ivo is relieved his friend survived and uses dry humor to hide nerves. Maya's question is skeptical banter. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "TransitStation",
       "source_line": 239,
-      "duration": 3.44
+      "duration": 2.1546666666666665,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "design-01-IVO.wav"
     },
     {
       "speaker": "LUCIAN",
@@ -626,7 +712,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. An abandoned evacuation station. Ivo is relieved his friend survived and uses dry humor to hide nerves. Maya's question is skeptical banter. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "TransitStation",
       "source_line": 240,
-      "duration": 1.28
+      "duration": 1.3226666666666667,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "design-02-LUCIAN.wav"
     },
     {
       "speaker": "IVO",
@@ -639,7 +727,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. An abandoned evacuation station. Ivo is relieved his friend survived and uses dry humor to hide nerves. Maya's question is skeptical banter. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "TransitStation",
       "source_line": 241,
-      "duration": 2.88
+      "duration": 2.6453333333333333,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "design-03-IVO.wav"
     },
     {
       "speaker": "MAYA",
@@ -652,7 +742,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. An abandoned evacuation station. Ivo is relieved his friend survived and uses dry humor to hide nerves. Maya's question is skeptical banter. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "TransitStation",
       "source_line": 242,
-      "duration": 1.28
+      "duration": 0.64,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_f65f862aa3497d61896e6e20b09fb4a7-06.wav"
     },
     {
       "speaker": "IVO",
@@ -665,7 +757,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. An abandoned evacuation station. Ivo is relieved his friend survived and uses dry humor to hide nerves. Maya's question is skeptical banter. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "TransitStation",
       "source_line": 243,
-      "duration": 3.44
+      "duration": 4.93,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_IVO_f5e9fb2e70a88b9c65976929efe75f85-09.wav"
     },
     {
       "speaker": "IVO",
@@ -678,7 +772,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. Combat radio coordination. Ivo offers confident practical reassurance with dry humor. Maya answers with skeptical warmth. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "OpenBattlefield",
       "source_line": 250,
-      "duration": 5.04
+      "duration": 4.08,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_IVO_aa78723d1d3818e38b316cfbab427308-09.wav"
     },
     {
       "speaker": "MAYA",
@@ -691,7 +787,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Combat radio coordination. Ivo offers confident practical reassurance with dry humor. Maya answers with skeptical warmth. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "OpenBattlefield",
       "source_line": 251,
-      "duration": 2.08
+      "duration": 2.41,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_abea9bc8e9485eede0be079a664e3ebd-00.wav"
     },
     {
       "speaker": "IVO",
@@ -704,7 +802,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. Combat radio coordination. Ivo offers confident practical reassurance with dry humor. Maya answers with skeptical warmth. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "OpenBattlefield",
       "source_line": 252,
-      "duration": 3.52
+      "duration": 1.36,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_IVO_730e051e2f23ec321ae55334d2c3c31d-03.wav"
     },
     {
       "speaker": "IVO",
@@ -717,7 +817,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. Friends regroup at a battered vehicle. Warm teasing military banter; Ivo admires the ancient Cathedral with awe, Lucian brings attention back to the mission. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ManticoreSection",
       "source_line": 259,
-      "duration": 3.76
+      "duration": 3.03,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_IVO_b69af7d76b19bd563eb2797d9c5506f8-02.wav"
     },
     {
       "speaker": "MAYA",
@@ -730,7 +832,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Friends regroup at a battered vehicle. Warm teasing military banter; Ivo admires the ancient Cathedral with awe, Lucian brings attention back to the mission. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ManticoreSection",
       "source_line": 260,
-      "duration": 1.44
+      "duration": 1.64,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_dbe381378ac06f8f5333d7b2515d5cc6-11.wav"
     },
     {
       "speaker": "IVO",
@@ -743,7 +847,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. Friends regroup at a battered vehicle. Warm teasing military banter; Ivo admires the ancient Cathedral with awe, Lucian brings attention back to the mission. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ManticoreSection",
       "source_line": 261,
-      "duration": 2.4
+      "duration": 2.27,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_IVO_62119af42ab81198d951926c27128c41-07.wav"
     },
     {
       "speaker": "IVO",
@@ -756,7 +862,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. Friends regroup at a battered vehicle. Warm teasing military banter; Ivo admires the ancient Cathedral with awe, Lucian brings attention back to the mission. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ManticoreSection",
       "source_line": 262,
-      "duration": 1.68
+      "duration": 0.89,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_IVO_31aec01c9339663ee930bd9da90aa4c1-09.wav"
     },
     {
       "speaker": "MAYA",
@@ -769,7 +877,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Friends regroup at a battered vehicle. Warm teasing military banter; Ivo admires the ancient Cathedral with awe, Lucian brings attention back to the mission. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ManticoreSection",
       "source_line": 263,
-      "duration": 1.36
+      "duration": 1.43,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_009fd3b1576e4a579f92230e7267734c-08.wav"
     },
     {
       "speaker": "IVO",
@@ -782,7 +892,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. Friends regroup at a battered vehicle. Warm teasing military banter; Ivo admires the ancient Cathedral with awe, Lucian brings attention back to the mission. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ManticoreSection",
       "source_line": 264,
-      "duration": 5.04
+      "duration": 5.5,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_IVO_cacf8dbe5df907b8a6d91743d968b9b6-11.wav"
     },
     {
       "speaker": "LUCIAN",
@@ -795,7 +907,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. Friends regroup at a battered vehicle. Warm teasing military banter; Ivo admires the ancient Cathedral with awe, Lucian brings attention back to the mission. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ManticoreSection",
       "source_line": 265,
-      "duration": 2.48
+      "duration": 1.12,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_LUCIAN_eed16ba403a28e0fb401acdf299cb8b5-10.wav"
     },
     {
       "speaker": "IVO",
@@ -808,7 +922,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. The vehicle stops obeying its pilot. Confusion shifts to tense fear and hushed realization that something else is in control. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "CathedralApproach",
       "source_line": 272,
-      "duration": 2.16
+      "duration": 1.59,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_IVO_96efc408c57f3beeeefdcf8ea8128704-04.wav"
     },
     {
       "speaker": "MAYA",
@@ -821,7 +937,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. The vehicle stops obeying its pilot. Confusion shifts to tense fear and hushed realization that something else is in control. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "CathedralApproach",
       "source_line": 273,
-      "duration": 1.12
+      "duration": 1.28,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_620bf431ebb75da35d369c69a587d544-02.wav"
     },
     {
       "speaker": "IVO",
@@ -834,7 +952,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. The vehicle stops obeying its pilot. Confusion shifts to tense fear and hushed realization that something else is in control. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "CathedralApproach",
       "source_line": 274,
-      "duration": 2.48
+      "duration": 0.82,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_IVO_73c160766d2e37f433eb9f965dd6b337-02.wav"
     },
     {
       "speaker": "IVO",
@@ -847,7 +967,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. The vehicle stops obeying its pilot. Confusion shifts to tense fear and hushed realization that something else is in control. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "CathedralApproach",
       "source_line": 275,
-      "duration": 1.84
+      "duration": 2.0,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_IVO_422d7c82ef831dfa7317315439ef6e5d-07.wav"
     },
     {
       "speaker": "MAYA",
@@ -860,7 +982,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 282,
-      "duration": 2.32
+      "duration": 1.9626666666666666,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "design-04-MAYA.wav"
     },
     {
       "speaker": "LUCIAN",
@@ -873,7 +997,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 283,
-      "duration": 4.72
+      "duration": 8.768,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "design-05-LUCIAN.wav"
     },
     {
       "speaker": "SAEL",
@@ -886,7 +1012,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 284,
-      "duration": 0.8
+      "duration": 0.72,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_SAEL_be257f474bbc95ee36db1af9a6771a6b-04.wav"
     },
     {
       "speaker": "MAYA",
@@ -899,7 +1027,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 285,
-      "duration": 2.72
+      "duration": 2.22,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_8e1a7b8d6992ec094988f93dd96f5d2b-09.wav"
     },
     {
       "speaker": "SAEL",
@@ -912,7 +1042,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 286,
-      "duration": 3.28
+      "duration": 2.97,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_SAEL_4998bcffc6f265e29a600dfb71bacbb9-11.wav"
     },
     {
       "speaker": "MAYA",
@@ -925,7 +1057,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 287,
-      "duration": 2.08
+      "duration": 1.728,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "design-06-MAYA.wav"
     },
     {
       "speaker": "SAEL",
@@ -938,7 +1072,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 288,
-      "duration": 0.72
+      "duration": 0.91,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_SAEL_3ccd911d75037b0b34cc4ffce8eef798-01.wav"
     },
     {
       "speaker": "SAEL",
@@ -951,7 +1087,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 289,
-      "duration": 5.6
+      "duration": 6.058666666666666,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "design-07-SAEL.wav"
     },
     {
       "speaker": "MAYA",
@@ -964,7 +1102,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. A quiet desperate plea to her trusted commander, who is about to kill millions. Voice almost breaking on the final words. Natural emotionally vivid dramatic acting, not narration.",
       "scene": "FailsafeTerminal",
       "source_line": 290,
-      "duration": 0.96
+      "duration": 0.96,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "design-08-MAYA.wav"
     },
     {
       "speaker": "SAEL",
@@ -977,7 +1117,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 291,
-      "duration": 4.48
+      "duration": 4.69,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_SAEL_cc1f73c0fdbc42a20f5500f3ea3714b6-06.wav"
     },
     {
       "speaker": "SAEL",
@@ -990,7 +1132,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 292,
-      "duration": 2.4
+      "duration": 2.3153333333333332,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "design-09-SAEL.wav"
     },
     {
       "speaker": "MAYA",
@@ -1003,7 +1147,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. The world is coming apart. Immediate alarm and desperate urgency. Short lines are forceful and frightened. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "Escape",
       "source_line": 299,
-      "duration": 1.12
+      "duration": 0.9173333333333333,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "design-10-MAYA.wav"
     },
     {
       "speaker": "SAEL",
@@ -1016,7 +1162,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. The world is coming apart. Immediate alarm and desperate urgency. Short lines are forceful and frightened. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "Escape",
       "source_line": 300,
-      "duration": 0.8
+      "duration": 0.5546666666666666,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "design-11-SAEL.wav"
     },
     {
       "speaker": "MAYA",
@@ -1029,7 +1177,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Witnessing the death of a world. Maya is devastated, close to tears; Lucian is hollow and grief-stricken. Sael's confirmation is sober, not victorious. Nysa calls intimately with aching recognition. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusDestruction",
       "source_line": 307,
-      "duration": 1.28
+      "duration": 1.5573333333333332,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "design-12-MAYA.wav"
     },
     {
       "speaker": "MAYA",
@@ -1042,7 +1192,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Witnessing the death of a world. Maya is devastated, close to tears; Lucian is hollow and grief-stricken. Sael's confirmation is sober, not victorious. Nysa calls intimately with aching recognition. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusDestruction",
       "source_line": 308,
-      "duration": 1.76
+      "duration": 1.93,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_MAYA_ba33f7a99fb88a3f1347719e677a2367-04.wav"
     },
     {
       "speaker": "LUCIAN",
@@ -1055,7 +1207,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. Witnessing the death of a world. Maya is devastated, close to tears; Lucian is hollow and grief-stricken. Sael's confirmation is sober, not victorious. Nysa calls intimately with aching recognition. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusDestruction",
       "source_line": 309,
-      "duration": 0.96
+      "duration": 1.3,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_LUCIAN_40f7416c855c584ae0c2ed5108e8392d-03.wav"
     },
     {
       "speaker": "SAEL",
@@ -1068,7 +1222,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Witnessing the death of a world. Maya is devastated, close to tears; Lucian is hollow and grief-stricken. Sael's confirmation is sober, not victorious. Nysa calls intimately with aching recognition. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusDestruction",
       "source_line": 310,
-      "duration": 4.08
+      "duration": 3.98,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_SAEL_60f13cce0befca4282b4b662a51cc7ab-10.wav"
     },
     {
       "speaker": "NYSA",
@@ -1081,7 +1237,250 @@
       "direction": "A young adult woman with a soft breathy intimate mid-high voice, natural American English. An unknown voice reaching a loved one across an impossible distance. Whisper the name Loo-shun with aching recognition, warmth and sadness. Gentle emotionally expressive human voice, not singing.",
       "scene": "ErebusDestruction",
       "source_line": 311,
-      "duration": 0.88
+      "duration": 0.8,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_NYSA_31c7dc31762b3b3746010843fa22ac70-00.wav"
+    },
+    {
+      "speaker": "NARRATOR",
+      "text": "Erebus was a human colony.",
+      "asset_name": "SW_NARRATOR_d60779137de43ccb6c508e174392019f",
+      "asset_path": "/Game/Ashes/Audio/Dialogue/SW_NARRATOR_d60779137de43ccb6c508e174392019f.SW_NARRATOR_d60779137de43ccb6c508e174392019f",
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "voice": "narrator",
+      "seed": 4100,
+      "direction": "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through.",
+      "scene": "OpeningStory.Colony",
+      "source_line": 7,
+      "duration": 2.12,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "design-00-NARRATOR.wav"
+    },
+    {
+      "speaker": "NARRATOR",
+      "text": "Districts, a transit line, and a fleet in orbit to defend them.",
+      "asset_name": "SW_NARRATOR_2bc10fb223b2b78ceb6ee3722ccf8978",
+      "asset_path": "/Game/Ashes/Audio/Dialogue/SW_NARRATOR_2bc10fb223b2b78ceb6ee3722ccf8978.SW_NARRATOR_2bc10fb223b2b78ceb6ee3722ccf8978",
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "voice": "narrator",
+      "seed": 4100,
+      "direction": "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through.",
+      "scene": "OpeningStory.Colony",
+      "source_line": 7,
+      "duration": 5.12,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_NARRATOR_2bc10fb223b2b78ceb6ee3722ccf8978-02.wav"
+    },
+    {
+      "speaker": "NARRATOR",
+      "text": "Then came the Veil.",
+      "asset_name": "SW_NARRATOR_3d99f8593a4bbc58221855639a933f05",
+      "asset_path": "/Game/Ashes/Audio/Dialogue/SW_NARRATOR_3d99f8593a4bbc58221855639a933f05.SW_NARRATOR_3d99f8593a4bbc58221855639a933f05",
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "voice": "narrator",
+      "seed": 4100,
+      "direction": "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through.",
+      "scene": "OpeningStory.Network",
+      "source_line": 11,
+      "duration": 1.3,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "design-00-NARRATOR.wav"
+    },
+    {
+      "speaker": "NARRATOR",
+      "text": "The colony's defense network is falling silent, district by district.",
+      "asset_name": "SW_NARRATOR_96f39a6804d6e1c8185c4d7ab39ae0eb",
+      "asset_path": "/Game/Ashes/Audio/Dialogue/SW_NARRATOR_96f39a6804d6e1c8185c4d7ab39ae0eb.SW_NARRATOR_96f39a6804d6e1c8185c4d7ab39ae0eb",
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "voice": "narrator",
+      "seed": 4100,
+      "direction": "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through.",
+      "scene": "OpeningStory.Network",
+      "source_line": 11,
+      "duration": 4.323333333333333,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "design-00-NARRATOR.wav"
+    },
+    {
+      "speaker": "NARRATOR",
+      "text": "District Nine is the last line between the Veil and the evacuation route.",
+      "asset_name": "SW_NARRATOR_02174d121cc161ad913ab751b899a326",
+      "asset_path": "/Game/Ashes/Audio/Dialogue/SW_NARRATOR_02174d121cc161ad913ab751b899a326.SW_NARRATOR_02174d121cc161ad913ab751b899a326",
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "voice": "narrator",
+      "seed": 4100,
+      "direction": "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through.",
+      "scene": "OpeningStory.Street",
+      "source_line": 15,
+      "duration": 4.8,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_NARRATOR_02174d121cc161ad913ab751b899a326-08.wav"
+    },
+    {
+      "speaker": "NARRATOR",
+      "text": "The station beneath it should be carrying civilians out.",
+      "asset_name": "SW_NARRATOR_52806c323f16f4be2f94ffdee6ec0e93",
+      "asset_path": "/Game/Ashes/Audio/Dialogue/SW_NARRATOR_52806c323f16f4be2f94ffdee6ec0e93.SW_NARRATOR_52806c323f16f4be2f94ffdee6ec0e93",
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "voice": "narrator",
+      "seed": 4100,
+      "direction": "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through.",
+      "scene": "OpeningStory.Station",
+      "source_line": 19,
+      "duration": 3.73,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_NARRATOR_52806c323f16f4be2f94ffdee6ec0e93-11.wav"
+    },
+    {
+      "speaker": "NARRATOR",
+      "text": "LUCIAN VALE",
+      "asset_name": "SW_NARRATOR_75a5f8f51738ca8566454ea2e3eada8a",
+      "asset_path": "/Game/Ashes/Audio/Dialogue/SW_NARRATOR_75a5f8f51738ca8566454ea2e3eada8a.SW_NARRATOR_75a5f8f51738ca8566454ea2e3eada8a",
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "voice": "narrator",
+      "seed": 4100,
+      "direction": "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through.",
+      "scene": "OpeningStory.Lucian",
+      "source_line": 23,
+      "duration": 1.05,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_NARRATOR_e75ce53cbc0e7144d9e94ae7a0110afb-09.wav"
+    },
+    {
+      "speaker": "NARRATOR",
+      "text": "This is you. You lead the survivors. Your orders can save lives; their cost stays with you.",
+      "asset_name": "SW_NARRATOR_e75ce53cbc0e7144d9e94ae7a0110afb",
+      "asset_path": "/Game/Ashes/Audio/Dialogue/SW_NARRATOR_e75ce53cbc0e7144d9e94ae7a0110afb.SW_NARRATOR_e75ce53cbc0e7144d9e94ae7a0110afb",
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "voice": "narrator",
+      "seed": 4100,
+      "direction": "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through.",
+      "scene": "OpeningStory.Lucian",
+      "source_line": 23,
+      "duration": 7.43,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_NARRATOR_e75ce53cbc0e7144d9e94ae7a0110afb-09.wav"
+    },
+    {
+      "speaker": "NARRATOR",
+      "text": "MAYA SERRIN",
+      "asset_name": "SW_NARRATOR_82dea2b359a4e60a7d80f03b983ef3e6",
+      "asset_path": "/Game/Ashes/Audio/Dialogue/SW_NARRATOR_82dea2b359a4e60a7d80f03b983ef3e6.SW_NARRATOR_82dea2b359a4e60a7d80f03b983ef3e6",
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "voice": "narrator",
+      "seed": 4100,
+      "direction": "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through.",
+      "scene": "OpeningStory.Maya",
+      "source_line": 27,
+      "duration": 1.02,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_NARRATOR_c3feb02ab0ec34472035a8e0a6b90ad9-10.wav"
+    },
+    {
+      "speaker": "NARRATOR",
+      "text": "Your squadmate, and the voice that challenges an order when people disappear behind the numbers.",
+      "asset_name": "SW_NARRATOR_c3feb02ab0ec34472035a8e0a6b90ad9",
+      "asset_path": "/Game/Ashes/Audio/Dialogue/SW_NARRATOR_c3feb02ab0ec34472035a8e0a6b90ad9.SW_NARRATOR_c3feb02ab0ec34472035a8e0a6b90ad9",
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "voice": "narrator",
+      "seed": 4100,
+      "direction": "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through.",
+      "scene": "OpeningStory.Maya",
+      "source_line": 27,
+      "duration": 5.93,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_NARRATOR_c3feb02ab0ec34472035a8e0a6b90ad9-10.wav"
+    },
+    {
+      "speaker": "NARRATOR",
+      "text": "ADMIRAL SAEL VAREK",
+      "asset_name": "SW_NARRATOR_342d2f235dbe6264b3d04070e8cc15c8",
+      "asset_path": "/Game/Ashes/Audio/Dialogue/SW_NARRATOR_342d2f235dbe6264b3d04070e8cc15c8.SW_NARRATOR_342d2f235dbe6264b3d04070e8cc15c8",
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "voice": "narrator",
+      "seed": 4100,
+      "direction": "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through.",
+      "scene": "OpeningStory.Sael",
+      "source_line": 31,
+      "duration": 1.92,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_NARRATOR_0277a90b16e3b7c84c0e1e583744bd87-02.wav"
+    },
+    {
+      "speaker": "NARRATOR",
+      "text": "Your link to orbit. He tells you only what he thinks you need.",
+      "asset_name": "SW_NARRATOR_0277a90b16e3b7c84c0e1e583744bd87",
+      "asset_path": "/Game/Ashes/Audio/Dialogue/SW_NARRATOR_0277a90b16e3b7c84c0e1e583744bd87.SW_NARRATOR_0277a90b16e3b7c84c0e1e583744bd87",
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "voice": "narrator",
+      "seed": 4100,
+      "direction": "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through.",
+      "scene": "OpeningStory.Sael",
+      "source_line": 31,
+      "duration": 4.29,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_NARRATOR_0277a90b16e3b7c84c0e1e583744bd87-02.wav"
+    },
+    {
+      "speaker": "NARRATOR",
+      "text": "IVO REN",
+      "asset_name": "SW_NARRATOR_9383c467b1b732dac56042845b8c44c5",
+      "asset_path": "/Game/Ashes/Audio/Dialogue/SW_NARRATOR_9383c467b1b732dac56042845b8c44c5.SW_NARRATOR_9383c467b1b732dac56042845b8c44c5",
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "voice": "narrator",
+      "seed": 4100,
+      "direction": "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through.",
+      "scene": "OpeningStory.Ivo",
+      "source_line": 35,
+      "duration": 1.08,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_NARRATOR_63a59be31ed71c64311869ce08b8f3c3-06.wav"
+    },
+    {
+      "speaker": "NARRATOR",
+      "text": "Your ride through the collapse. He keeps the channel human while the world comes apart.",
+      "asset_name": "SW_NARRATOR_63a59be31ed71c64311869ce08b8f3c3",
+      "asset_path": "/Game/Ashes/Audio/Dialogue/SW_NARRATOR_63a59be31ed71c64311869ce08b8f3c3.SW_NARRATOR_63a59be31ed71c64311869ce08b8f3c3",
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "voice": "narrator",
+      "seed": 4100,
+      "direction": "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through.",
+      "scene": "OpeningStory.Ivo",
+      "source_line": 35,
+      "duration": 5.78,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_NARRATOR_63a59be31ed71c64311869ce08b8f3c3-06.wav"
+    },
+    {
+      "speaker": "NARRATOR",
+      "text": "An attack leaves you unconscious in the ruins.",
+      "asset_name": "SW_NARRATOR_bc3fe6d66b44c4b27a7488d27ccb6b9c",
+      "asset_path": "/Game/Ashes/Audio/Dialogue/SW_NARRATOR_bc3fe6d66b44c4b27a7488d27ccb6b9c.SW_NARRATOR_bc3fe6d66b44c4b27a7488d27ccb6b9c",
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "voice": "narrator",
+      "seed": 4100,
+      "direction": "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through.",
+      "scene": "OpeningStory.Fall",
+      "source_line": 39,
+      "duration": 3.08,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_NARRATOR_bc3fe6d66b44c4b27a7488d27ccb6b9c-00.wav"
+    },
+    {
+      "speaker": "NARRATOR",
+      "text": "Maya is the one who finds you.",
+      "asset_name": "SW_NARRATOR_e31771ebd1c07712943efd68d55c2305",
+      "asset_path": "/Game/Ashes/Audio/Dialogue/SW_NARRATOR_e31771ebd1c07712943efd68d55c2305.SW_NARRATOR_e31771ebd1c07712943efd68d55c2305",
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "voice": "narrator",
+      "seed": 4100,
+      "direction": "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through.",
+      "scene": "OpeningStory.Fall",
+      "source_line": 39,
+      "duration": 2.0,
+      "performed_by": "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json",
+      "take": "SW_NARRATOR_e31771ebd1c07712943efd68d55c2305-07.wav"
     }
-  ]
+  ],
+  "imported": "424f5ae3c1c650ac2389fe08460587b23f0c9568f26f84d3c23a1ff00dd672cf"
 }

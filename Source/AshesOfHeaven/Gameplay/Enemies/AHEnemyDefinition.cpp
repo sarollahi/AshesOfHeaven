@@ -144,6 +144,18 @@ FAHEnemyVisualPayload UAHEnemyDefinition::ResolveVisuals(bool bMobile) const
 	return Result;
 }
 
+bool UAHEnemyDefinition::IsBodyInstalled() const
+{
+	for (const TSoftObjectPtr<USkeletalMesh>& Body : { Visuals.SkeletalMesh, DesktopVisuals.SkeletalMesh, MobileVisuals.SkeletalMesh })
+	{
+		if (!Body.IsNull() && !Body.Get() && !FPackageName::DoesPackageExist(Body.GetLongPackageName()))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
 FAHEnemyAudioPayload UAHEnemyDefinition::ResolveAudio(bool bMobile) const
 {
 	FAHEnemyAudioPayload Result = Audio;

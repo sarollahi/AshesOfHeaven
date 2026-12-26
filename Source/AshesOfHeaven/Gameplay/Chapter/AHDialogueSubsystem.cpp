@@ -229,10 +229,42 @@ void UAHDialogueSubsystem::SkipCurrentSequence()
 	}
 }
 
+void UAHDialogueSubsystem::SetHeld(bool bInHeld)
+{
+	if (bHeld == bInHeld)
+	{
+		return;
+	}
+	bHeld = bInHeld;
+	if (bHeld)
+	{
+		if (bActive && CurrentLineIndex != INDEX_NONE)
+		{
+			// Back to before this line, so that all of it is heard later.
+			--CurrentLineIndex;
+			bLineWaiting = true;
+			if (VoiceComponent) VoiceComponent->Stop();
+			VoiceComponent = nullptr;
+			if (GetWorld()) GetWorld()->GetTimerManager().ClearTimer(LineTimer);
+		}
+		return;
+	}
+	if (bLineWaiting)
+	{
+		bLineWaiting = false;
+		ShowNextLine();
+	}
+}
+
 void UAHDialogueSubsystem::ShowNextLine()
 {
 	if (!bActive)
 	{
+		return;
+	}
+	if (bHeld)
+	{
+		bLineWaiting = true;
 		return;
 	}
 
@@ -289,6 +321,7 @@ void UAHDialogueSubsystem::FinishSequence()
 
 	const FName CompletedSequence = CurrentSequenceId;
 	bActive = false;
+	bLineWaiting = false;
 	bActiveSequenceIsStageEntry = false;
 	#if !UE_BUILD_SHIPPING
 	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Phase3.2][Dialogue] complete sequence=%s"), *CompletedSequence.ToString());

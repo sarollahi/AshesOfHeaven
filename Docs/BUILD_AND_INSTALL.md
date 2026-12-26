@@ -31,6 +31,25 @@ xcrun notarytool submit Builds/macOS/AshesOfHeaven.app.zip --keychain-profile "$
 
 Create a DMG only after signing/notarization succeeds. Never put certificates, private keys, or notarization credentials in this repository.
 
+## Linux x86_64
+
+GitHub can build this without a local Unreal install. `.github/workflows/linux-build.yml` runs on every push to its listed branch and uploads `AshesOfHeaven-Linux`. It needs one repository secret, `EPIC_GHCR_TOKEN`: a classic GitHub token with only `read:packages`, from an account that is linked to an Epic Games account and has joined the EpicGames organisation.
+
+```bash
+mkdir -p ~/Games/AshesOfHeaven && tar --zstd -xf AshesOfHeaven-Linux.tar.zst -C ~/Games/AshesOfHeaven
+~/Games/AshesOfHeaven/play-low-spec.sh
+```
+
+`AH_QUALITY=2 ~/Games/AshesOfHeaven/play-low-spec.sh` raises the settings: 0 is the lowest and the default, 3 is full quality. `AshesOfHeaven.sh` starts the game at normal settings. On a Linux machine with UE 5.8 installed, `UE_ROOT=/path/to/UE CLIENT_CONFIG=Development ./Scripts/Build-Linux.sh` makes the same package. Only SM5 shaders are cooked; see `Config/Linux/LinuxEngine.ini`.
+
+### Releases
+
+`.github/workflows/release.yml` turns every push to `main` into a release. It builds the finished game (`Shipping`) with the steps above, runs all tests, puts the game into a `.deb` installer (`Scripts/linux/make-installer.sh`), installs that on a clean Ubuntu computer, starts it there, photographs it and removes it again (`Scripts/ci/try-installer.sh`). Only then does it publish `v0.1.<run number>` under Releases. When a step fails nothing is published. A push that arrives while the one before is being built takes its place.
+
+Started by hand from the Actions page, the workflow does the same without publishing; the installer is then among the run's artifacts. To make one from a package on this computer: `Scripts/linux/make-installer.sh <package folder> 0.1.0 <output folder>`.
+
+The installer puts the game into `/opt/ashes-of-heaven` with two menu entries, the second for low graphics. Saves and settings are in `~/.config/Epic/AshesOfHeaven/Saved` and stay when the game is updated or removed. A Shipping build ignores the engine's `-dpcvars` switch, so the game reads it itself (`UAHPlatformManagerSubsystem::ApplyStartSettings`).
+
 ## Android ARM64
 
 Requirements: Android SDK/NDK versions selected by the installed UE 5.8 Android toolchain, `adb`, and `ANDROID_HOME` or `ANDROID_SDK_ROOT`.

@@ -40,9 +40,12 @@ for line in manifest["lines"]:
     if abs(duration - line["duration"]) > 0.05:
         raise RuntimeError(f"Unexpected imported duration: {line['asset_path']}")
     for key, value in {"Speaker": line["speaker"], "SpokenText": line["text"],
-                       "VoiceModel": line["model"], "VoiceId": line["voice"],
+                       "VoiceModel": line.get("performed_by", line["model"]), "VoiceId": line["voice"],
                        "Provenance": manifest["disclosure"]}.items():
         unreal.EditorAssetLibrary.set_metadata_tag(sound, key, value)
     if not unreal.EditorAssetLibrary.save_loaded_asset(sound, only_if_is_dirty=False):
         raise RuntimeError(f"Could not save {line['asset_path']}")
 unreal.log(f"[DialogueVoice] Imported and verified {len(manifest['lines'])} voiced lines for {len(manifest['cast'])} characters.")
+# Scripts/ci/author-missing-assets.sh looks for this.
+(root / "Saved").mkdir(exist_ok=True)
+(root / "Saved/voices-imported.txt").write_text(str(len(manifest["lines"])))

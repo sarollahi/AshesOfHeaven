@@ -6,6 +6,7 @@
 #include "Gameplay/Combat/AHInventoryComponent.h"
 #include "Gameplay/Weapons/AHWeaponBase.h"
 #include "Platform/AHPlatformManagerSubsystem.h"
+#include "Platform/AHPlayerPreferences.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -94,7 +95,14 @@ void AAHCombatPlayerCharacter::BeginPlay()
 	}
 	if (GetFirstPersonCameraComponent())
 	{
-		GetFirstPersonCameraComponent()->SetFieldOfView(HipFOV);
+		UCameraComponent* Camera = GetFirstPersonCameraComponent();
+		Camera->SetFieldOfView(GetTargetFieldOfView());
+		// Blended in by weight, so at full health the level's own grade is untouched.
+		Camera->PostProcessBlendWeight = 0.0f;
+		Camera->PostProcessSettings.bOverride_VignetteIntensity = true;
+		Camera->PostProcessSettings.VignetteIntensity = 1.0f;
+		Camera->PostProcessSettings.bOverride_ColorSaturation = true;
+		Camera->PostProcessSettings.ColorSaturation = FVector4(0.42f, 0.36f, 0.36f, 1.0f);
 	}
 }
 
@@ -107,11 +115,17 @@ void AAHCombatPlayerCharacter::Tick(float DeltaSeconds)
 	// combatant - player and AI alike - runs it.
 	RefreshMovementSpeed();
 	UpdateSprintLoop();
+	UpdateWoundedView(DeltaSeconds);
 	if (GetFirstPersonCameraComponent())
 	{
-		const float TargetFOV = IsAimingDownSights() ? ADSFOV : HipFOV;
-		GetFirstPersonCameraComponent()->SetFieldOfView(FMath::FInterpTo(GetFirstPersonCameraComponent()->FieldOfView, TargetFOV, DeltaSeconds, 12.0f));
+		GetFirstPersonCameraComponent()->SetFieldOfView(FMath::FInterpTo(GetFirstPersonCameraComponent()->FieldOfView, GetTargetFieldOfView(), DeltaSeconds, 12.0f));
 	}
+}
+
+float AAHCombatPlayerCharacter::GetTargetFieldOfView() const
+{
+	const float Hip = AHPlayerPreferences::GetFieldOfView();
+	return IsAimingDownSights() ? Hip * (ADSFOV / FMath::Max(HipFOV, 1.0f)) : Hip;
 }
 
 void AAHCombatPlayerCharacter::SetupPlayerInputComponent(UInputComponent* InputComponent)
@@ -158,7 +172,11 @@ void AAHCombatPlayerCharacter::DoAim(float Yaw, float Pitch)
 	{
 		return;
 	}
-	Super::DoAim(Yaw, Pitch);
+	// Aiming slows the turn by the same ratio it zooms, so a given hand movement covers the same
+	// distance on screen on the sights as at the hip.
+	const float Zoom = IsAimingDownSights() ? ADSFOV / FMath::Max(HipFOV, 1.0f) : 1.0f;
+	const float Scale = AHPlayerPreferences::GetLookSensitivity() * Zoom;
+	Super::DoAim(Yaw * Scale, Pitch * Scale);
 }
 
 void AAHCombatPlayerCharacter::DoJumpStart()
@@ -176,7 +194,29 @@ void AAHCombatPlayerCharacter::DoJumpEnd()
 
 float AAHCombatPlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
-	return bGodMode ? 0.0f : Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+	if (bGodMode)
+	{
+		return 0.0f;
+	}
+	const float Applied = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+	if (Applied > 0.0f)
+	{
+		HurtPulse = FMath::Min(HurtPulse + 0.15f + Applied / 80.0f, 0.5f);
+	}
+	return Applied;
+}
+
+void AAHCombatPlayerCharacter::UpdateWoundedView(float DeltaSeconds)
+{
+	HurtPulse = FMath::FInterpTo(HurtPulse, 0.0f, DeltaSeconds, 5.0f);
+	if (UCameraComponent* Camera = GetFirstPersonCameraComponent())
+	{
+		// Starts at 40% health, where the fight has turned, and is complete at 10%.
+		const float Fraction = HealthComponent && HealthComponent->MaxHealth > 0.0f
+			? HealthComponent->GetHealth() / HealthComponent->MaxHealth : 1.0f;
+		const float Wounded = 1.0f - FMath::Clamp((Fraction - 0.1f) / 0.3f, 0.0f, 1.0f);
+		Camera->PostProcessBlendWeight = FMath::Clamp(FMath::Max(Wounded * 0.85f, HurtPulse), 0.0f, 1.0f);
+	}
 }
 
 void AAHCombatPlayerCharacter::StartFire()
@@ -352,7 +392,7 @@ void AAHCombatPlayerCharacter::RefreshMovementSpeed()
 	// The sprint one-shots go silent only while the authored sprint LOOP carries the feet;
 	// with no loop bound in the palette, sprint keeps its per-step path.
 	UAHAudioSubsystem* Audio = GetWorld() ? GetWorld()->GetSubsystem<UAHAudioSubsystem>() : nullptr;
-	const bool bLoopCarriesSprint = bSprinting && Audio && Audio->HasAuthoredCue(EAHAudioCue::FootstepRun);
+	const bool bLoopCarriesSprint = bSprinting && Audio && Audio->GetAuthoredCueSound(EAHAudioCue::FootstepRun);
 	FootstepVolume = bCrouched ? 0.45f : (bSprinting ? (bLoopCarriesSprint ? 0.0f : 0.85f) : 0.62f);
 	FootstepPitch = bCrouched ? 0.82f : (bSprinting ? 1.08f : 1.0f);
 }

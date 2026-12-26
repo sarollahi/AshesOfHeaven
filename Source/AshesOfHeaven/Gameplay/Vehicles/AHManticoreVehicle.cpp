@@ -4,6 +4,7 @@
 #include "Gameplay/Combat/AHCombatantCharacter.h"
 #include "Platform/AHPlatformManagerSubsystem.h"
 #include "Camera/CameraComponent.h"
+#include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "EnhancedInputComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -13,6 +14,14 @@
 #include "InputActionValue.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/StaticMesh.h"
+#include "Misc/PackageName.h"
+
+namespace AHManticore
+{
+	/** Where the four axles are, from the back to the front, and how big a wheel is. */
+	constexpr float Axles[] = { -186.0f, -62.0f, 62.0f, 186.0f };
+	constexpr float WheelRadius = 48.5f;
+}
 
 AAHManticoreVehicle::AAHManticoreVehicle()
 {
@@ -23,45 +32,55 @@ AAHManticoreVehicle::AAHManticoreVehicle()
 	VehicleMesh->SetCollisionResponseToAllChannels(ECR_Block);
 	VehicleMesh->SetRelativeScale3D(FVector(2.8f, 1.45f, 0.75f));
 
-	const UStaticMesh* CubeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Ashes/Presentation/Meshes/SM_AH_Cube.SM_AH_Cube"));
-	const UStaticMesh* CylinderMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Ashes/Presentation/Meshes/SM_AH_Cylinder.SM_AH_Cylinder"));
-	HullArmor = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("HullArmor"));
-	HullArmor->SetupAttachment(VehicleMesh);
-	HullArmor->SetStaticMesh(const_cast<UStaticMesh*>(CubeMesh));
-	HullArmor->SetRelativeLocation(FVector(35.0f, 0.0f, 82.0f));
-	HullArmor->SetRelativeScale3D(FVector(1.65f, 0.92f, 0.26f));
-	HullArmor->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	// The box is what drives and collides; it is never seen. Everything visible hangs below it, at the
+	// size it was modelled in (Scripts/art/ModelManticore.py) and with its wheels on the ground.
+	VehicleMesh->SetVisibility(false);
+	ModelRoot = CreateDefaultSubobject<USceneComponent>(TEXT("ModelRoot"));
+	ModelRoot->SetupAttachment(VehicleMesh);
+	ModelRoot->SetUsingAbsoluteScale(true);
+	ModelRoot->SetRelativeLocation(FVector(0.0f, 0.0f, -50.0f));
 
-	TurretAssembly = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TurretAssembly"));
-	TurretAssembly->SetupAttachment(VehicleMesh);
-	TurretAssembly->SetStaticMesh(const_cast<UStaticMesh*>(CylinderMesh));
-	TurretAssembly->SetRelativeLocation(FVector(52.0f, 0.0f, 112.0f));
-	TurretAssembly->SetRelativeScale3D(FVector(0.68f, 0.68f, 0.25f));
-	TurretAssembly->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-
-	MountedWeapon = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MountedWeapon"));
-	MountedWeapon->SetupAttachment(VehicleMesh);
-	MountedWeapon->SetStaticMesh(const_cast<UStaticMesh*>(CubeMesh));
-	MountedWeapon->SetRelativeLocation(FVector(122.0f, 0.0f, 116.0f));
-	MountedWeapon->SetRelativeScale3D(FVector(1.35f, 0.14f, 0.14f));
-	MountedWeapon->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-
-	for (int32 Index = 0; Index < 4; ++Index)
+	const auto AddPiece = [this](const TCHAR* Name, const TCHAR* Piece, USceneComponent* Parent, const FVector& Place)
 	{
-		UStaticMeshComponent* Wheel = CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("WheelVisual_%d"), Index));
-		Wheel->SetupAttachment(VehicleMesh);
-		Wheel->SetStaticMesh(const_cast<UStaticMesh*>(CylinderMesh));
-		Wheel->SetRelativeLocation(FVector(Index < 2 ? 72.0f : -72.0f, Index % 2 == 0 ? -118.0f : 118.0f, -38.0f));
-		Wheel->SetRelativeRotation(FRotator(90.0f, 0.0f, 0.0f));
-		Wheel->SetRelativeScale3D(FVector(0.35f, 0.35f, 0.18f));
-		Wheel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		UStaticMeshComponent* Component = CreateDefaultSubobject<UStaticMeshComponent>(Name);
+		Component->SetupAttachment(Parent);
+		const FString Package = FString::Printf(TEXT("/Game/Ashes/Vehicles/Manticore/SM_Manticore_%s"), Piece);
+		if (FPackageName::DoesPackageExist(Package))
+		{
+			Component->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s.SM_Manticore_%s"), *Package, Piece)));
+		}
+		Component->SetRelativeLocation(Place);
+		Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Component->SetCanEverAffectNavigation(false);
+		return Component;
+	};
+	HullArmor = AddPiece(TEXT("HullArmor"), TEXT("Hull"), ModelRoot, FVector::ZeroVector);
+	TurretAssembly = AddPiece(TEXT("TurretAssembly"), TEXT("Turret"), HullArmor, FVector(45.0f, 0.0f, 188.0f));
+	MountedWeapon = AddPiece(TEXT("MountedWeapon"), TEXT("Gun"), TurretAssembly, FVector(76.0f, 0.0f, 21.0f));
+	for (int32 Index = 0; Index < 8; ++Index)
+	{
+		const FVector Axle(AHManticore::Axles[Index / 2], Index % 2 == 0 ? -104.0f : 104.0f, AHManticore::WheelRadius);
+		UStaticMeshComponent* Wheel = AddPiece(*FString::Printf(TEXT("WheelVisual_%d"), Index), TEXT("Wheel"), ModelRoot, Axle);
+		Wheel->SetRelativeRotation(FRotator(0.0f, Index % 2 == 0 ? 180.0f : 0.0f, 0.0f));
 		WheelVisuals.Add(Wheel);
 	}
 
+	// Nobody walks or shoots through the hull. It is not part of the sweep that drives the vehicle, so
+	// the way between the wrecks stays as wide as it was.
+	HullBlock = CreateDefaultSubobject<UBoxComponent>(TEXT("HullBlock"));
+	HullBlock->SetupAttachment(ModelRoot);
+	HullBlock->SetRelativeLocation(FVector(0.0f, 0.0f, 120.0f));
+	HullBlock->SetBoxExtent(FVector(290.0f, 122.0f, 92.0f));
+	HullBlock->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	HullBlock->SetCollisionObjectType(ECC_WorldDynamic);
+	HullBlock->SetCollisionResponseToAllChannels(ECR_Block);
+	HullBlock->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	HullBlock->SetCanEverAffectNavigation(false);
+
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(RootComponent);
-	CameraBoom->TargetArmLength = 620.0f;
-	CameraBoom->SetRelativeLocation(FVector(-20.0f, 0.0f, 130.0f));
+	CameraBoom->TargetArmLength = 860.0f;
+	CameraBoom->SetRelativeLocation(FVector(-10.0f, 0.0f, 260.0f));
 	CameraBoom->SetRelativeRotation(FRotator(-12.0f, 0.0f, 0.0f));
 	CameraBoom->bUsePawnControlRotation = true;
 
@@ -95,15 +114,39 @@ void AAHManticoreVehicle::Tick(float DeltaSeconds)
 
 	const FVector DesiredLocation = GetActorLocation() + GetActorForwardVector() * CurrentSpeed * DeltaSeconds;
 	SetActorLocation(DesiredLocation, true);
-	SuspensionCompression = FMath::Sin(GetWorld()->GetTimeSeconds() * 9.0f) * SpeedRatio * 4.0f;
-	// VehicleMesh is the root: moving it relatively teleports the entire pawn to origin.
-	HullArmor->SetRelativeLocation(FVector(35.0f, 0.0f, 82.0f + SuspensionCompression));
+	SuspensionCompression = FMath::Sin(GetWorld()->GetTimeSeconds() * 9.0f) * SpeedRatio * 2.2f;
+	const FRotator View = GetControlRotation();
+	PoseModel(DeltaSeconds, CurrentSpeed, Steering, FRotator::NormalizeAxis(View.Yaw - GetActorRotation().Yaw), FRotator::NormalizeAxis(View.Pitch) + 6.0f);
 	PresentationEventTime -= DeltaSeconds;
 	if (PresentationEventTime <= 0.0f)
 	{
 		PresentationEventTime = 0.10f;
 		OnPresentationStateChanged.Broadcast();
 	}
+}
+
+void AAHManticoreVehicle::PoseModel(float DeltaSeconds, float Speed, float Turn, float AimYaw, float AimPitch)
+{
+	// Pulling away lifts the nose and braking dips it.
+	const float Push = DeltaSeconds > UE_SMALL_NUMBER ? FMath::Clamp((Speed - LastSpeed) / DeltaSeconds / 1400.0f, -1.0f, 1.0f) : 0.0f;
+	LastSpeed = Speed;
+	Lean = FMath::FInterpTo(Lean, Push * 1.6f, DeltaSeconds, 4.0f);
+	HullArmor->SetRelativeLocationAndRotation(FVector(0.0f, 0.0f, SuspensionCompression), FRotator(Lean, 0.0f, 0.0f));
+
+	WheelRoll = FMath::Fmod(WheelRoll + FMath::RadiansToDegrees(Speed * DeltaSeconds / AHManticore::WheelRadius), 360.0f);
+	WheelTurn = FMath::FInterpTo(WheelTurn, Turn * 17.0f, DeltaSeconds, 7.0f);
+	for (int32 Index = 0; Index < WheelVisuals.Num(); ++Index)
+	{
+		const bool bLeft = Index % 2 == 0;
+		// The front two axles steer, the second a little less than the first.
+		const float Steer = Index / 2 == 3 ? WheelTurn : Index / 2 == 2 ? WheelTurn * 0.6f : 0.0f;
+		// The wheels on the left stand the other way round, so they roll the other way too.
+		WheelVisuals[Index]->SetRelativeRotation(FRotator(bLeft ? WheelRoll : -WheelRoll, Steer + (bLeft ? 180.0f : 0.0f), 0.0f));
+	}
+
+	TurretYaw = FMath::FixedTurn(TurretYaw, AimYaw, 110.0f * DeltaSeconds);
+	TurretAssembly->SetRelativeRotation(FRotator(0.0f, TurretYaw, 0.0f));
+	MountedWeapon->SetRelativeRotation(FRotator(FMath::Clamp(AimPitch, -8.0f, 24.0f), 0.0f, 0.0f));
 }
 
 void AAHManticoreVehicle::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -206,7 +249,7 @@ void AAHManticoreVehicle::ExitVehicle()
 		return;
 	}
 
-	Player->SetActorLocation(GetActorLocation() - GetActorRightVector() * 180.0f + FVector(0.0f, 0.0f, 100.0f));
+	Player->SetActorLocation(GetActorLocation() - GetActorRightVector() * 215.0f + FVector(0.0f, 0.0f, 100.0f));
 	Player->SetActorHiddenInGame(false);
 	Player->SetActorEnableCollision(true);
 	Driver.Reset();

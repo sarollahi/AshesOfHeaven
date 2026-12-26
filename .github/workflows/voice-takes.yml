@@ -1,0 +1,63 @@
+name: Voice takes
+
+# Speaks the chapter's lines with openly licensed voice models. It changes nothing in the game: the
+# takes are only uploaded, to be checked and installed by hand. It uses no secret.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/combat-feel-and-ui-pass]
+    paths:
+      - Scripts/voices/**
+      - .github/workflows/voice-takes.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voice-takes-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  speak:
+    name: Speak ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts/voices
+            Docs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the two voice programs
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq sox
+          # They ask for different versions of the same libraries, so each gets a room of its own.
+          python -m venv design
+          python -m venv judge
+          design/bin/pip install -q "torch==2.6.0+cpu" "torchaudio==2.6.0+cpu" "qwen-tts==0.1.1" soundfile &
+          judge/bin/pip install -q "chatterbox-tts==0.1.7" "faster-whisper==1.2.1" soundfile "setuptools<81"
+          wait %1
+      - name: Speak the lines
+        run: design/bin/python Scripts/voices/speak_cast.py takes ${{ matrix.part }} 8
+      - name: Measure the takes and keep the characters' voices
+        run: judge/bin/python Scripts/voices/judge_cast.py takes chosen ${{ matrix.part }} 8
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('takes/**') != ''
+        with:
+          name: takes-${{ matrix.part }}
+          path: |
+            takes
+            chosen
+          retention-days: 14

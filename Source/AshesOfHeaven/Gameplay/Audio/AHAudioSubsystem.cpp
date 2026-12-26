@@ -6,9 +6,11 @@
 #include "Gameplay/Chapter/AHChapterSubsystem.h"
 #include "Gameplay/Chapter/AHChapterTypes.h"
 #include "Gameplay/Chapter/AHDialogueSubsystem.h"
+#include "Platform/AHPlayerPreferences.h"
 #include "Components/AudioComponent.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/PackageName.h"
 
 void UAHAudioSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -47,6 +49,7 @@ void UAHAudioSubsystem::Deinitialize()
 	FadingEnvironmentComponent = nullptr;
 	ActiveEnvironmentId = NAME_None;
 	AudioPalette = nullptr;
+	ResolvedCues.Reset();
 	bAudioPaletteReady = false;
 	Super::Deinitialize();
 }
@@ -58,6 +61,7 @@ void UAHAudioSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		return;
 	}
+	AHPlayerPreferences::ApplyMasterVolume();
 	if (UAHChapterSubsystem* Chapter = InWorld.GetGameInstance() ? InWorld.GetGameInstance()->GetSubsystem<UAHChapterSubsystem>() : nullptr)
 	{
 		// The game instance is attached by BeginPlay, but may not exist at Initialize.
@@ -104,11 +108,54 @@ USoundBase* UAHAudioSubsystem::ResolveAuthoredCue(EAHAudioCue Cue)
 	{
 		return nullptr;
 	}
+	if (const TObjectPtr<USoundBase>* Known = ResolvedCues.Find(Cue))
+	{
+		return *Known;
+	}
+	USoundBase* Sound = nullptr;
 	if (const TSoftObjectPtr<USoundBase>* Entry = AudioPalette->Events.Find(GetSemanticEventName(Cue)))
 	{
-		return Entry->LoadSynchronous();
+		// The recorded library is licensed and kept out of the repository, so a build made from a
+		// clean checkout does not have it. Those builds used to have a silent rifle.
+		if (IsRealSound(Entry->ToSoftObjectPath()) && (Entry->Get() || FPackageName::DoesPackageExist(Entry->GetLongPackageName())))
+		{
+			Sound = Entry->LoadSynchronous();
+		}
+		if (!Sound)
+		{
+			if (const TCHAR* BuiltIn = GetBuiltInCuePath(Cue))
+			{
+				Sound = LoadObject<USoundBase>(nullptr, BuiltIn);
+				UE_LOG(LogAshesOfHeaven, Display, TEXT("[Audio] %s uses the built-in sound %s"),
+					*GetSemanticEventName(Cue).ToString(), *GetNameSafe(Sound));
+			}
+		}
 	}
-	return nullptr;
+	ResolvedCues.Add(Cue, Sound);
+	return Sound;
+}
+
+bool UAHAudioSubsystem::IsRealSound(const FSoftObjectPath& Path)
+{
+	const FString Package = Path.GetLongPackageName();
+	return !Package.StartsWith(TEXT("/Game/Ashes/Audio/Weapons/M91/")) || Package.EndsWith(TEXT("/SC_M91_Fire"));
+}
+
+const TCHAR* UAHAudioSubsystem::GetBuiltInCuePath(EAHAudioCue Cue)
+{
+	switch (Cue)
+	{
+	case EAHAudioCue::Shot: return TEXT("/Game/Ashes/Audio/Cues/SC_M91_Fire.SC_M91_Fire");
+	case EAHAudioCue::Reload: return TEXT("/Game/Ashes/Audio/Cues/SC_M91_Reload.SC_M91_Reload");
+	case EAHAudioCue::Empty: return TEXT("/Game/Ashes/Audio/Cues/SC_M91_Empty.SC_M91_Empty");
+	case EAHAudioCue::Impact: return TEXT("/Game/Ashes/Audio/Cues/SC_M91_Impact.SC_M91_Impact");
+	case EAHAudioCue::Melee: return TEXT("/Game/Ashes/Audio/Cues/SC_Combat_Melee.SC_Combat_Melee");
+	case EAHAudioCue::Grenade: return TEXT("/Game/Ashes/Audio/Cues/SC_Combat_Grenade.SC_Combat_Grenade");
+	case EAHAudioCue::Pickup: return TEXT("/Game/Ashes/Audio/Cues/SC_UI_Pickup.SC_UI_Pickup");
+	case EAHAudioCue::Footstep: return TEXT("/Game/Ashes/Audio/Cues/SC_SciFi_MetalStep.SC_SciFi_MetalStep");
+	// There is no built-in running loop; single footsteps carry a sprint instead.
+	default: return nullptr;
+	}
 }
 
 USoundBase* UAHAudioSubsystem::ResolveAuthoredEnvironment(FName EnvironmentId)
@@ -157,11 +204,22 @@ FName UAHAudioSubsystem::GetEnvironmentForStage(EAHChapterStage Stage)
 
 void UAHAudioSubsystem::HandleChapterStageChanged(EAHChapterStage Stage)
 {
+	PlayEnvironment(GetEnvironmentForStage(Stage));
+}
+
+void UAHAudioSubsystem::PlayStageEnvironment()
+{
+	const UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+	const UAHChapterSubsystem* Chapter = GameInstance ? GameInstance->GetSubsystem<UAHChapterSubsystem>() : nullptr;
+	PlayEnvironment(Chapter ? GetEnvironmentForStage(Chapter->GetStage()) : NAME_None);
+}
+
+void UAHAudioSubsystem::PlayEnvironment(FName EnvironmentId)
+{
 	if (!GetWorld() || IsRunningCommandlet())
 	{
 		return;
 	}
-	const FName EnvironmentId = GetEnvironmentForStage(Stage);
 	if (EnvironmentId == ActiveEnvironmentId && IsValid(ActiveEnvironmentComponent) && ActiveEnvironmentComponent->IsPlaying())
 	{
 		return;
@@ -187,9 +245,12 @@ void UAHAudioSubsystem::HandleChapterStageChanged(EAHChapterStage Stage)
 		ActiveEnvironmentId = EnvironmentId;
 		if (ActiveEnvironmentComponent)
 		{
-			ActiveEnvironmentComponent->FadeIn(1.5f, bDialogueActive ? 0.16f : 0.35f);
+			// While the opening story holds the dialogue back, its narrator speaks over the bed.
+			const UAHDialogueSubsystem* Dialogue = GetWorld()->GetSubsystem<UAHDialogueSubsystem>();
+			const bool bStory = Dialogue && Dialogue->IsHeld();
+			ActiveEnvironmentComponent->FadeIn(1.5f, bStory ? 0.24f : bDialogueActive ? 0.16f : 0.35f);
 		}
-		UE_LOG(LogAshesOfHeaven, Display, TEXT("[Phase4.4][Audio] Stage=%s Environment=%s Asset=%s"), *UEnum::GetValueAsString(Stage), *EnvironmentId.ToString(), *GetNameSafe(Environment));
+		UE_LOG(LogAshesOfHeaven, Display, TEXT("[Phase4.4][Audio] Environment=%s Asset=%s"), *EnvironmentId.ToString(), *GetNameSafe(Environment));
 	}
 	else
 	{

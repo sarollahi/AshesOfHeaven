@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "UObject/SoftObjectPath.h"
 #include "AHAudioSubsystem.generated.h"
 
 class UAHAudioPaletteData;
@@ -54,13 +55,26 @@ public:
 	/** NAME_None deliberately leaves the cold open and completed chapter in silence. */
 	static FName GetEnvironmentForStage(EAHChapterStage Stage);
 
+	/** The sound bed under a picture that is not part of a stage; NAME_None fades to silence. */
+	void PlayEnvironment(FName EnvironmentId);
+	/** Back to the bed of the stage the chapter is in. */
+	void PlayStageEnvironment();
+
 	/** The authored sound itself, for callers that manage their own component - a loop
 	 *  cannot go through PlayWorldCue, which is fire-and-forget. */
 	USoundBase* GetAuthoredCueSound(EAHAudioCue Cue) { return ResolveAuthoredCue(Cue); }
 
+	/**
+	 * False for the first reload, empty and impact sounds of the M91: these three assets are copies of
+	 * its shot, so an empty rifle fired and every hit of an enemy was a second gunshot.
+	 */
+	static bool IsRealSound(const FSoftObjectPath& Path);
+
 private:
 	FName GetSemanticEventName(EAHAudioCue Cue) const;
 	USoundBase* ResolveAuthoredCue(EAHAudioCue Cue);
+	/** The project's own sound for an event whose recording is not part of this copy of the game. */
+	static const TCHAR* GetBuiltInCuePath(EAHAudioCue Cue);
 	USoundBase* ResolveAuthoredEnvironment(FName EnvironmentId);
 	UFUNCTION()
 	void HandleChapterStageChanged(EAHChapterStage Stage);
@@ -78,6 +92,10 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UAHAudioPaletteData> AudioPalette;
+
+	/** Looked up once each: a missing file would otherwise be searched for on every shot. */
+	UPROPERTY(Transient)
+	TMap<EAHAudioCue, TObjectPtr<USoundBase>> ResolvedCues;
 
 	bool bAudioPaletteReady = false;
 };

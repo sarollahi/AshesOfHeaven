@@ -14,6 +14,10 @@
 #include "Gameplay/Combat/AHInventoryComponent.h"
 #include "Gameplay/Checkpoints/AHCheckpointSubsystem.h"
 #include "Gameplay/Encounters/AHCombatEncounter.h"
+#include "Gameplay/Characters/AHSoldierArmor.h"
+#include "Gameplay/Characters/AHStoryPeople.h"
+#include "Gameplay/Level/AHHallShell.h"
+#include "Gameplay/Level/AHSceneryStains.h"
 #include "Gameplay/Combat/AHCombatantCharacter.h"
 #include "Gameplay/Enemies/AHEnemyAssetSubsystem.h"
 #include "Gameplay/Enemies/AHEnemyDefinition.h"
@@ -37,6 +41,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/VolumetricCloudComponent.h"
+#include "Engine/DamageEvents.h"
 #include "Engine/PostProcessVolume.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/TextRenderComponent.h"
@@ -55,6 +60,8 @@
 #include "Engine/TextRenderActor.h"
 #include "Engine/Level.h"
 #include "Engine/LevelStreamingDynamic.h"
+#include "Gameplay/Level/AHSceneryCollision.h"
+#include "Gameplay/Map/AHTacticalMapSubsystem.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Engine/Engine.h"
@@ -1054,6 +1061,10 @@ void AAHChapterOneDirector::BeginFailsafeExpiryFailure()
 	UE_LOG(LogAshesOfHeaven, Warning, TEXT("[Chapter][Failsafe] mission_failed reason=transmission_complete stage=%s"), *UEnum::GetValueAsString(GetCurrentStage()));
 	if (APlayerController* Controller = UGameplayStatics::GetPlayerController(GetWorld(), 0))
 	{
+		if (AAHCombatPlayerController* Player = Cast<AAHCombatPlayerController>(Controller))
+		{
+			Player->ShowTransmission();
+		}
 		if (AAHCombatHUD* HUD = Cast<AAHCombatHUD>(Controller->GetHUD()))
 		{
 			HUD->ShowMissionFailed(FText::FromString(TEXT("SIGNAL TRANSMISSION COMPLETE")));
@@ -1092,6 +1103,19 @@ void AAHChapterOneDirector::FinishDestructionSequence()
 	CompleteCurrentObjective();
 }
 
+namespace AHCathedralDeck
+{
+	constexpr float Start = 14000.0f;
+	constexpr float End = 25200.0f;
+	constexpr float Top = 790.0f;
+
+	/** A walkway over the void, opening out for the terminal chamber and the escape. */
+	constexpr float HalfWidthAt(float X)
+	{
+		return X < 17200.0f ? 300.0f : 600.0f;
+	}
+}
+
 void AAHChapterOneDirector::BuildGreybox()
 {
 	SpawnGreyboxLighting();
@@ -1102,6 +1126,26 @@ void AAHChapterOneDirector::BuildGreybox()
 	// Rear boundary behind the player spawn (X=-1400): the collision floor ends at X=-2000,
 	// so without this wall the player can simply walk backwards off the world.
 	SpawnBlock(FVector(-2150.0f, 0.0f, 150.0f), FVector(0.6f, 40.0f, 4.0f));
+	// The level ends here on both sides. The floor stops at Y=2000, and a body that crossed the
+	// edge fell until the recovery check caught it.
+	for (const float Side : {-1.0f, 1.0f})
+	{
+		SpawnBlock(FVector(14500.0f, Side * 1990.0f, 550.0f), FVector(330.0f, 0.2f, 12.0f));
+		// Under the Cathedral the ground is a void with no way out, so the gate closes it off.
+		SpawnBlock(FVector(12300.0f, Side * 1230.0f, 550.0f), FVector(0.4f, 15.0f, 12.0f));
+	}
+	BuildCathedralSpatialRoute();
+	SpawnLabel(FVector(300.0f, -1180.0f, 300.0f), TEXT("EREBUS\nTEN YEARS EARLIER"), FColor(220, 220, 220));
+	SpawnLabel(FVector(3600.0f, -1180.0f, 300.0f), TEXT("TRANSIT STATION"), FColor(120, 180, 220));
+	SpawnLabel(FVector(7000.0f, -1180.0f, 300.0f), TEXT("OPEN BATTLEFIELD"), FColor(220, 140, 80));
+	SpawnLabel(FVector(13000.0f, -1600.0f, 2600.0f), TEXT("CATHEDRAL"), FColor(160, 120, 255));
+	SpawnLabel(FVector(30000.0f, -1000.0f, 400.0f), TEXT("TEN YEARS LATER"), FColor(120, 220, 190));
+}
+
+void AAHChapterOneDirector::BuildFallbackCover()
+{
+	// Collision for the primitive art only. With the authored levels loaded the scenery itself is
+	// solid, and these would be walls nobody can see.
 	for (int32 Index = 0; Index < 14; ++Index)
 	{
 		const float X = -650.0f + Index * 1150.0f;
@@ -1122,13 +1166,115 @@ void AAHChapterOneDirector::BuildGreybox()
 	SpawnBlock(FVector(18000.0f, 0.0f, 1800.0f), FVector(0.7f, 17.0f, 16.0f), FRotator::ZeroRotator, CathedralMaterial);
 	SpawnBlock(FVector(21500.0f, 1000.0f, 600.0f), FVector(0.8f, 13.0f, 6.0f), FRotator::ZeroRotator, CathedralMaterial);
 	SpawnBlock(FVector(26000.0f, 0.0f, 300.0f), FVector(0.5f, 14.0f, 3.0f));
-	BuildCathedralSpatialRoute();
-	SpawnLabel(FVector(300.0f, -1180.0f, 300.0f), TEXT("EREBUS\nTEN YEARS EARLIER"), FColor(220, 220, 220));
-	SpawnLabel(FVector(3600.0f, -1180.0f, 300.0f), TEXT("TRANSIT STATION"), FColor(120, 180, 220));
-	SpawnLabel(FVector(7000.0f, -1180.0f, 300.0f), TEXT("OPEN BATTLEFIELD"), FColor(220, 140, 80));
-	SpawnLabel(FVector(13000.0f, -1600.0f, 2600.0f), TEXT("CATHEDRAL"), FColor(160, 120, 255));
-	SpawnLabel(FVector(30000.0f, -1000.0f, 400.0f), TEXT("TEN YEARS LATER"), FColor(120, 220, 190));
 	SpawnBattlefieldSimulation();
+}
+
+AStaticMeshActor* AAHChapterOneDirector::SpawnKitPiece(const TCHAR* MeshName, const FVector& Location, const FRotator& Rotation, const FVector& Scale)
+{
+	const FString Path = FString::Printf(TEXT("/Game/Ashes/Environment/Erebus/Meshes/%s.%s"), MeshName, MeshName);
+	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *Path);
+	AStaticMeshActor* Piece = Mesh && GetWorld()
+		? GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), FTransform(Rotation, Location, Scale)) : nullptr;
+	if (!Piece)
+	{
+		++FailedMeshLoads;
+		++MissingPresentationAssets;
+		UE_LOG(LogAshesOfHeaven, Error, TEXT("[Scenery] kit piece unavailable: %s"), *Path);
+		return nullptr;
+	}
+	// Mobility first, see SpawnVisualShape. The kit carries its own materials.
+	Piece->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+	Piece->GetStaticMeshComponent()->SetStaticMesh(Mesh);
+	Piece->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Piece->GetStaticMeshComponent()->SetCanEverAffectNavigation(false);
+	Piece->Tags.Add(FName(TEXT("Phase4Presentation")));
+	const FName ZoneId = ResolvePresentationZone(Location);
+	if (ZoneId != NAME_None)
+	{
+		Piece->Tags.Add(FName(*FString::Printf(TEXT("AH.Zone.%s"), *ZoneId.ToString())));
+	}
+	++PresentationActorCount;
+	return Piece;
+}
+
+void AAHChapterOneDirector::BuildPlayableScenery()
+{
+	if (bErebusAuthoredZoneActive)
+	{
+		// The authored ground stops at X=8400; the vehicle section drove over nothing.
+		for (const float X : {9400.0f, 11600.0f})
+		{
+			int32 Turn = 0;
+			for (const float Y : {-5400.0f, -3200.0f, -1100.0f, 1100.0f, 3200.0f, 5400.0f})
+			{
+				SpawnKitPiece(TEXT("SM_Erebus_MudBase_A"), FVector(X, Y, -74.0f), FRotator(0.0f, 90.0f * Turn++, 0.0f), FVector::OneVector);
+			}
+		}
+		// The road carries on to the Cathedral, laid flush so the vehicle has nothing to climb.
+		for (int32 Index = 0; Index < 10; ++Index)
+		{
+			SpawnKitPiece(TEXT("SM_Erebus_RoadSlab_Cracked_A"), FVector(6700.0f + Index * 500.0f, Index % 2 == 0 ? -18.0f : 22.0f, -85.0f),
+				FRotator(0.0f, 90.0f * (Index % 4) + (Index % 3 - 1) * 2.0f, 0.0f), FVector(1.0f, 1.0f, 1.0f));
+		}
+		for (const AHSceneryCollision::FKitPiece& Piece : AHSceneryCollision::GetDressing())
+		{
+			SpawnKitPiece(Piece.Mesh, Piece.Location, Piece.Rotation, Piece.Scale);
+		}
+	}
+	if (IsAuthoredZoneActive(FName(TEXT("Cathedral"))))
+	{
+		BuildCathedralDeckVisuals();
+	}
+
+	const AHSceneryCollision::FResult Result = AHSceneryCollision::Apply(GetWorld());
+	const AHSceneryStains::FResult Stains = AHSceneryStains::Apply(GetWorld());
+	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Scenery] stains softened=%d hidden=%d"), Stains.Softened, Stains.Hidden);
+	// The route must stay open whatever the art does. A piece that still stands in it stops being
+	// solid instead of ending the game, and the log names it.
+	TArray<UStaticMeshComponent*> Obstructions;
+	AHSceneryCollision::FindRouteObstructions(GetWorld(), Obstructions);
+	for (UStaticMeshComponent* Obstruction : Obstructions)
+	{
+		UE_LOG(LogAshesOfHeaven, Warning, TEXT("[Scenery] on the route, left passable: %s at %s"),
+			*GetNameSafe(Obstruction->GetStaticMesh()), *Obstruction->GetComponentLocation().ToCompactString());
+		Obstruction->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Obstruction->SetCanEverAffectNavigation(false);
+	}
+	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Scenery] solid=%d moved=%d removed=%d obstructions=%d"),
+		Result.Solid, Result.Moved, Result.Removed, Obstructions.Num());
+	if (UAHTacticalMapSubsystem* Map = GetWorld()->GetSubsystem<UAHTacticalMapSubsystem>())
+	{
+		Map->BeginSurvey();
+	}
+}
+
+void AAHChapterOneDirector::BuildCathedralDeckVisuals()
+{
+	// Visible twin of the raised route in BuildCathedralSpatialRoute. The authored floor stopped at
+	// X=22650, so the last stretch of the escape was walked on air. AHHallShell lays a modelled
+	// walkway instead when its meshes are installed.
+	if (AAHHallShell::IsInstalled(TEXT("Halls/Cathedral_DeckWide")))
+	{
+		return;
+	}
+	for (const FVector2D& Section : {FVector2D(14000.0, 17220.0), FVector2D(19860.0, 25200.0)})
+	{
+		const float HalfWidth = AHCathedralDeck::HalfWidthAt(static_cast<float>(Section.X) + 10.0f);
+		for (double X = Section.X; X < Section.Y; X += 780.0)
+		{
+			SpawnKitPiece(TEXT("SM_Erebus_GroundSlab_A"), FVector(FMath::Min(X + 400.0, Section.Y - 400.0), 0.0, AHCathedralDeck::Top - 28.0f),
+				FRotator::ZeroRotator, FVector(1.0f, HalfWidth / 400.0f, 1.0f));
+		}
+	}
+	// A low wall along both edges, matching the solid rail.
+	for (const float Side : {-1.0f, 1.0f})
+	{
+		for (float X = AHCathedralDeck::Start + 587.0f; X < AHCathedralDeck::End; X += 1160.0f)
+		{
+			SpawnKitPiece(TEXT("SM_Erebus_TrenchWall_A"), FVector(X, Side * (AHCathedralDeck::HalfWidthAt(X) + 40.0f), AHCathedralDeck::Top - 4.0f),
+				FRotator(0.0f, Side > 0.0f ? 180.0f : 0.0f, 0.0f), FVector(1.0f, 1.0f, 0.42f));
+		}
+	}
 }
 
 void AAHChapterOneDirector::BuildStageAnchors()
@@ -1173,12 +1319,31 @@ void AAHChapterOneDirector::BuildCathedralSpatialRoute()
 	// A raised, continuous route connects the Manticore approach to the terminal and
 	// escape. Every surface has one deliberate top at Z=790; the lower approach is a
 	// continuous walkable ramp from the ground-level vehicle drop-off.
-	const FVector CathedralOrigin(14500.0f, 0.0f, 790.0f);
-	for (int32 Index = 0; Index < 16; ++Index)
+	// The escape fight spawns 2.6 m off the centre line, which was past the edge of the old
+	// three-metre deck: those enemies dropped into the void.
+	constexpr float Step = 200.0f;
+	for (float X = AHCathedralDeck::Start; X < AHCathedralDeck::End; X += Step)
 	{
-		const float X = CathedralOrigin.X - 150.0f + Index * 700.0f;
-		SpawnBlock(FVector(X, CathedralOrigin.Y, CathedralOrigin.Z - 50.0f), FVector(7.0f, 3.0f, 1.0f), FRotator::ZeroRotator, HumanMetalMaterial);
+		const float HalfWidth = AHCathedralDeck::HalfWidthAt(X + Step * 0.5f);
+		float Length = Step;
+		while (X + Length < AHCathedralDeck::End && AHCathedralDeck::HalfWidthAt(X + Length + Step * 0.5f) == HalfWidth)
+		{
+			Length += Step;
+		}
+		const float Centre = X + Length * 0.5f;
+		SpawnBlock(FVector(Centre, 0.0f, AHCathedralDeck::Top - 50.0f), FVector(Length / 100.0f, HalfWidth / 50.0f, 1.0f), FRotator::ZeroRotator, HumanMetalMaterial);
+		for (const float Side : {-1.0f, 1.0f})
+		{
+			SpawnBlock(FVector(Centre, Side * (HalfWidth + 20.0f), AHCathedralDeck::Top + 60.0f), FVector(Length / 100.0f, 0.4f, 1.2f));
+		}
+		X += Length - Step;
 	}
+	for (const float Side : {-1.0f, 1.0f})
+	{
+		// Rail across the step where the walkway opens out into the chamber.
+		SpawnBlock(FVector(17185.0f, Side * 480.0f, AHCathedralDeck::Top + 60.0f), FVector(0.3f, 3.2f, 1.2f));
+	}
+	SpawnBlock(FVector(AHCathedralDeck::End + 20.0f, 0.0f, AHCathedralDeck::Top + 100.0f), FVector(0.4f, 13.0f, 3.0f));
 	const FVector RampStart(11400.0f, 0.0f, -50.0f);
 	const FVector RampEnd(14000.0f, 0.0f, 790.0f);
 	const FRotator RampRotation = FRotationMatrix::MakeFromX(RampEnd - RampStart).Rotator();
@@ -1186,9 +1351,12 @@ void AAHChapterOneDirector::BuildCathedralSpatialRoute()
 		FVector(FVector::Distance(RampStart, RampEnd) / 100.0f, 6.0f, 0.5f), RampRotation, HumanMetalMaterial);
 	// SpawnBlock is collision-only; the accessible replacement must also be visible
 	// when the authored Cathedral sublevel suppresses the fallback art builder.
-	SpawnVisualShape(TEXT("/Game/Ashes/Presentation/Meshes/SM_AH_Cube.SM_AH_Cube"),
-		(RampStart + RampEnd) * 0.5f - RampRotation.RotateVector(FVector(0, 0, 25)),
-		FVector(FVector::Distance(RampStart, RampEnd) / 100.0f, 6.0f, 0.5f), RampRotation, HumanMetalMaterial);
+	if (!AAHHallShell::IsInstalled(TEXT("Halls/Cathedral_Stair")))
+	{
+		SpawnVisualShape(TEXT("/Game/Ashes/Presentation/Meshes/SM_AH_Cube.SM_AH_Cube"),
+			(RampStart + RampEnd) * 0.5f - RampRotation.RotateVector(FVector(0, 0, 25)),
+			FVector(FVector::Distance(RampStart, RampEnd) / 100.0f, 6.0f, 0.5f), RampRotation, HumanMetalMaterial);
+	}
 }
 
 void AAHChapterOneDirector::BuildVisualArtTargets()
@@ -1201,18 +1369,18 @@ void AAHChapterOneDirector::BuildVisualArtTargets()
 
 	// Runtime-tinted variants of the authored masters. One palette, created once; every
 	// zone builder pulls from these so the whole chapter shares one material response.
-	MudMaterial = MakeTintedMaterial(ConcreteMaterial, FLinearColor(0.045f, 0.042f, 0.037f), 0.62f, 0.30f, 0.65f);
+	MudMaterial = MakeTintedMaterial(ConcreteMaterial, FLinearColor(0.045f, 0.042f, 0.037f), 0.62f, 0.30f, 0.26f);
 	// Vertical surfaces must stay dry: wet roughness on walls mirrors the pale horizon sky
 	// and reads as glowing teal panels in the war gloom.
-	WallConcreteMaterial = MakeTintedMaterial(ConcreteMaterial, FLinearColor(0.052f, 0.050f, 0.046f), 0.82f, 0.0f, 0.70f);
+	WallConcreteMaterial = MakeTintedMaterial(ConcreteMaterial, FLinearColor(0.052f, 0.050f, 0.046f), 0.82f, 0.0f, 0.28f);
 	PuddleMaterial = MakeTintedMaterial(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Ashes/Materials/M_Glass.M_Glass")), FLinearColor(0.010f, 0.012f, 0.016f), 0.04f, 1.0f);
 	RuinSilhouetteMaterial = MakeTintedMaterial(VeilObsidianMaterial, FLinearColor(0.014f, 0.015f, 0.017f), 0.85f);
 	BannerClothMaterial = MakeTintedMaterial(VeilObsidianMaterial, FLinearColor(0.030f, 0.030f, 0.032f), 0.95f);
-	BannerEmblemMaterial = MakeTintedMaterial(HumanMetalMaterial, FLinearColor(0.42f, 0.43f, 0.40f), 0.85f, -1.0f, 0.35f, 0.08f);
-	DarkStructureMaterial = MakeTintedMaterial(HumanMetalMaterial, FLinearColor(0.055f, 0.058f, 0.060f), 0.68f, 0.0f, 0.50f);
+	BannerEmblemMaterial = MakeTintedMaterial(HumanMetalMaterial, FLinearColor(0.42f, 0.43f, 0.40f), 0.85f, -1.0f, 0.14f, 0.08f);
+	DarkStructureMaterial = MakeTintedMaterial(HumanMetalMaterial, FLinearColor(0.055f, 0.058f, 0.060f), 0.68f, 0.0f, 0.20f);
 
-	// These are non-colliding presentation layers over the proven Phase 3 layout. The
-	// gameplay blocks, triggers, checkpoints and nav data remain authoritative underneath.
+	// Presentation layers over the proven Phase 3 layout. They are placed without collision and
+	// BuildPlayableScenery makes them solid at the end; floors, triggers and checkpoints stay ours.
 	// Erebus prefers the authored streamed level (Phase 4.5 art recovery); the legacy
 	// primitive construction below stays as the packaged-safety fallback only.
 	// Each section prefers its authored streamed level and falls back to the runtime
@@ -1262,10 +1430,16 @@ void AAHChapterOneDirector::BuildVisualArtTargets()
 	// survives being saved into a streamed level.
 	BuildTransitSignage();
 	BuildCathedralGlyphs();
+	AAHHallShell::Build(GetWorld());
 	if (!IsAuthoredZoneActive(FName(TEXT("PresentDay"))))
 	{
 		BuildPresentDayArtTarget();
 	}
+	if (!bErebusAuthoredZoneActive)
+	{
+		BuildFallbackCover();
+	}
+	BuildPlayableScenery();
 }
 
 namespace AHAuthoredPresentationZones
@@ -1583,7 +1757,7 @@ void AAHChapterOneDirector::BuildTransitStationArtTarget()
 	// A lit metal sign panel, not an emissive slab: from Objective 01 the emissive version
 	// reads as a glowing beige monolith on the horizon (Phase 4.4.2 capture finding); the
 	// pale emblem tint still glowed under the practical light, so the panel goes dark steel.
-	UMaterialInterface* SignPanelMaterial = MakeTintedMaterial(HumanMetalMaterial, FLinearColor(0.10f, 0.10f, 0.095f), 0.7f, 0.0f, 0.45f);
+	UMaterialInterface* SignPanelMaterial = MakeTintedMaterial(HumanMetalMaterial, FLinearColor(0.10f, 0.10f, 0.095f), 0.7f, 0.0f, 0.18f);
 	SpawnVisualShape(Cube, FVector(3495.0f, -645.0f, 700.0f), FVector(0.06f, 1.4f, 0.52f), FRotator::ZeroRotator, SignPanelMaterial);
 
 	// Civilian traces: a few abandoned cases and a control desk, not a prop carpet.
@@ -1617,9 +1791,17 @@ void AAHChapterOneDirector::BuildCathedralGlyphs()
 	// Runtime for the same reason as the Transit signage, plus one of its own: a glyph needs
 	// a dynamic emissive material instance, which a saved level cannot carry.
 	const FVector CathedralOrigin = AHChapterSpatial::GetStageDefinition(EAHChapterStage::CathedralApproach).StageAnchor;
-	SpawnCathedralGlyph(CathedralOrigin + FVector(1500.0f, -255.0f, 630.0f), 150.0f, 1.0f);
-	SpawnCathedralGlyph(CathedralOrigin + FVector(3100.0f, -255.0f, 920.0f), 95.0f, 0.72f);
-	SpawnCathedralGlyph(CathedralOrigin + FVector(3600.0f, -250.0f, 700.0f), 210.0f, 1.35f);
+	const TArray<FVector> Slabs = AAHHallShell::GetGlyphSpots();
+	for (const FVector& Slab : Slabs)
+	{
+		SpawnCathedralGlyph(Slab, 75.0f, 1.25f);
+	}
+	if (Slabs.IsEmpty())
+	{
+		SpawnCathedralGlyph(CathedralOrigin + FVector(1500.0f, -255.0f, 630.0f), 150.0f, 1.0f);
+		SpawnCathedralGlyph(CathedralOrigin + FVector(3100.0f, -255.0f, 920.0f), 95.0f, 0.72f);
+		SpawnCathedralGlyph(CathedralOrigin + FVector(3600.0f, -250.0f, 700.0f), 210.0f, 1.35f);
+	}
 	SpawnLabel(CathedralOrigin + FVector(1200.0f, -1320.0f, 1910.0f), TEXT("CATHEDRAL / INNER VOID"), FColor(190, 200, 232), 120.0f);
 }
 
@@ -1687,8 +1869,7 @@ void AAHChapterOneDirector::BuildPresentDayArtTarget()
 	SpawnVisualShape(Cube, FVector(29900.0f, 0.0f, 150.0f), FVector(2.3f, 1.0f, 0.12f), FRotator::ZeroRotator, HumanMetalMaterial);
 	SpawnVisualShape(Cube, FVector(29900.0f, 0.0f, 230.0f), FVector(0.12f, 0.82f, 0.72f), FRotator::ZeroRotator, HumanMetalMaterial);
 
-	// Existing mannequin assets are used as an honest character scaffold; final Lucian/Maya
-	// meshes, hair, paint, gauntlets and facial animation remain explicit external art work.
+	// Both get their own faces, see SpawnVisualCharacter; the mannequin only stands in for a missing one.
 	SpawnVisualCharacter(TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"), TEXT("/Game/Characters/Mannequins/Materials/Manny/MI_Manny_02_New.MI_Manny_02_New"), FVector(29780.0f, -240.0f, 120.0f), FRotator(0.0f, 180.0f, 0.0f), 1.0f, FName(TEXT("LucianPresentDay")));
 	SpawnVisualCharacter(TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple"), TEXT("/Game/Characters/Mannequins/Materials/Quinn/MI_Quinn_02.MI_Quinn_02"), FVector(30000.0f, 250.0f, 120.0f), FRotator(0.0f, 180.0f, 0.0f), 1.0f, FName(TEXT("MayaPresentDay")));
 	SpawnVisualLight(FVector(29700.0f, -500.0f, 500.0f), FLinearColor(0.52f, 0.64f, 1.0f), 700.0f, 900.0f);
@@ -1926,7 +2107,7 @@ void AAHChapterOneDirector::SpawnCathedralGlyph(const FVector& Location, float R
 		}
 	};
 	TagGlyphSegment(SpawnVisualShape(Cube, Location, FVector(0.08f, 0.08f, 0.80f * SafeScale), FRotator::ZeroRotator, EmissiveTechnologyMaterial));
-	TagGlyphSegment(SpawnVisualShape(Cube, Location, FVector(0.08f, 0.72f * SafeScale, 0.08f), FRotator(0.0f, 0.0f, 90.0f), EmissiveTechnologyMaterial));
+	TagGlyphSegment(SpawnVisualShape(Cube, Location, FVector(0.08f, 0.72f * SafeScale, 0.08f), FRotator::ZeroRotator, EmissiveTechnologyMaterial));
 	for (int32 Index = 0; Index < 8; ++Index)
 	{
 		const float Angle = Index * 45.0f;
@@ -2126,13 +2307,40 @@ ASkeletalMeshActor* AAHChapterOneDirector::SpawnVisualCharacter(const TCHAR* Mes
 			Instance->SetPosition(FMath::FRandRange(0.0f, Idle->GetPlayLength()), false);
 		}
 	}
-	if (Material)
-	{
-		Mesh->SetMaterial(0, Material);
-	}
 	if (DisplayId != NAME_None)
 	{
 		Character->Tags.Add(DisplayId);
+	}
+	// Whoever the story names shows a face. Without it, the armour and a closed helmet stand in.
+	if (DisplayId == TEXT("MayaSerrin") || DisplayId == TEXT("MayaPresentDay"))
+	{
+		if (!AHStoryPeople::Become(*Mesh, EAHStoryPerson::Maya))
+		{
+			FAHSoldierArmorLook Look;
+			Look.Plate = FLinearColor(0.110f, 0.120f, 0.130f);
+			AHSoldierArmor::Wear(*Mesh, Look);
+		}
+	}
+	else if (DisplayId == TEXT("LucianPresentDay") || DisplayId == TEXT("OtherLucian"))
+	{
+		FAHSoldierArmorLook Look;
+		Look.Plate = FLinearColor(0.022f, 0.023f, 0.026f);
+		Look.Trim = FLinearColor(0.012f, 0.012f, 0.014f);
+		Look.Cloth = FLinearColor(0.020f, 0.018f, 0.017f);
+		Look.bFieldPack = false;
+		if (DisplayId == TEXT("OtherLucian"))
+		{
+			Look.Visor = FLinearColor(0.16f, 0.52f, 0.62f);
+		}
+		// The Other Lucian wears the same face: the opening has shown the player that it is his own.
+		if (!AHStoryPeople::Become(*Mesh, EAHStoryPerson::Lucian, &Look))
+		{
+			AHSoldierArmor::Wear(*Mesh, Look);
+		}
+	}
+	else if (Material)
+	{
+		Mesh->SetMaterial(0, Material);
 	}
 	return Character;
 }
@@ -2225,7 +2433,7 @@ void AAHChapterOneDirector::BuildMissionActors()
 		SpawnCheckpoint(Checkpoint.Location, Checkpoint.CheckpointId);
 	}
 	SpawnFriendly(FVector(4800.0f, -240.0f, 120.0f), FName(TEXT("Kell")));
-	SpawnFriendly(FVector(5600.0f, 320.0f, 120.0f));
+	SpawnFriendly(FVector(5950.0f, 380.0f, 120.0f));
 	SpawnFriendly(FVector(6800.0f, -420.0f, 120.0f));
 }
 
@@ -2572,8 +2780,11 @@ void AAHChapterOneDirector::HandleEnemyLineupAssetsReady(FGuid RequestId, bool b
 	const float SpacingY = 190.0f;
 	const float FirstY = -120.0f - SpacingY * (Definitions.Num() - 1) * 0.5f;
 	int32 Index = 0;
-	for (UAHEnemyDefinition* Definition : Definitions)
+	for (UAHEnemyDefinition* Listed : Definitions)
 	{
+		// The same replacement the fights make for a body that did not come with this copy.
+		UAHEnemyDefinition* Definition = Listed && !Listed->IsBodyInstalled()
+			? UAHEncounterDirectorSubsystem::FindStandIn(Definitions) : Listed;
 		UClass* SpawnClass = Definition ? Definition->CombatClass.Get() : nullptr;
 		if (!SpawnClass)
 		{
@@ -2603,6 +2814,11 @@ void AAHChapterOneDirector::HandleEnemyLineupAssetsReady(FGuid RequestId, bool b
 			Movement->DisableMovement();
 			Movement->StopMovementImmediately();
 		}
+		// Bodies differ in size and nothing pulls them down here, so each is stood on the street.
+		constexpr float StreetGround = -50.0f;
+		FVector Standing = Subject->GetActorLocation();
+		Standing.Z = StreetGround + Subject->GetSimpleCollisionHalfHeight();
+		Subject->SetActorLocation(Standing, false, nullptr, ETeleportType::TeleportPhysics);
 		EnemyLineupSubjects.Add(Subject);
 
 		const USkeletalMeshComponent* Body = Subject->GetMesh();
@@ -2636,6 +2852,43 @@ void AAHChapterOneDirector::HandleEnemyLineupAssetsReady(FGuid RequestId, bool b
 			UE_LOG(LogAshesOfHeaven, Display,
 				TEXT("[Phase4][ArtTarget] enemy_lineup screenshot requested: %s"), *ShotPath);
 		}), 8.0f, false);
+	if (FParse::Param(FCommandLine::Get(), TEXT("ArtShoot")))
+	{
+		ShootEnemyLineup();
+	}
+}
+
+void AAHChapterOneDirector::ShootEnemyLineup()
+{
+	constexpr float ShootAt = 9.0f;
+	FTimerHandle KillHandle;
+	GetWorldTimerManager().SetTimer(KillHandle, FTimerDelegate::CreateWeakLambda(this,
+		[this]()
+		{
+			for (int32 Index = 0; Index < EnemyLineupSubjects.Num(); ++Index)
+			{
+				AAHCombatantCharacter* Subject = Cast<AAHCombatantCharacter>(EnemyLineupSubjects[Index].Get());
+				if (!Subject)
+				{
+					continue;
+				}
+				// Alternating sides, so the picture shows bodies falling with the shot.
+				FHitResult Hit;
+				Hit.ImpactPoint = Subject->GetActorLocation() + FVector(-15.0f, 0.0f, 25.0f);
+				Hit.Location = Hit.ImpactPoint;
+				const FVector Direction = FVector(1.0f, Index % 2 == 0 ? 0.6f : -0.6f, 0.0f).GetSafeNormal();
+				Subject->TakeDamage(10000.0f, FPointDamageEvent(10000.0f, Hit, Direction, nullptr), nullptr, nullptr);
+			}
+		}), ShootAt, false);
+
+	const float Moments[] { 0.3f, 0.7f, 1.2f, 3.0f };
+	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Moments); ++Index)
+	{
+		FTimerHandle PhotoHandle;
+		const FString ShotPath = FPaths::Combine(FPaths::ProjectSavedDir(), FString::Printf(TEXT("EnemyDeath_%d.png"), Index + 1));
+		GetWorldTimerManager().SetTimer(PhotoHandle, FTimerDelegate::CreateWeakLambda(this,
+			[ShotPath]() { FScreenshotRequest::RequestScreenshot(ShotPath, false, false); }), ShootAt + Moments[Index], false);
+	}
 }
 #endif
 
@@ -2844,27 +3097,8 @@ void AAHChapterOneDirector::SpawnManticore()
 	Manticore = GetWorld()->SpawnActor<AAHManticoreVehicle>(AAHManticoreVehicle::StaticClass(), AHChapterSpatial::GetStageDefinition(EAHChapterStage::ManticoreSection).ObjectiveTargetLocation, FRotator::ZeroRotator);
 	if (Manticore)
 	{
+		// Only its shape is needed, for driving against things; the vehicle brings its own model.
 		Manticore->VehicleMesh->SetStaticMesh(BlockMesh);
-		Manticore->VehicleMesh->SetMaterial(0, HumanMetalMaterial ? HumanMetalMaterial : BlockMaterial);
-		if (Manticore->HullArmor)
-		{
-			Manticore->HullArmor->SetMaterial(0, ConcreteMaterial ? ConcreteMaterial : BlockMaterial);
-		}
-		if (Manticore->TurretAssembly)
-		{
-			Manticore->TurretAssembly->SetMaterial(0, HumanMetalMaterial ? HumanMetalMaterial : BlockMaterial);
-		}
-		if (Manticore->MountedWeapon)
-		{
-			Manticore->MountedWeapon->SetMaterial(0, EmissiveTechnologyMaterial ? EmissiveTechnologyMaterial : HumanMetalMaterial);
-		}
-		for (UStaticMeshComponent* Wheel : Manticore->WheelVisuals)
-		{
-			if (Wheel)
-			{
-				Wheel->SetMaterial(0, VeilObsidianMaterial ? VeilObsidianMaterial : BlockMaterial);
-			}
-		}
 		Manticore->OnDriverEntered.AddDynamic(this, &AAHChapterOneDirector::HandleVehicleEntered);
 		Manticore->OnDriverExited.AddDynamic(this, &AAHChapterOneDirector::HandleVehicleExited);
 		Manticore->OnVehicleDestroyed.AddDynamic(this, &AAHChapterOneDirector::HandleVehicleDestroyed);
@@ -2888,19 +3122,25 @@ void AAHChapterOneDirector::SpawnGreyboxLighting()
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
+	// Ahead of the player and to the right, so the Cathedral stands dark against the sky. Of the angles
+	// tried against the real levels it is the best for the whole route: about 40% of the street and
+	// half of the battlefield are in the sun. Below 40 degrees the Cathedral's towers shade the entire
+	// battlefield.
+	const FRotator SunAngle(-48.0f, -150.0f, 0.0f);
 	if (ADirectionalLight* SunLight = GetWorld()->SpawnActor<ADirectionalLight>(
-		ADirectionalLight::StaticClass(), FVector(0.0f, 0.0f, 6000.0f), FRotator(-15.0f, -150.0f, 0.0f), SpawnParams))
+		ADirectionalLight::StaticClass(), FVector(0.0f, 0.0f, 6000.0f), SunAngle, SpawnParams))
 	{
 		SunLight->SetMobility(EComponentMobility::Movable);
 		// Re-assert the key angle after mobility: in-editor sessions have been observed
-		// with the spawn rotation replaced (pitch -61 toplight), which flattens the
-		// entire tonal recipe. The raking -15 pitch is load-bearing for the look.
-		SunLight->SetActorRotation(FRotator(-15.0f, -150.0f, 0.0f));
+		// with the spawn rotation replaced (pitch -61 toplight).
+		SunLight->SetActorRotation(SunAngle);
 		if (UDirectionalLightComponent* SunComponent = Cast<UDirectionalLightComponent>(SunLight->GetLightComponent()))
 		{
-			// A low, cloud-diffused key; exposure and local practicals are calibrated together.
-			SunComponent->SetIntensity(320.0f);
-			SunComponent->SetLightColor(FLinearColor(0.82f, 0.86f, 0.95f));
+			// A break in the storm: slightly warm against the cool sky, and about half of it reaches
+			// the ground. Dim for a sun, so the fires and lamps still count.
+			SunComponent->SetIntensity(150.0f);
+			SunComponent->SetLightColor(FLinearColor(1.0f, 0.89f, 0.76f));
+			SunComponent->CloudScatteredLuminanceScale = FLinearColor(0.45f, 0.52f, 0.64f);
 			SunComponent->SetAtmosphereSunLight(true);
 			SunComponent->SetCastShadows(true);
 			SunComponent->DynamicShadowCascades = 4;
@@ -2912,18 +3152,19 @@ void AAHChapterOneDirector::SpawnGreyboxLighting()
 	{
 		if (USkyAtmosphereComponent* Atmosphere = SkyAtmosphere->GetComponent())
 		{
-			// Overcast gray war sky, not a black void: packaged captures with heavy Mie
-			// absorption rendered the deck near-black with a visible sun disk. Scattering
-			// up, absorption down, multiscatter up = diffuse gray dome the clouds sit in.
+			// Grey rather than blue, at about the density of real air. The scale used to be 2.2, some
+			// twenty times that, and let less than one part in 25,000 of the sunlight through: no
+			// shadows, no lit side to anything, only an even grey.
 			Atmosphere->GroundAlbedo = FColor(60, 62, 66);
 			Atmosphere->RayleighScattering = FLinearColor(0.30f, 0.32f, 0.36f);
-			Atmosphere->RayleighScatteringScale = 2.2f;
+			Atmosphere->RayleighScatteringScale = 0.10f;
 			Atmosphere->MieScattering = FLinearColor(0.150f, 0.155f, 0.165f);
 			Atmosphere->MieScatteringScale = 0.6f;
 			Atmosphere->MieAbsorption = FLinearColor(0.007f, 0.008f, 0.009f);
 			Atmosphere->MieAbsorptionScale = 0.015f;
 			Atmosphere->MieAnisotropy = 0.75f;
-			Atmosphere->MultiScatteringFactor = 4.0f;
+			Atmosphere->MultiScatteringFactor = 1.0f;
+			Atmosphere->SkyLuminanceFactor = FLinearColor(0.65f, 0.80f, 1.05f);
 			Atmosphere->MarkRenderStateDirty();
 		}
 	}
@@ -2955,17 +3196,10 @@ void AAHChapterOneDirector::SpawnGreyboxLighting()
 			// Real-time capture sources ambient from the atmosphere; a static capture of an
 			// unlit scene would just bake black.
 			SkyComponent->SetRealTimeCapture(true);
-			// The only midtone knob that is nearly free on the fog aperture: a SkyLight is a
-			// lighting-only actor, so it lifts road and walls without rendering the sky the
-			// aperture is made of (that is SkyAtmosphere + VolumetricCloud, untouched). At 0.75
-			// the ground was receiving ~7 lux against surfaces returning 1% of it, which is what
-			// put 75% of the frame below V=0.08.
-			// Back to 1.30, and it stays there. 1.30 -> 1.65 was measured in isolation and moved
-			// the frame median by less than one 8-bit code value: auto-exposure is free to adapt
-			// between 0.03 and 3.0 EV100, so it meters away whatever extra light is added. Adding
-			// SkyLight is a dead lever for tone here; it only costs Lumen. The exposure target and
-			// the tone curve are the levers that survive metering.
-			SkyComponent->SetIntensity(1.30f);
+			// Sets how dark the shade is compared with the sun. It did nothing visible while the haze
+			// blocked the sun, because then it was the only light and exposure cancelled any change.
+			SkyComponent->SetIntensity(4.5f);
+			SkyComponent->SetLightColor(FLinearColor(0.61f, 0.77f, 1.0f));
 			// Grey uplight instead of a second directional: lifts vertical architecture
 			// without competing for the single forward-shading directional slot (the
 			// competition warning renders on screen in Development builds).
@@ -3005,30 +3239,30 @@ void AAHChapterOneDirector::SpawnGreyboxLighting()
 		}
 	}
 
-	// One unbound post volume unifies grade across the chapter: restrained saturation,
-	// slight contrast, low bloom so emissives stay embers rather than neon.
+	// One unbound post volume unifies grade across the chapter: slight contrast and saturation,
+	// low bloom so emissives stay embers rather than neon.
 	if (APostProcessVolume* Post = GetWorld()->SpawnActor<APostProcessVolume>(APostProcessVolume::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams))
 	{
 		Post->bUnbound = true;
 		Post->BlendWeight = 1.0f;
 		Post->Settings.bOverride_ColorSaturation = true;
-		Post->Settings.ColorSaturation = FVector4(0.88f, 0.90f, 0.96f, 1.0f);
+		Post->Settings.ColorSaturation = FVector4(1.10f, 1.10f, 1.10f, 1.0f);
 		Post->Settings.bOverride_ColorContrast = true;
-		Post->Settings.ColorContrast = FVector4(1.02f, 1.02f, 1.02f, 1.0f);
+		Post->Settings.ColorContrast = FVector4(1.05f, 1.05f, 1.05f, 1.0f);
 		Post->Settings.bOverride_BloomIntensity = true;
 		Post->Settings.BloomIntensity = 0.42f;
 		Post->Settings.bOverride_VignetteIntensity = true;
 		Post->Settings.VignetteIntensity = 0.20f;
-		// EV100 range for the 320-lux key. Preserve practical-light color and readable
-		// foreground shadows while the sky retains a darker storm ceiling.
+		// The low end is for the station and the Cathedral, which are lit by their own lamps. The
+		// high end is the sunlit street.
 		Post->Settings.bOverride_AutoExposureMinBrightness = true;
 		Post->Settings.AutoExposureMinBrightness = 3.2f;
 		Post->Settings.bOverride_AutoExposureMaxBrightness = true;
-		Post->Settings.AutoExposureMaxBrightness = 6.0f;
+		Post->Settings.AutoExposureMaxBrightness = 7.0f;
 		Post->Settings.bOverride_FilmToe = true;
-		Post->Settings.FilmToe = 0.40f;
+		Post->Settings.FilmToe = 0.45f;
 		Post->Settings.bOverride_AutoExposureBias = true;
-		Post->Settings.AutoExposureBias = 0.35f;
+		Post->Settings.AutoExposureBias = -0.1f;
 	}
 
 	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Phase4.5][Presentation] lighting profile=ErebusWar clouds=volumetric fog=volumetric post=graded"));

@@ -495,9 +495,9 @@ def _author_enemy(name, spec, manifest):
             capacitor_mesh=_load("/Game/Ashes/Presentation/Meshes/SM_AH_Cube.SM_AH_Cube"),
             capacitor_material=_load("/Game/Ashes/Materials/M_VeilObsidian.M_VeilObsidian"),
             shot_sound=_load("/Game/Ashes/Audio/Cues/%s.%s" % (shot_cue, shot_cue)),
-            reload_sound=_load("/Game/Ashes/Audio/Weapons/M91/SC_M91_Reload.SC_M91_Reload"),
-            empty_sound=_load("/Game/Ashes/Audio/Weapons/M91/SC_M91_Empty.SC_M91_Empty"),
-            impact_sound=_load("/Game/Ashes/Audio/Weapons/M91/SC_M91_Impact.SC_M91_Impact"),
+            reload_sound=_load("/Game/Ashes/Audio/Cues/SC_M91_Reload.SC_M91_Reload"),
+            empty_sound=_load("/Game/Ashes/Audio/Cues/SC_M91_Empty.SC_M91_Empty"),
+            impact_sound=_load("/Game/Ashes/Audio/Cues/SC_M91_Impact.SC_M91_Impact"),
         )
 
     visuals = {

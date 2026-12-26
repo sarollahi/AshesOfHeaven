@@ -21,11 +21,14 @@ class UPointLightComponent;
 class UNiagaraSystem;
 class UAHAudioPaletteData;
 struct FStreamableHandle;
+struct FAHFallRequest;
+struct FAHFallSurface;
+enum class EAHShotResult : uint8;
 class UAHCorpseManagerSubsystem;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FiveParams(FAHCombatDamageFeedbackDelegate, float, Damage, bool, bHeadshot, bool, bArmorHit, bool, bArmorBroken, float, DirectionAngle);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAHCombatantDeathDelegate);
-DECLARE_MULTICAST_DELEGATE_TwoParams(FAHWeaponShotNativeDelegate, const FHitResult&, bool);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FAHWeaponShotNativeDelegate, const FHitResult&, EAHShotResult);
 
 UCLASS(Abstract)
 class ASHESOFHEAVEN_API AAHCombatantCharacter : public AAshesOfHeavenCharacter, public IAHInteractable
@@ -216,7 +219,7 @@ public:
 	void SetAimSpreadPenaltyDegrees(float Degrees) { AimSpreadPenaltyDegrees = FMath::Max(0.0f, Degrees); }
 	void SetAimingDownSights(bool bNewAiming);
 	void ApplyCameraRecoil(float Vertical, float Horizontal);
-	void NotifyWeaponShot(const FHitResult& Hit, bool bHit);
+	void NotifyWeaponShot(const FHitResult& Hit, EAHShotResult Result);
 
 	/** Applies an already-streamed immutable definition before deferred spawning finishes. */
 	virtual void ApplyEnemyDefinition(UAHEnemyDefinition* Definition);
@@ -268,6 +271,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Combat", meta=(ClampMin=0.0))
 	float CorpseLifeSpan = 30.0f;
 
+	/** Whether this body is a soldier in armour rather than a creature or an unseen first person body. */
+	virtual bool WearsFieldArmor() const { return false; }
 	void ApplyFactionAppearance();
 	/** Places and dims the fill relative to the body it is lighting. A fixed offset points a
 	 *  point light at the chest of a two-metre soldier and buries it inside a hound's back,
@@ -284,9 +289,18 @@ protected:
 	void ApplyDefinitionToController();
 	void RequestLegacyPresentationAsync();
 	void HandleLegacyPresentationLoaded();
+	/** Moves a weapon that was granted before the body had loaded from the actor's origin to the hand. */
+	void PutWeaponInHand();
 	void HandleSelfEnemyAssetsReady(FGuid RequestId, bool bSuccess, const TArray<UAHEnemyDefinition*>& Definitions, const FString& Error);
 	virtual FPrimaryAssetId GetDefaultEnemyDefinitionId() const;
-	void StartRagdoll();
+	/** Turns the hips toward the direction of travel and tips the back to follow the aim. */
+	void UpdateCreatureStance(float DeltaSeconds);
+	/** Keeps where the last hit came from, for the flinch and for the fall if it was the last. */
+	void RememberHit(const FDamageEvent& DamageEvent, float Damage, const AActor* DamageCauser);
+	void ReactToHit();
+	FAHFallRequest MakeFallRequest(const FVector& Velocity) const;
+	void SampleFallSurface(const FVector& Velocity, FAHFallSurface& OutSurface) const;
+	void StartRagdoll(const FVector& Velocity);
 	void FinishDeathAnimation();
 	bool bPlayingDeathAnimation = false;
 	bool ShouldManageCorpseLifecycle() const;
@@ -322,6 +336,20 @@ protected:
 	FGuid SelfAssetLease;
 	TSharedPtr<FStreamableHandle> LegacyPresentationHandle;
 	bool bAimingDownSights = false;
+
+	struct FHitMemory
+	{
+		FName Bone;
+		FVector Point = FVector::ZeroVector;
+		FVector Direction = FVector::ZeroVector;
+		float Damage = 0.0f;
+		bool bHeadshot = false;
+		bool bBlast = false;
+	};
+	FHitMemory LastHit;
+	float StanceYaw = 0.0f;
+	float StancePitch = 0.0f;
+	bool bWalkingBackwards = false;
 	float AimSpreadPenaltyDegrees = 0.0f;
 	/** Ground distance still owed before the next step, in centimetres. */
 	float FootstepDistanceRemaining = 0.0f;

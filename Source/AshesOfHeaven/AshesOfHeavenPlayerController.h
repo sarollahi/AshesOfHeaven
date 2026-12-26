@@ -24,6 +24,9 @@ public:
 	/** Constructor */
 	AAshesOfHeavenPlayerController();
 
+	/** Returns true if the player should use UMG touch controls */
+	bool ShouldUseTouchControls() const;
+
 protected:
 
 	/** Input Mapping Contexts */
@@ -54,9 +57,6 @@ protected:
 
 	/** Input mapping context setup */
 	virtual void SetupInputComponent() override;
-
-	/** Returns true if the player should use UMG touch controls */
-	bool ShouldUseTouchControls() const;
 
 	/** Application lifecycle handlers keep gameplay from advancing in the background. */
 	void HandleApplicationSuspended();

@@ -17,13 +17,17 @@
 #include "HAL/PlatformProperties.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/CoreDelegates.h"
+#include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/Parse.h"
 #include "Scalability.h"
 
 namespace
 {
 	const TCHAR* LookPreferenceSection = TEXT("/Script/AshesOfHeaven.LookPreferences");
 	const TCHAR* InvertLookYKey = TEXT("bInvertLookY");
+	const TCHAR* GraphicsPreferenceSection = TEXT("/Script/AshesOfHeaven.GraphicsPreferences");
+	const TCHAR* ChosenQualityKey = TEXT("Quality");
 
 	// Read once and keep it: DoAim asks every frame, and GConfig lookups parse strings.
 	bool bInvertLookYCached = false;
@@ -54,6 +58,53 @@ void UAHPlatformManagerSubsystem::SetLookYInverted(bool bInverted)
 	}
 }
 
+int32 UAHPlatformManagerSubsystem::GetChosenQuality()
+{
+	int32 Level = INDEX_NONE;
+	return GConfig && GConfig->GetInt(GraphicsPreferenceSection, ChosenQualityKey, Level, GGameUserSettingsIni) && Level >= 0 && Level <= 3 ? Level : INDEX_NONE;
+}
+
+void UAHPlatformManagerSubsystem::SetChosenQuality(int32 Level)
+{
+	if (!GConfig)
+	{
+		return;
+	}
+	if (Level == INDEX_NONE)
+	{
+		GConfig->RemoveKey(GraphicsPreferenceSection, ChosenQualityKey, GGameUserSettingsIni);
+	}
+	else
+	{
+		GConfig->SetInt(GraphicsPreferenceSection, ChosenQualityKey, Level, GGameUserSettingsIni);
+	}
+	GConfig->Flush(false, GGameUserSettingsIni);
+}
+
+int32 UAHPlatformManagerSubsystem::ApplyStartSettings(const TCHAR* CommandLine)
+{
+	FString Given;
+	if (!FParse::Value(CommandLine, TEXT("-dpcvars="), Given, false))
+	{
+		return 0;
+	}
+	TArray<FString> Settings;
+	Given.ParseIntoArray(Settings, TEXT(","), true);
+	int32 Applied = 0;
+	for (const FString& Setting : Settings)
+	{
+		FString Name;
+		FString Value;
+		IConsoleVariable* Variable = Setting.Split(TEXT("="), &Name, &Value) ? IConsoleManager::Get().FindConsoleVariable(*Name) : nullptr;
+		if (Variable)
+		{
+			Variable->Set(*Value, ECVF_SetByDeviceProfile);
+			++Applied;
+		}
+	}
+	return Applied;
+}
+
 UAHPlatformManagerSubsystem* UAHPlatformManagerSubsystem::Get(const UObject* WorldContextObject)
 {
 	if (!WorldContextObject)
@@ -80,6 +131,9 @@ void UAHPlatformManagerSubsystem::Initialize(FSubsystemCollectionBase& Collectio
 	BuildProfiles();
 	BuildRuntimeInputActions();
 	ApplyCurrentQualitySettings();
+#if UE_BUILD_SHIPPING
+	ApplyStartSettings(FCommandLine::Get());
+#endif
 
 	FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddUObject(this, &UAHPlatformManagerSubsystem::HandleApplicationWillEnterBackground);
 	FCoreDelegates::ApplicationHasEnteredForegroundDelegate.AddUObject(this, &UAHPlatformManagerSubsystem::HandleApplicationHasEnteredForeground);
@@ -463,7 +517,9 @@ void UAHPlatformManagerSubsystem::ApplyCurrentQualitySettings()
 
 	if (UGameUserSettings* UserSettings = GEngine->GetGameUserSettings())
 	{
-		UserSettings->SetOverallScalabilityLevel(FMath::Clamp(static_cast<int32>(ActiveQualityPreset) - 1, 0, 4));
+		// What the player picked in the menu outlives a restart. It used to be High again every time.
+		const int32 Chosen = bRuntimeQualityOverride ? INDEX_NONE : GetChosenQuality();
+		UserSettings->SetOverallScalabilityLevel(Chosen != INDEX_NONE ? Chosen : FMath::Clamp(static_cast<int32>(ActiveQualityPreset) - 1, 0, 4));
 		UserSettings->SetResolutionScaleValueEx(GraphicsProfile.RenderScale);
 		UserSettings->SetFrameRateLimit(PerformanceProfile.TargetFrameRate);
 		UserSettings->ApplySettings(false);

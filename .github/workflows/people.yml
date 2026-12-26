@@ -1,0 +1,91 @@
+name: People
+
+# Builds the people of Chapter One in Blender from the openly licensed (CC0) MakeHuman model. The
+# results are only uploaded, to be looked at. Those that are good are stored by hand in
+# Scripts/people/made (the .json.gz and the textures it names). It uses no secret.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/combat-feel-and-ui-pass]
+    paths:
+      - Scripts/people/**
+      - '!Scripts/people/made/**'
+      - .github/workflows/people.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: people-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BLENDER: blender-5.2.3-linux-x64
+  MPFB: v2.0.18
+
+jobs:
+  # One machine asks the servers, once, and the others take the copy it keeps.
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - id: kept
+        uses: actions/cache@v4
+        with:
+          path: tools
+          key: people-tools-4-${{ env.BLENDER }}-${{ env.MPFB }}
+      - name: Fetch Blender, the human model and its parts
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tools/parts && cd tools
+          get() { echo "$2"; curl -fsSL --retry 4 --retry-delay 20 -o "$1" "$2"; }
+          get blender.tar.xz "https://download.blender.org/release/Blender5.2/$BLENDER.tar.xz"
+          get mpfb.tar.gz "https://github.com/makehumancommunity/mpfb2/archive/refs/tags/$MPFB.tar.gz"
+          for pack in makehuman_system_assets/makehuman_system_assets_cc0 skins01/skins01_cc0 skins02/skins02_cc0 eyebrows01/eyebrows01_cc0 eyelashes01/eyelashes01_cc0 bodyparts05/bodyparts05_cc0 hair01/hair01_cc0 system_hair_materials01/system_hair_materials01_cc0 suits01/suits01_cc0 suits02/suits02_cc0 shirts01/shirts01_cc0 pants01/pants01_cc0 shoes01/shoes01_cc0 hats01/hats01_cc0 gloves01/gloves01_cc0; do
+            file="parts/$(basename $pack).zip"
+            # The second address is the mirror the project itself names for when the first does not answer.
+            get "$file" "https://files.makehumancommunity.org/asset_packs/$pack.zip" || get "$file" "https://files1.makehumancommunity.org/asset_packs/$pack.zip"
+            sleep 5
+          done
+          ls -la . parts
+
+  build:
+    name: ${{ matrix.what }}
+    needs: fetch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [export Lucian, export Maya, export Sael, export Ivo, export Survivor, export WalkerMan WalkerWoman]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts/people
+      - uses: actions/cache/restore@v4
+        with:
+          path: tools
+          key: people-tools-4-${{ env.BLENDER }}-${{ env.MPFB }}
+          fail-on-cache-miss: true
+      - name: Set up Blender with the human model
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxi6 libxrender1 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6 libice6 >/dev/null
+          mkdir -p run/mpfb && tar xf tools/blender.tar.xz -C run && tar xf tools/mpfb.tar.gz -C run/mpfb --strip-components=1
+          (cd run/mpfb/src/mpfb && zip -qr ../../../mpfb.zip .)
+          "run/$BLENDER/blender" -b --command extension install-file --repo user_default --enable run/mpfb.zip
+      - name: ${{ matrix.what }}
+        env:
+          PARTS_FOLDER: ${{ github.workspace }}/tools/parts
+        run: |
+          set -- ${{ matrix.what }}
+          mode=$1; shift
+          "run/$BLENDER/blender" -b --python-exit-code 1 -P Scripts/people/make_people.py -- "$mode" people-out "$@" 2>&1 | grep -v "^Fra:\|^Saved\|^ Time" | tail -200
+          exit "${PIPESTATUS[0]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: people-${{ strategy.job-index }}
+          path: people-out
+          retention-days: 7

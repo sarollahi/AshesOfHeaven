@@ -7,6 +7,8 @@
 #include "AHChapterTerminal.generated.h"
 
 class UAHPersistentIdComponent;
+class UBoxComponent;
+class UPointLightComponent;
 class UStaticMeshComponent;
 class UWidgetComponent;
 
@@ -23,6 +25,17 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
 	TObjectPtr<UStaticMeshComponent> TerminalMesh;
+
+	/** What is seen of it, Scripts/art/ModelTerminal.py. The block above only gives it a body. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+	TObjectPtr<UStaticMeshComponent> TerminalModel;
+
+	/** Its cheeks are wider than the block. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+	TObjectPtr<UBoxComponent> ModelBlock;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+	TObjectPtr<UPointLightComponent> ScreenLight;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
 	TObjectPtr<UWidgetComponent> TerminalWidget;
@@ -60,6 +73,7 @@ public:
 
 private:
 	void MarkWorldStateDirty();
+	void PlaceScreen();
 
 	bool bInspected = false;
 	bool bConfirmed = false;

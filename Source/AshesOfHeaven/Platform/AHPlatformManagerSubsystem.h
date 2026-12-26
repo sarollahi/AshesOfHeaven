@@ -67,6 +67,16 @@ public:
 	UFUNCTION(BlueprintPure, Category="Ashes of Heaven|Platform")
 	bool IsApplicationSuspended() const { return bApplicationSuspended; }
 
+	/** The quality the player picked in the menu, 0 to 3, or INDEX_NONE. It is kept for the next start. */
+	static int32 GetChosenQuality();
+	static void SetChosenQuality(int32 Level);
+
+	/**
+	 * Applies the settings of "-dpcvars=name=value,..." and returns how many there were. The engine does
+	 * this itself, but not in a Shipping build, and there play-low-spec.sh depends on it as well.
+	 */
+	static int32 ApplyStartSettings(const TCHAR* CommandLine);
+
 	/**
 	 *  Player-facing "invert look Y" preference, persisted in GameUserSettings.ini.
 	 *  Static because the look path (character, vehicle) and the options menu both read it

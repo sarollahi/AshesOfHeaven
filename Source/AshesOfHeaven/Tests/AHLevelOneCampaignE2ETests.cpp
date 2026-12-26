@@ -16,6 +16,15 @@
 #include "Gameplay/Game/AHChapterOneGameMode.h"
 #include "Gameplay/Game/AHCombatPlayerController.h"
 #include "Gameplay/Level/AHChapterOneDirector.h"
+#include "Gameplay/Level/AHSceneryCollision.h"
+#include "Gameplay/Level/AHSceneryStains.h"
+#include "Gameplay/Level/AHHallShell.h"
+#include "Gameplay/Map/AHMapPainter.h"
+#include "Gameplay/Map/AHTacticalMapSubsystem.h"
+#include "HAL/PlatformTime.h"
+#include "ImageUtils.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "Gameplay/Objectives/AHObjectiveSubsystem.h"
 #include "Gameplay/Vehicles/AHManticoreVehicle.h"
 #include "Platform/AHPlatformSaveSubsystem.h"
@@ -28,12 +37,15 @@
 #include "GameFramework/WorldSettings.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Components/DecalComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/DecalActor.h"
 #include "Engine/StaticMesh.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Gameplay/UI/AHHUDRootWidget.h"
+#include "Gameplay/UI/AHOpeningStoryWidget.h"
 
 // End-to-end coverage for the Level One campaign lifecycle: play the twelve objectives on the
 // real director, die and reload a checkpoint mid-run, finish the chapter, and prove the
@@ -879,6 +891,56 @@ bool FAHLevelOneOpeningFadeTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAHLevelOneOpeningStoryFlowTest, "AshesOfHeaven.Story.OpeningLeadsIntoTheGame", EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::ProductFilter)
+bool FAHLevelOneOpeningStoryFlowTest::RunTest(const FString& Parameters)
+{
+	using namespace AHLevelOneE2ESupport;
+	FScopedCampaignSaveSlot SaveSlot(TEXT("AshesOfHeaven_E2E_OpeningStory"));
+	FLevelOneSession Session;
+	if (!TestTrue(TEXT("Session boots"), Session.Boot(false))) { Session.Teardown(); return false; }
+	// Widgets belong to a player on this computer.
+	Session.Controller->SetPlayer(NewObject<ULocalPlayer>(GEngine));
+	UAHDialogueSubsystem* Dialogue = Session.World->GetSubsystem<UAHDialogueSubsystem>();
+	TestTrue(TEXT("The cold open is waiting"), Dialogue && Dialogue->GetCurrentSequence() == FName(TEXT("Ch01_Opening")));
+	if (Dialogue)
+	{
+		// Once watched to its end, once skipped.
+		for (const bool bSkip : {false, true})
+		{
+			Session.Controller->PlayOpeningStory();
+			UAHOpeningStoryWidget* Story = Session.Controller->GetOpeningStory();
+			TestNotNull(TEXT("The story is on the screen"), Story);
+			if (!Story) break;
+			TestTrue(TEXT("The dialogue waits for it"), Dialogue->IsHeld());
+			TestTrue(TEXT("The view leaves the player"), Session.Controller->GetViewTarget() != Session.Player);
+			TestEqual(TEXT("It starts at the beginning"), Story->GetScene(), 0);
+			if (bSkip)
+			{
+				Story->Skip();
+			}
+			else
+			{
+				for (int32 Scene = 1; Scene < AHOpeningStory::GetScenes().Num(); ++Scene)
+				{
+					Story->NextScene();
+					TestEqual(TEXT("Next goes one scene on"), Story->GetScene(), Scene);
+					Session.Controller->Tick(0.1f);
+				}
+				Story->Advance(60.0f);
+			}
+			TestTrue(TEXT("The story is over"), Story->IsFinished());
+			Session.Controller->Tick(0.1f);
+			TestFalse(TEXT("The screen belongs to the game again"), Session.Controller->IsOpeningStoryPlaying());
+			TestTrue(TEXT("The view is the player's again"), Session.Controller->GetViewTarget() == Session.Player);
+			TestFalse(TEXT("The dialogue is free"), Dialogue->IsHeld());
+			TestEqual(TEXT("The cold open is heard from its first line"), Dialogue->GetCurrentSubtitle().ToString(), FString(TEXT("Did we win?")));
+			TestEqual(TEXT("The chapter has not moved"), Session.Chapter()->GetStage(), EAHChapterStage::OpeningBlack);
+		}
+	}
+	Session.Teardown();
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAHLevelOneVehicleArrivalTest, "AshesOfHeaven.LevelOne.CampaignE2E.VehicleArrival", EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::ProductFilter)
 bool FAHLevelOneVehicleArrivalTest::RunTest(const FString& Parameters)
 {
@@ -938,6 +1000,155 @@ bool FAHLevelOneCathedralWalkTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Player stays on raised route"), Session.Player->GetActorLocation().Z > 790);
 	AddInfo(FString::Printf(TEXT("Route endpoint: %s"), *Session.Player->GetActorLocation().ToString()));
 	AddInfo(FString::Printf(TEXT("Movement final: velocity=%s mode=%d input=%s"), *Movement->Velocity.ToString(), int32(Movement->MovementMode), *Session.Player->GetPendingMovementInputVector().ToString()));
+	Session.Teardown();
+	return true;
+}
+
+namespace AHLevelOneE2ESupport
+{
+	/** Walks a locally owned player with real movement and collision until Done or the frame limit. */
+	void WalkPlayer(FLevelOneSession& Session, const FVector& Start, const FVector& Direction, int32 FrameLimit, TFunctionRef<bool(const FVector&)> Done)
+	{
+		Session.Director->SetActorTickEnabled(false);
+		if (!Session.Controller->Player) Session.Controller->SetPlayer(NewObject<ULocalPlayer>(GEngine));
+		Session.Player->SetActorLocation(Start, false, nullptr, ETeleportType::TeleportPhysics);
+		Session.Controller->ResetIgnoreMoveInput();
+		UCharacterMovementComponent* Movement = Session.Player->GetCharacterMovement();
+		Movement->StopMovementImmediately();
+		Movement->SetMovementMode(MOVE_Walking);
+		for (int32 Frame = 0; Frame < FrameLimit && !Done(Session.Player->GetActorLocation()); ++Frame)
+		{
+			Session.Player->AddMovementInput(Direction, 1.0f);
+			Movement->TickComponent(1.0f / 60.0f, LEVELTICK_All, nullptr);
+		}
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAHLevelOneSolidSceneryTest, "AshesOfHeaven.LevelOne.CampaignE2E.VisibleWallsAreSolid", EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::ProductFilter)
+bool FAHLevelOneSolidSceneryTest::RunTest(const FString& Parameters)
+{
+	using namespace AHLevelOneE2ESupport;
+	FScopedCampaignSaveSlot SaveSlot(TEXT("AshesOfHeaven_E2E_SolidScenery"));
+	FLevelOneSession Session;
+	if (!TestTrue(TEXT("Session boots"), Session.Boot(false))) { Session.Teardown(); return false; }
+
+	TArray<UStaticMeshComponent*> Obstructions;
+	AHSceneryCollision::FindRouteObstructions(Session.Director->GetWorld(), Obstructions);
+	for (const UStaticMeshComponent* Obstruction : Obstructions)
+	{
+		AddError(FString::Printf(TEXT("Scenery stands on the route: %s at %s"), *GetNameSafe(Obstruction->GetStaticMesh()), *Obstruction->GetComponentLocation().ToString()));
+	}
+	// What a modelled hall replaces must not be left standing inside it.
+	for (const AHSceneryCollision::FHallFix& Cleared : AHSceneryCollision::GetHallFixes())
+	{
+		if (!AAHHallShell::IsInstalled(Cleared.Hall))
+		{
+			continue;
+		}
+		const FBox Area(Cleared.Min, Cleared.Max);
+		for (TActorIterator<AActor> It(Session.Director->GetWorld()); It; ++It)
+		{
+			TInlineComponentArray<UStaticMeshComponent*> Pieces;
+			if (It->ActorHasTag(FName(TEXT("Phase4Presentation"))))
+			{
+				It->GetComponents(Pieces);
+			}
+			for (const UStaticMeshComponent* Piece : Pieces)
+			{
+				if (Piece->IsVisible() && Piece->GetStaticMesh() && Piece->GetStaticMesh()->GetName() == Cleared.Mesh && Area.IsInsideOrOn(Piece->GetComponentLocation()))
+				{
+					AddError(FString::Printf(TEXT("Still inside the hall: %s at %s"), Cleared.Mesh, *Piece->GetComponentLocation().ToString()));
+				}
+			}
+		}
+	}
+	int32 HardEdged = 0;
+	for (TActorIterator<ADecalActor> It(Session.Director->GetWorld()); It; ++It)
+	{
+		HardEdged += AHSceneryStains::IsHardEdged(It->GetDecal()) ? 1 : 0;
+	}
+	TestEqual(TEXT("Stains that draw as see-through boxes"), HardEdged, 0);
+
+	// The trench walls run along both sides of the opening street at Y=965 and Y=-1035.
+	for (const float Side : {-1.0f, 1.0f})
+	{
+		WalkPlayer(Session, FVector(250.0f, Side * 300.0f, 60.0f), FVector(0.0f, Side, 0.0f), 600, [](const FVector&) { return false; });
+		const float Reached = FMath::Abs(static_cast<float>(Session.Player->GetActorLocation().Y));
+		AddInfo(FString::Printf(TEXT("Pushed sideways, stopped at Y=%.0f"), Side * Reached));
+		TestTrue(TEXT("The street wall stops the player"), Reached < 1040.0f);
+	}
+	Session.Teardown();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAHLevelOneGroundWalkTest, "AshesOfHeaven.LevelOne.CampaignE2E.GroundWalkableRoute", EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::ProductFilter)
+bool FAHLevelOneGroundWalkTest::RunTest(const FString& Parameters)
+{
+	using namespace AHLevelOneE2ESupport;
+	FScopedCampaignSaveSlot SaveSlot(TEXT("AshesOfHeaven_E2E_GroundWalk"));
+	FLevelOneSession Session;
+	if (!TestTrue(TEXT("Session boots"), Session.Boot(false))) { Session.Teardown(); return false; }
+	WalkPlayer(Session, FVector(-1400.0f, 0.0f, 60.0f), FVector::ForwardVector, 3600, [](const FVector& Location) { return Location.X >= 11000.0; });
+	AddInfo(FString::Printf(TEXT("Route endpoint: %s"), *Session.Player->GetActorLocation().ToString()));
+	TestTrue(TEXT("Player can walk from the opening to the Cathedral approach with every wall solid"), Session.Player->GetActorLocation().X >= 11000.0);
+	Session.Teardown();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAHLevelOneMapSurveyTest, "AshesOfHeaven.LevelOne.CampaignE2E.MapMatchesTheLevel", EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::ProductFilter)
+bool FAHLevelOneMapSurveyTest::RunTest(const FString& Parameters)
+{
+	using namespace AHLevelOneE2ESupport;
+	FScopedCampaignSaveSlot SaveSlot(TEXT("AshesOfHeaven_E2E_MapSurvey"));
+	FLevelOneSession Session;
+	if (!TestTrue(TEXT("Session boots"), Session.Boot(false))) { Session.Teardown(); return false; }
+	UAHTacticalMapSubsystem* Map = Session.World->GetSubsystem<UAHTacticalMapSubsystem>();
+	if (!TestNotNull(TEXT("The level has a map"), Map)) { Session.Teardown(); return false; }
+	const double Start = FPlatformTime::Seconds();
+	Map->FinishSurveyNow();
+	AddInfo(FString::Printf(TEXT("Survey took %.2f s"), FPlatformTime::Seconds() - Start));
+	TestTrue(TEXT("The survey completes"), Map->IsSurveyComplete());
+
+	const FAHMapSurvey& Survey = Map->GetSurvey();
+	const auto CellAt = [&Survey](double X, double Y)
+	{
+		return Survey.Index(FMath::FloorToInt32((X - Survey.Min.X) / Survey.CellSize), FMath::FloorToInt32((Y - Survey.Min.Y) / Survey.CellSize));
+	};
+	for (const double X : {-1400.0, 1050.0, 5000.0, 9000.0, 12700.0, 16000.0, 22000.0})
+	{
+		TestTrue(FString::Printf(TEXT("The route is open on the map at X=%.0f"), X), Survey.Reach[CellAt(X, 0.0)] != 0);
+	}
+	// The modelled stair and walkway have no collision of their own, so the map has to be told about them.
+	if (AAHHallShell::IsInstalled(TEXT("Halls/Cathedral_DeckWide")) && AAHHallShell::IsInstalled(TEXT("Halls/Cathedral_Stair")))
+	{
+		for (const double X : {12700.0, 15000.0, 16000.0, 22000.0, 24000.0})
+		{
+			TestTrue(FString::Printf(TEXT("The Cathedral route is drawn as road at X=%.0f"), X), Survey.Kind[CellAt(X, 0.0)] == EAHMapKind::Road);
+		}
+	}
+	TestTrue(TEXT("The north street wall is on the map"), Survey.Blocked[CellAt(250.0, -1035.0)] != 0);
+	TestTrue(TEXT("The south street wall is on the map"), Survey.Blocked[CellAt(250.0, 965.0)] != 0);
+
+	int32 Kinds[7] = {};
+	int32 Reached = 0;
+	for (int32 Cell = 0; Cell < Survey.Kind.Num(); ++Cell)
+	{
+		++Kinds[static_cast<int32>(Survey.Kind[Cell])];
+		Reached += Survey.Reach[Cell];
+	}
+	AddInfo(FString::Printf(TEXT("Cells: nothing %d, ground %d, road %d, structure %d, cover %d, wreck %d, rubble %d, walkable %d"),
+		Kinds[0], Kinds[1], Kinds[2], Kinds[3], Kinds[4], Kinds[5], Kinds[6], Reached));
+	for (const EAHMapKind Kind : {EAHMapKind::Ground, EAHMapKind::Road, EAHMapKind::Structure, EAHMapKind::Cover, EAHMapKind::Wreck})
+	{
+		TestTrue(TEXT("The map tells ground, road, building, cover and wreck apart"), Kinds[static_cast<int32>(Kind)] > 1000);
+	}
+
+	// Kept next to the logs, so the picture can be looked at after an unattended run.
+	TArray<FColor> Pixels;
+	AHMapPainter::Paint(Survey, 2, Pixels);
+	TArray64<uint8> Png;
+	FImageUtils::PNGCompressImageArray(Survey.Width * 2, Survey.Height * 2, TArrayView64<const FColor>(Pixels.GetData(), Pixels.Num()), Png);
+	TestTrue(TEXT("The map picture is written"), FFileHelper::SaveArrayToFile(Png, *(FPaths::ProjectLogDir() / TEXT("TacticalMap.png"))));
 	Session.Teardown();
 	return true;
 }

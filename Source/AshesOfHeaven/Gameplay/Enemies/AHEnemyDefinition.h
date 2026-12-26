@@ -488,6 +488,13 @@ public:
 	FAHEnemyAudioPayload ResolveAudio(bool bMobile) const;
 	FAHEnemyVFXPayload ResolveVFX(bool bMobile) const;
 
+	/**
+	 * Whether the body this archetype names came with this copy of the game. Large licensed bodies
+	 * are not in the repository. Without one the enemy would be invisible and nothing could hit
+	 * it, so the fight it belongs to could never end.
+	 */
+	bool IsBodyInstalled() const;
+
 #if WITH_EDITOR
 	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
 #endif
