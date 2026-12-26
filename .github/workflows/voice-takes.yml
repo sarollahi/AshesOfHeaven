@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,11 +50,11 @@ jobs:
           judge/bin/pip install -q "chatterbox-tts==0.1.7" "faster-whisper==1.2.1" soundfile "setuptools<81"
           wait %1
       - name: Speak the lines
-        run: design/bin/python Scripts/voices/speak_cast.py takes ${{ matrix.part }} 14
+        run: design/bin/python Scripts/voices/speak_cast.py takes ${{ matrix.part }} 8
       - name: Measure the takes and keep the characters' voices
-        run: judge/bin/python Scripts/voices/judge_cast.py takes chosen ${{ matrix.part }} 14
+        run: judge/bin/python Scripts/voices/judge_cast.py takes chosen ${{ matrix.part }} 8
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && hashFiles('takes/**') != ''
         with:
           name: takes-${{ matrix.part }}
           path: |

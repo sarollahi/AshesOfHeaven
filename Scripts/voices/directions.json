@@ -1,5 +1,5 @@
 {
-  "note": "How every line of Chapter One is played: what is felt, where the voice rises and where it falls. The voices are designed from the words in 'cast' (Qwen3 VoiceDesign). The user chose them by ear on 2026-12-26 (sample 2); lines with 'heard' are the very recordings the user listened to and are not made again. The Other Lucian has Lucian's voice. 'level' speakers do not act. 'volume' lifts or lowers a whole line a little in the game.",
+  "note": "How every line of Chapter One is played: what is felt, where the voice rises and where it falls. The voices are designed from the words in 'cast' (Qwen3 VoiceDesign). The user chose them by ear on 2026-12-26 (sample 2); lines with 'heard' are the very recordings the user listened to and are not made again. The Other Lucian has Lucian's voice. 'level' speakers do not act, 'plain' ones get no 'usual'. A line is made again only when it has no take in the game yet, or says \"again\": true. The narrator reads the opening story, word for word what is on the screen: 'from' and 'to' cut a line out of a recording, and a name marked 'inside' is spoken in one breath with that line and cut off it. 'volume' lifts or lowers a whole line a little in the game.",
   "usual": "Raw, natural film acting with big changes in pitch, volume and pace. Not narration, not a calm reading.",
   "level": [
     "STATION ANNOUNCEMENT"
@@ -15,8 +15,13 @@
     "OTHER LUCIAN": "A battle-worn man in his late thirties with a low, dark, slightly rough baritone, neutral American English.",
     "NYSA": "A young woman with a soft, breathy, intimate mid-high voice, natural American English.",
     "CIVILIAN": "An elderly woman with a fragile, thin, slightly raspy voice, natural British English.",
-    "STATION ANNOUNCEMENT": "A female public transport announcer in her forties with clear British English and a calm, measured, professional voice."
+    "STATION ANNOUNCEMENT": "A female public transport announcer in her forties with clear British English and a calm, measured, professional voice.",
+    "NARRATOR": "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through."
   },
+  "plain": [
+    "STATION ANNOUNCEMENT",
+    "NARRATOR"
+  ],
   "lines": [
     {"speaker": "LUCIAN", "text": "For a while.", "acting": "Answering a frightened child after a lost battle. Very soft and close, a weary breath first, gentle on the surface, and the voice sinks with hidden sadness on while.", "volume": "quiet"},
     {"speaker": "MAYA", "text": "Ma'am? Civil Defense. Can you hear me?", "acting": "Kneeling down to an old woman in deep shock. The first word is a careful, rising question, then warm and steady, and the last question lifts softly with worry. Ma'am rhymes with ham."},
@@ -96,6 +101,22 @@
     {"speaker": "MAYA", "text": "Eleven million people.", "acting": "Emptied out by grief, watching a world burn. Slow, thin and trembling, tears in the voice, fading away on people.", "volume": "quiet"},
     {"speaker": "LUCIAN", "text": "I know.", "acting": "He did it. Hollow and hoarse, close to a whisper, the voice breaks on know.", "volume": "quiet"},
     {"speaker": "SAEL", "text": "Signal terminated. Erebus is contained.", "acting": "A victory that feels like a funeral. The report begins formal and flat, a pause, and then the voice shakes and sinks on contained. Erebus is said AIR-eh-bus."},
-    {"speaker": "NYSA", "text": "Lucian.", "acting": "The name Lucian is said LOO-shun. Calling a loved one across an impossible distance. A whisper full of longing, warm and aching, that rises softly and fades.", "volume": "quiet"}
+    {"speaker": "NYSA", "text": "Lucian.", "acting": "The name Lucian is said LOO-shun. Calling a loved one across an impossible distance. A whisper full of longing, warm and aching, that rises softly and fades.", "volume": "quiet"},
+    {"speaker": "NARRATOR", "text": "Erebus was a human colony.", "heard": "design-00-NARRATOR.wav", "from": 0.0, "to": 2.5},
+    {"speaker": "NARRATOR", "text": "Districts, a transit line, and a fleet in orbit to defend them.", "acting": "Warm and proud, remembering home. Each thing in the list is lifted a little higher than the one before, then the voice softens and slows on to defend them, because she knows how it ended."},
+    {"speaker": "NARRATOR", "text": "Then came the Veil.", "heard": "design-00-NARRATOR.wav", "from": 2.5, "to": 4.5},
+    {"speaker": "NARRATOR", "text": "The colony's defense network is falling silent, district by district.", "heard": "design-00-NARRATOR.wav", "from": 4.5, "to": 9.2},
+    {"speaker": "NARRATOR", "text": "District Nine is the last line between the Veil and the evacuation route.", "acting": "Low and tense. Begins quietly, hardens and rises on the last line, then slows and sinks with worry on the evacuation route."},
+    {"speaker": "NARRATOR", "text": "The station beneath it should be carrying civilians out.", "acting": "A quiet fear she does not say aloud. Soft at first, leans hard on should, and the voice falls away on civilians out."},
+    {"speaker": "NARRATOR", "text": "LUCIAN VALE", "inside": "This is you. You lead the survivors. Your orders can save lives; their cost stays with you."},
+    {"speaker": "NARRATOR", "text": "This is you. You lead the survivors. Your orders can save lives; their cost stays with you.", "acting": "She introduces a man she respects. Lucian is said LOO-shun. The name is slow and clear, followed by a pause. Then warm and direct, as if she spoke to him. The last words drop to a low, heavy, compassionate hush.", "written": "Lucian Vale. This is you. You lead the survivors. Your orders can save lives; their cost stays with you."},
+    {"speaker": "NARRATOR", "text": "MAYA SERRIN", "inside": "Your squadmate, and the voice that challenges an order when people disappear behind the numbers."},
+    {"speaker": "NARRATOR", "text": "Your squadmate, and the voice that challenges an order when people disappear behind the numbers.", "acting": "She introduces a woman she admires. The name is slow and clear, followed by a pause. Then brighter, with a smile, the voice rises on challenges an order, and turns sober and low on disappear behind the numbers.", "written": "Maya Serrin. Your squadmate, and the voice that challenges an order when people disappear behind the numbers."},
+    {"speaker": "NARRATOR", "text": "ADMIRAL SAEL VAREK", "inside": "Your link to orbit. He tells you only what he thinks you need."},
+    {"speaker": "NARRATOR", "text": "Your link to orbit. He tells you only what he thinks you need.", "acting": "She introduces a man she does not quite trust. The name is slow and clear, followed by a pause. Then cool and measured, with a dry, suspicious edge that falls on what he thinks you need.", "written": "Admiral Sael Varek. Your link to orbit. He tells you only what he thinks you need."},
+    {"speaker": "NARRATOR", "text": "IVO REN", "inside": "Your ride through the collapse. He keeps the channel human while the world comes apart."},
+    {"speaker": "NARRATOR", "text": "Your ride through the collapse. He keeps the channel human while the world comes apart.", "acting": "She introduces a man she is fond of. Ivo is said EE-voh. The name is slow and clear, followed by a pause. Then amused and warm, and slowly the smile leaves the voice, which sinks with sadness on while the world comes apart.", "written": "Ivo Ren. Your ride through the collapse. He keeps the channel human while the world comes apart."},
+    {"speaker": "NARRATOR", "text": "An attack leaves you unconscious in the ruins.", "acting": "Sudden, close and dark. Sharp with shock on an attack, then slower and lower, the voice almost failing on unconscious in the ruins."},
+    {"speaker": "NARRATOR", "text": "Maya is the one who finds you.", "acting": "Out of silence. Very soft, almost a whisper, relief and hope warm the voice, a small rise on Maya and a gentle fall at the end."}
   ]
 }

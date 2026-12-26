@@ -17,7 +17,7 @@ import librosa
 import numpy
 import soundfile
 
-from speak_cast import HERE, KNOWN, PLAY, lines_of
+from speak_cast import HERE, PLAY, known, lines_of
 
 RATE = 24000
 NUMBERS = {"3": "three", "4": "four", "7": "seven", "17": "seventeen", "42": "forty two", "8": "eight", "47": "four seven", "11": "eleven", "9": "nine", "emp": "e m p"}
@@ -40,6 +40,9 @@ def movement(wave) -> dict:
 
 
 def main() -> None:
+    if not lines_of(int(sys.argv[3]), int(sys.argv[4])):
+        print("nothing to measure")
+        return
     from chatterbox.models.voice_encoder import VoiceEncoder
     from chatterbox.vc import ChatterboxVC
     from faster_whisper import WhisperModel
@@ -63,13 +66,12 @@ def main() -> None:
         quiet = numpy.zeros(RATE // 3, dtype=numpy.float32)
         heard = " ".join(s.text for s in ears.transcribe(librosa.resample(numpy.concatenate([quiet, wave, quiet]), orig_sr=RATE, target_sr=16000),
             language="en", beam_size=5, condition_on_previous_text=False)[0]).strip()
-        match = difflib.SequenceMatcher(None, words(line["text"]), words(heard)).ratio()
+        match = difflib.SequenceMatcher(None, words(line.get("written", line["text"])), words(heard)).ratio()
         return dict(movement(wave), seconds=len(wave) / RATE, heard=heard, match=match, likeness=float(numpy.dot(print_of(wave), voice)) if voice is not None else 1.0)
 
     chosen = {}
-    for line in PLAY["lines"]:
-        if "heard" in line:
-            chosen.setdefault(line["speaker"], []).append(load(HERE / "heard" / line["heard"]))
+    for speaker, file in sorted({(x["speaker"], x["heard"]) for x in PLAY["lines"] if "heard" in x}):
+        chosen.setdefault(speaker, []).append(load(HERE / "heard" / file))
     voices = {}
     for speaker, waves in chosen.items():
         waves.sort(key=lambda w: -len(w))
@@ -83,19 +85,19 @@ def main() -> None:
     report = []
     for line in sorted(lines_of(part, parts), key=lambda x: -len(x["text"])):
         speaker = PLAY["same_voice"].get(line["speaker"], line["speaker"])
-        known = KNOWN[line["speaker"], line["text"]]
+        game = known(line)
         found = []
-        for path in sorted(takes.glob(known["asset_name"] + "-*.wav")):
+        for path in sorted(takes.glob(game["asset_name"] + "-*.wav")):
             wave = load(path)
             if len(wave) >= RATE // 8:
                 found.append(dict(measure(wave, line, voices.get(speaker)), file=path.name, wave=wave))
-        good = [x for x in found if x["match"] >= 0.92 and x["seconds"] <= known["duration"] * 2.0 + 1.5] or sorted(found, key=lambda x: -x["match"])[:2]
+        good = [x for x in found if x["match"] >= 0.92 and x["seconds"] <= game["duration"] * 2.0 + 1.5] or sorted(found, key=lambda x: -x["match"])[:2]
         middle = float(numpy.median([x["middle"] for x in good]))
         lively = 0.2 if line["speaker"] in PLAY["level"] else 1.0
         for x in found:
             x["score"] = lively * (min(x["pitch"], 20.0) + x["loudness"]) - 0.8 * max(0.0, abs(x["middle"] - middle) - 3.0) + 40 * x["likeness"]
         best = sorted(good, key=lambda x: -x["score"])[:3]
-        entry = dict(asset_name=known["asset_name"], speaker=line["speaker"], text=line["text"], best=[], takes=[{k: v for k, v in x.items() if k != "wave"} for x in found])
+        entry = dict(asset_name=game["asset_name"], speaker=line["speaker"], text=line["text"], best=[], takes=[{k: v for k, v in x.items() if k != "wave"} for x in found])
         for x in best:
             soundfile.write(output / x["file"], x["wave"], RATE)
             made = dict(raw=x["file"], score=x["score"])
