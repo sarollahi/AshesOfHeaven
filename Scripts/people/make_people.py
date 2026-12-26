@@ -1,7 +1,7 @@
 """Builds the people of Chapter One from the openly licensed MakeHuman model, in Blender with MPFB.
 
   blender -b -P make_people.py -- look OUTPUT NAME...     photographs of a person, to judge the face
-  blender -b -P make_people.py -- parts OUTPUT            photographs of all hair, and a list of all parts
+  blender -b -P make_people.py -- parts OUTPUT N OF       photographs of every hair and garment, in shares, and a list of all parts
 
 Runs on GitHub (.github/workflows/people.yml), where MPFB and its CC0 parts are fetched for the run.
 """
@@ -133,30 +133,31 @@ def look(folder, names):
         photograph(camera, face + Vector((0, 0, -0.75)), 20, 5.2, os.path.join(folder, f"{name}-3.png"))
 
 
-def parts(folder):
+def parts(folder, share, shares):
+    """Photographs its share of everything that can be worn, on a plain person, and lists all parts."""
     listing = {}
-    for kind, ending in (("hair", "mhclo"), ("eyebrows", "mhclo"), ("eyelashes", "mhclo"), ("clothes", "mhclo"), ("eyes", "mhclo"), ("skins", "mhmat"), ("eyes", "mhmat"), ("teeth", "mhclo")):
+    for kind, ending in (("hair", "mhclo"), ("eyebrows", "mhclo"), ("eyelashes", "mhclo"), ("clothes", "mhclo"), ("eyes", "mhclo"), ("teeth", "mhclo"), ("skins", "mhmat"), ("eyes", "mhmat"), ("hair", "mhmat")):
         root = AssetService.get_asset_roots(kind)
         listing[kind + "." + ending] = sorted(str(p) for p in AssetService.find_asset_files_matching_pattern(root, "*." + ending))
     json.dump(listing, open(os.path.join(folder, "parts.json"), "w"), indent=1)
-    done = 0
-    for path in listing["hair.mhclo"] + [p for p in listing["clothes.mhclo"] if "beard" in p or "moustache" in p]:
+    worn = [("Hair", p) for p in listing["hair.mhclo"]] + [("Clothes", p) for p in listing["clothes.mhclo"]]
+    for kind, path in worn[share::shares]:
         clear()
         name = os.path.basename(path)[:-6]
-        who = dict(PEOPLE["Lucian"], hair=None, clothes=[])
         try:
-            made = build(who)
-            HumanService.add_mhclo_asset(path, made["body"], asset_type="Hair")
+            made = build(dict(PEOPLE["Lucian"], hair=None, clothes=[]))
+            HumanService.add_mhclo_asset(path, made["body"], asset_type=kind)
         except Exception as problem:
             print("SKIPPED", name, problem, flush=True)
             continue
-        face = middle_of(made["eyes"]) + Vector((0, 0, -0.02))
-        bpy.context.scene.cycles.samples = 12
+        face = middle_of(made["eyes"])
+        close = kind == "Hair" or any(word in path.lower() for word in ("hat", "cap", "beard", "moust", "glasses", "mask"))
         camera = studio(face)
-        bpy.context.scene.cycles.samples = 12
-        photograph(camera, face, 35, 1.5, os.path.join(folder, f"hair-{name}.png"), (240, 280))
-        done += 1
-    print("HAIR", done)
+        bpy.context.scene.cycles.samples = 10
+        if close:
+            photograph(camera, face, 35, 1.6, os.path.join(folder, f"{kind}-{name}.png"), (240, 280))
+        else:
+            photograph(camera, face + Vector((0, 0, -0.72)), 25, 4.6, os.path.join(folder, f"{kind}-{name}.png"), (240, 420))
 
 
 os.makedirs(ARGS[1], exist_ok=True)
@@ -165,4 +166,4 @@ if os.environ.get("PARTS_FOLDER"):
 if ARGS[0] == "look":
     look(ARGS[1], ARGS[2:] or list(PEOPLE))
 elif ARGS[0] == "parts":
-    parts(ARGS[1])
+    parts(ARGS[1], int(ARGS[2]), int(ARGS[3]))
