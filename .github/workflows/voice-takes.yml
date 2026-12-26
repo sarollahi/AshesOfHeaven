@@ -1,6 +1,6 @@
 name: Voice takes
 
-# Speaks the chapter's lines with an openly licensed voice model. It changes nothing in the game: the
+# Speaks the chapter's lines with openly licensed voice models. It changes nothing in the game: the
 # takes are only uploaded, to be checked and installed by hand. It uses no secret.
 on:
   workflow_dispatch:
@@ -25,62 +25,39 @@ jobs:
   speak:
     name: Speak ${{ matrix.part }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
             Scripts/voices
             Docs
-            Content/Ashes/Audio/Dialogue
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install the voice model's program
+      - name: Install the two voice programs
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq sox
-          pip install -q "chatterbox-tts==0.1.7" soundfile "setuptools<81"
+          # They ask for different versions of the same libraries, so each gets a room of its own.
+          python -m venv design
+          python -m venv judge
+          design/bin/pip install -q "torch==2.6.0+cpu" "torchaudio==2.6.0+cpu" "qwen-tts==0.1.1" soundfile &
+          judge/bin/pip install -q "chatterbox-tts==0.1.7" "faster-whisper==1.2.1" soundfile "setuptools<81"
+          wait %1
       - name: Speak the lines
-        run: python Scripts/voices/speak_cast.py takes ${{ matrix.part }} 12
+        run: design/bin/python Scripts/voices/speak_cast.py takes ${{ matrix.part }} 14
+      - name: Measure the takes and keep the characters' voices
+        run: judge/bin/python Scripts/voices/judge_cast.py takes chosen ${{ matrix.part }} 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: takes-${{ matrix.part }}
-          path: takes
-          retention-days: 7
-
-  choose:
-    name: Choose
-    needs: speak
-    if: always()
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            Scripts/voices
-            Docs
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - uses: actions/download-artifact@v4
-        with:
-          path: takes
-          pattern: takes-*
-      - name: Choose the best take of each line
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
-          pip install -q librosa soundfile "faster-whisper==1.2.1"
-          python Scripts/voices/choose_cast.py takes chosen
-      - uses: actions/upload-artifact@v4
-        with:
-          name: voice-cast
-          path: chosen
-          retention-days: 30
+          path: |
+            takes
+            chosen
+          retention-days: 14

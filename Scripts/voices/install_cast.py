@@ -1,9 +1,9 @@
 """Put the chosen performances into the game's dialogue folder and write down where each came from.
 
-  install_cast.py PICKS HEARD TAKES
+  install_cast.py PICKS TAKES
 
-PICKS is a list of {"asset_name", "file", "force"}; the files lie somewhere below TAKES. HEARD holds the takes the user
-listened to, named strong-NN-SPEAKER.wav after the lines of audition.json. Needs ffmpeg only.
+PICKS is a list of {"asset_name", "file"}; the files lie somewhere below TAKES. The lines the user heard and chose
+come from Scripts/voices/heard. Needs ffmpeg only.
 
 Silence is cut off both ends and every line gets one gain and no compressor, so that what rises and falls inside
 a line stays. A shout is left a little louder than the rest and a quiet line a little quieter.
@@ -22,7 +22,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUTPUT = ROOT / "Content/Ashes/Audio/Dialogue"
 MANIFEST = ROOT / "Docs/DialogueVoices.json"
-PERFORMER = "Chatterbox (MIT), acting in the voice above"
+PERFORMER = "Qwen3 VoiceDesign (Apache-2.0), Scripts/voices/directions.json"
+KEPT = PERFORMER + ", voice kept with Chatterbox (MIT)"
+VOLUME = {"loud": 1.5, "quiet": -1.5}
 RATE = 48000
 
 
@@ -75,8 +77,8 @@ def loudness(path: Path) -> float:
     return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", told)[-1])
 
 
-def install(source: Path, name: str, force: float) -> float:
-    target = -19.0 + (1.5 if force >= 1.1 else -1.5 if force <= 0.6 else 0.0)
+def install(source: Path, name: str, volume: str) -> float:
+    target = -19.0 + VOLUME.get(volume, 0.0)
     with tempfile.TemporaryDirectory() as folder:
         cut = Path(folder) / "cut.wav"
         write(cut, trim(decode(source), name))
@@ -88,27 +90,28 @@ def install(source: Path, name: str, force: float) -> float:
 
 
 def main() -> None:
-    picks, heard, takes = json.loads(Path(sys.argv[1]).read_text()), Path(sys.argv[2]), Path(sys.argv[3])
+    picks, takes = json.loads(Path(sys.argv[1]).read_text()), Path(sys.argv[2])
     manifest = json.loads(MANIFEST.read_text())
-    acting = json.loads((HERE / "acting.json").read_text())
+    play = {(x["speaker"], x["text"]): x for x in json.loads((HERE / "directions.json").read_text())["lines"]}
     lines = {line["asset_name"]: line for line in manifest["lines"]}
     files = {path.name: path for path in takes.rglob("*.wav")}
-    work = [(files[pick["file"]], pick["asset_name"], pick["force"]) for pick in picks]
-    for number, line in enumerate(json.loads((HERE / "audition.json").read_text())["lines"]):
-        if line["text"] in acting["approved"]:
-            name = next(n for n, x in lines.items() if (x["speaker"], x["text"]) == (line["speaker"], line["text"]))
-            work.append((heard / f"strong-{number:02d}-{line['speaker']}.wav", name, 0.9))
+    sources = {pick["asset_name"]: files[pick["file"]] for pick in picks}
+    for name, line in lines.items():
+        heard = play.get((line["speaker"], line["text"]), {}).get("heard")
+        if heard:
+            sources[name] = HERE / "heard" / heard
+    work = [(source, name, play[lines[name]["speaker"], lines[name]["text"]].get("volume", "")) for name, source in sources.items()]
     with ThreadPoolExecutor(4) as pool:
         lengths = list(pool.map(lambda job: install(*job), work))
-    for (source, name, force), length in zip(work, lengths):
+    for (source, name, _), length in zip(work, lengths):
         line = lines[name]
         before = line["duration"]
         line["duration"] = length
-        line["performed_by"] = PERFORMER
-        line["force"] = force
+        line["performed_by"] = KEPT if source.name.startswith("kept-") else PERFORMER
+        line["take"] = source.name
+        line.pop("force", None)
         print(f"{line['speaker'][:8]:8s} {line['text'][:48]:48s} {before:5.2f} -> {line['duration']:5.2f} s", flush=True)
-    left = [f"{x['speaker']}: {x['text']}" for x in manifest["lines"] if "performed_by" not in x]
-    print(len(work), "lines installed; as before:", left)
+    print(len(work), "lines installed; not touched:", [f"{x['speaker']}: {x['text']}" for x in manifest["lines"] if x["asset_name"] not in sources])
     MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
 
 
