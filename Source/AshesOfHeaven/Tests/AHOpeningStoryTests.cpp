@@ -53,11 +53,16 @@ bool FAHOpeningStoryScriptTest::RunTest(const FString& Parameters)
 
 		int32 Found = INDEX_NONE;
 		float Local = -1.0f;
+		// "Next" jumps to exactly this moment, so no rounding may leave it in the scene before.
+		TestTrue(TEXT("A scene has begun at its start"), AHOpeningStory::FindScene(AHOpeningStory::GetSceneStart(Index), Found, Local));
+		TestEqual(TEXT("The scene at its start"), Found, Index);
+		TestEqual(TEXT("The time at its start"), Local, 0.0f);
 		TestTrue(TEXT("A scene starts where the one before it ends"), AHOpeningStory::FindScene(AHOpeningStory::GetSceneStart(Index) + 0.01f, Found, Local));
 		TestEqual(TEXT("The scene at its own start"), Found, Index);
 	}
 	int32 After = 0;
 	float Rest = 0.0f;
+	TestFalse(TEXT("Skipping ends the story"), AHOpeningStory::FindScene(AHOpeningStory::GetLength(), After, Rest));
 	TestFalse(TEXT("The story ends"), AHOpeningStory::FindScene(AHOpeningStory::GetLength() + 0.01f, After, Rest));
 
 	for (const TCHAR* Known : {TEXT("Erebus"), TEXT("human colony"), TEXT("Veil"), TEXT("District Nine"), TEXT("LUCIAN VALE"), TEXT("MOURNER ACTUAL"), TEXT("MAYA SERRIN"), TEXT("SAEL VAREK"), TEXT("IVO REN")})

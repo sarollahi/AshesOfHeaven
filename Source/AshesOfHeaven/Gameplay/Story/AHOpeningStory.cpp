@@ -75,16 +75,18 @@ namespace AHOpeningStory
 
 	bool FindScene(float Time, int32& OutScene, float& OutLocal)
 	{
-		float Local = FMath::Max(0.0f, Time);
+		// Added up exactly as in GetSceneStart, or "Next" lands on the last moment of the scene it leaves.
+		float Start = 0.0f;
 		for (int32 Index = 0; Index < GetScenes().Num(); ++Index)
 		{
-			if (Local < StoryScenes[Index].Length)
+			const float End = Start + StoryScenes[Index].Length;
+			if (Time < End)
 			{
 				OutScene = Index;
-				OutLocal = Local;
+				OutLocal = FMath::Max(0.0f, Time - Start);
 				return true;
 			}
-			Local -= StoryScenes[Index].Length;
+			Start = End;
 		}
 		OutScene = INDEX_NONE;
 		OutLocal = 0.0f;
