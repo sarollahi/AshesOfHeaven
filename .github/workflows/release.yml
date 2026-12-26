@@ -11,7 +11,7 @@ name: Release
 # Never add a pull_request trigger. The secret must stay out of reach of other people's code.
 on:
   push:
-    branches: [main]
+    branches: [main, feat/combat-feel-and-ui-pass] # the second one is a trial and publishes nothing
   workflow_dispatch:
 
 permissions:

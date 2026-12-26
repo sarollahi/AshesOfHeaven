@@ -80,5 +80,5 @@ EOF
 # Everybody may read the game, and only root may change it.
 chmod -R u=rwX,go=rX "$ROOT"
 INSTALLER="$OUTPUT/${NAME}_${VERSION}_amd64.deb"
-dpkg-deb --root-owner-group -Zzstd --build "$ROOT" "$INSTALLER" >&2
+dpkg-deb --root-owner-group -Zzstd -z9 --build "$ROOT" "$INSTALLER" >&2
 echo "$INSTALLER"
