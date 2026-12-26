@@ -76,10 +76,10 @@ def write_picture(path, pixels, keep_alpha):
 
 
 def resample(pixels, box, size):
-    """A part of a picture (u0, v0, u1, v1) at a new size, smoothly."""
+    """A part of a picture (u0, v0, u1, v1) at a new size (wide, high), smoothly."""
     h, w = pixels.shape[:2]
-    u = box[0] + (np.arange(size) + 0.5) / size * (box[2] - box[0])
-    v = box[1] + (np.arange(size) + 0.5) / size * (box[3] - box[1])
+    u = box[0] + (np.arange(size[0]) + 0.5) / size[0] * (box[2] - box[0])
+    v = box[1] + (np.arange(size[1]) + 0.5) / size[1] * (box[3] - box[1])
     x, y = np.clip(u * w - 0.5, 0, w - 1.001), np.clip(v * h - 0.5, 0, h - 1.001)
     x0, y0 = x.astype(int), y.astype(int)
     fx, fy = (x - x0)[None, :, None], (y - y0)[:, None, None]
@@ -216,6 +216,10 @@ class Exporter:
             if key in RIGID:
                 weights = {"head": np.ones(len(points))}
             placed, turned = self.fit.carry(points, weights)
+            # A garment that is worn over another one stands off a little.
+            loose = self.who.get("loose", {}).get(key, 0.0)
+            if loose:
+                placed = placed + normals(placed, triangles[:, [0, 2, 1]]) * loose
             names, order, share = self.fit.engine_weights(placed, weights)
             for bone in names:
                 if bone not in bones:
@@ -269,8 +273,8 @@ class Exporter:
             above = sum(weights.get(b, 0) for b in ("head", "neck_01"))
             face = self.one_piece(uv, above[triangles].min(1) > 0.5)
             box = self.box(uv[face])
-            pictures["Face"] = {"kind": "skin", "file": skin, "box": box, "size": self.who.get("face_size", 2048), "strength": self.who.get("relief", 14.0)}
-            pictures["Skin"] = {"kind": "skin", "file": skin, "box": (0, 0, 1, 1), "size": 1024, "strength": 8.0}
+            pictures["Face"] = {"kind": "skin", "file": skin, "box": box, "size": (self.who.get("face_size", 2048) // 2, self.who.get("face_size", 2048)), "strength": self.who.get("relief", 11.0)}
+            pictures["Skin"] = {"kind": "skin", "file": skin, "box": (0, 0, 1, 1), "size": (1024, 1024), "strength": 8.0}
             span = np.array((box[2] - box[0], box[3] - box[1]))
             yield "Face", everything[face], (uv[face] - np.array(box[:2])) / span
             if (~face).any():

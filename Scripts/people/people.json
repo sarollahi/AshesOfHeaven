@@ -18,11 +18,11 @@
       "skin": "young_caucasian_female",
       "eyes": "brown",
       "hair": "ponytail01",
-      "brows": "mindfront_eyebrows_01",
+      "brows": "eyebrow001",
       "lashes": "eyelashes01",
       "clothes": ["matcreator_mc-bodysuit-2021"],
       "frame": "Quinn",
-      "tints": {"eyebrows": [[0.25, 0.21, 0.18], 0.6], "hair": [[0.25, 0.2, 0.18], 0.8]}
+      "tints": {"eyebrows": [[0.2, 0.16, 0.14], 0.8], "hair": [[0.25, 0.2, 0.18], 0.8]}
     },
     "Sael": {
       "shape": {"gender": 1.0, "age": 0.8, "muscle": 0.55, "weight": 0.56, "height": 0.62, "proportions": 0.65, "race": {"caucasian": 0.95, "african": 0.0, "asian": 0.05}},
@@ -55,6 +55,7 @@
       "brows": "eyebrow002",
       "lashes": "eyelashes01",
       "clothes": ["toigo_fisherman_sweater", "toigo_wool_pants", "shoes03"],
+      "loose": {"toigo_fisherman_sweater": 1.6},
       "frame": "Quinn",
       "tints": {"hair": [[0.7, 0.69, 0.68], 0.95], "eyebrows": [[0.63, 0.62, 0.61], 0.9], "toigo_fisherman_sweater": [[0.45, 0.42, 0.39], 0.9]}
     },
@@ -64,11 +65,11 @@
       "face": {"cheek/?-cheek-bones-incr": 0.2, "mouth/mouth-laugh-lines-in": 0.4},
       "skin": "middleage_african_male",
       "eyes": "brown",
-      "hair": "afro01",
+      "hair": "short02",
       "brows": "eyebrow012",
       "lashes": "eyelashes01",
       "clothes": ["male_casualsuit05", "shoes03"],
-      "tints": {"male_casualsuit05": [[0.4, 0.38, 0.37], 0.7]},
+      "tints": {"hair": [[0.13, 0.12, 0.12], 0.9], "male_casualsuit05": [[0.4, 0.38, 0.37], 0.7]},
       "face_size": 1024
     },
     "WalkerWoman": {
