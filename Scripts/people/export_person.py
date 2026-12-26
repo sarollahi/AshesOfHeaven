@@ -336,14 +336,14 @@ class Exporter:
             before = pixels.shape[:2]
             if p["kind"] == "skin":
                 pixels = resample(pixels, p["box"], p["size"])
-                p["relief"] = f"{self.name}_{slot}_N.png"
+                p["relief"] = f"{self.name}_{slot}_N.jpg"
                 write_picture(os.path.join(folder, p["relief"]), relief(pixels, p["strength"]), False)
             else:
                 pixels = read_picture(p["file"], p["size"])
                 if p.get("tint"):
                     pixels = tint(pixels, *p["tint"])
                 if p.get("normal"):
-                    p["relief"] = f"{self.name}_{slot}_N.png"
+                    p["relief"] = f"{self.name}_{slot}_N.jpg"
                     normal = read_picture(p["normal"], p["size"])
                     normal[:, :, 1] = 1 - normal[:, :, 1]
                     write_picture(os.path.join(folder, p["relief"]), normal, False)
