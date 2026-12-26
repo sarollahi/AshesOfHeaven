@@ -1,0 +1,25 @@
+{
+  "note": "Lines for judging how the cast could act. Each has its own direction: what is felt, where the voice rises and where it falls.",
+  "cast": {
+    "NARRATOR": "A woman in her forties with a warm, low, slightly smoky voice, neutral American English, telling a story she lived through.",
+    "LUCIAN": "A battle-worn man in his late thirties with a low, dark, slightly rough baritone, neutral American English.",
+    "MAYA": "A woman in her late twenties with a grounded, clear, mid-low, slightly husky voice, neutral American English.",
+    "SAEL": "A male admiral in his mid-fifties with a deep, resonant bass, precise British English.",
+    "IVO": "A man in his early thirties with a warm, rough, mid-range voice and a light northern English accent."
+  },
+  "lines": [
+    {"speaker": "NARRATOR", "text": "Erebus was a human colony. Then came the Veil. The colony's defense network is falling silent, district by district.", "acting": "Begins warm and nostalgic, almost smiling. On the second sentence the voice drops to a dark, frightened hush. The last sentence builds slowly with dread, each phrase lower and slower than the one before. Long pauses between the sentences. Wide, cinematic range."},
+    {"speaker": "IVO", "text": "Mourner, tell me you're still alive.", "acting": "Calling over a radio, terrified that a friend is dead. The voice is raised and urgent, cracks upward on the word alive, half pleading and half shouting."},
+    {"speaker": "LUCIAN", "text": "Unfortunately.", "acting": "Bone-dry gallows humor after nearly dying. A tired breath out, the voice falls all the way down, with the trace of a smile."},
+    {"speaker": "IVO", "text": "Good. I already owe you money.", "acting": "A burst of relief. The first word is breathed out with a shaky laugh, then the voice jumps up, quick, bright and teasing."},
+    {"speaker": "MAYA", "text": "There are eleven million people here.", "acting": "Horrified disbelief. Starts quietly, rises in pitch and volume through eleven million, and breaks with tears on people here."},
+    {"speaker": "LUCIAN", "text": "Eleven million, four hundred seven thousand, two hundred thirty-one.", "acting": "He knows the exact number by heart and it is crushing him. Slow, hollow, close to a whisper, the voice gives way a little on the last word."},
+    {"speaker": "MAYA", "text": "You don't know that they're infected.", "acting": "Furious and desperate, nearly shouting at a superior. Hard stress and a high jump on know, trembling with anger."},
+    {"speaker": "SAEL", "text": "And I cannot gamble every inhabited system on the possibility that they aren't.", "acting": "Anger he has held back for hours finally surfaces. Starts controlled, swells to a hard, loud peak on every inhabited system, then sinks to a heavy, grieving low."},
+    {"speaker": "MAYA", "text": "Don't do this.", "acting": "Crying, begging a friend. Very soft and close, the voice shakes and breaks upward on this."},
+    {"speaker": "SAEL", "text": "There will eventually be everyone.", "acting": "A terrible truth told slowly. Quiet, trembling with grief under the control, with a pause before the last word, which falls to a whisper."},
+    {"speaker": "MAYA", "text": "Oh God.", "acting": "A sharp gasp of terror as the ground tears open. High, breathless, panicking."},
+    {"speaker": "SAEL", "text": "Run.", "acting": "Shouted at full force. A desperate order from a man who never shouts."},
+    {"speaker": "MAYA", "text": "They don't even know.", "acting": "Sobbing quietly while watching a world die. Broken breath between the words, the voice climbs and falls apart on know."}
+  ]
+}

@@ -1,0 +1,95 @@
+name: Voice takes
+
+# Lets the cast audition with openly licensed voice models. It changes nothing in the game: the
+# takes are only uploaded for listening. It uses no secret.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/combat-feel-and-ui-pass]
+    paths:
+      - Scripts/voices/**
+      - .github/workflows/voice-takes.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voice-takes-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  speak:
+    name: ${{ matrix.way }} ${{ matrix.speakers }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {way: design, speakers: NARRATOR IVO}
+          - {way: design, speakers: LUCIAN}
+          - {way: design, speakers: MAYA}
+          - {way: design, speakers: SAEL}
+          - {way: strong, speakers: MAYA SAEL}
+          - {way: strong, speakers: LUCIAN IVO}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts/voices
+            Docs
+            Content/Ashes/Audio/Dialogue
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the voice model's program
+        run: |
+          sudo apt-get install -y -q sox >/dev/null
+          if [ "${{ matrix.way }}" = design ]; then
+            pip install -q "torch==2.6.0+cpu" "torchaudio==2.6.0+cpu" "qwen-tts==0.1.1" soundfile
+          else
+            pip install -q "chatterbox-tts==0.1.7" soundfile "setuptools<81"
+          fi
+      - name: Speak the lines
+        run: python Scripts/voices/make_takes.py ${{ matrix.way }} takes ${{ matrix.speakers }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: takes-${{ matrix.way }}-${{ strategy.job-index }}
+          path: takes
+          retention-days: 7
+
+  choose:
+    name: Choose and join
+    needs: speak
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts/voices
+            Docs
+            Content/Ashes/Audio/Dialogue
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          path: takes
+          pattern: takes-*
+      - name: Choose the best take of each line
+        run: |
+          sudo apt-get install -y -q ffmpeg >/dev/null
+          pip install -q librosa soundfile "faster-whisper==1.2.1"
+          python Scripts/voices/choose_takes.py takes chosen
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-audition
+          path: chosen
+          retention-days: 30
