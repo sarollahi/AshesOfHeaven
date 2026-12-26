@@ -31,11 +31,11 @@ light at=4800,-190,90 color=A8DDEA cd=12 radius=500 size=20 from=3.2 rise=0.6
 
 # ---- Level 3: the Manticore breaks through towards the Cathedral
 shot Manticore
-camera at=9050,-880,95 to=9085,-860,105 look=0,0,95 lookto=60,0,110 follow=0 lens=46 lensto=40 stop=0 bias=0.2 hand=1.6
-vehicle at=7600,-280,-50 yaw=0 speed=420
-light at=8700,-760,330 to=9900,-900,380 color=FFB06A cd=380 radius=1900 size=40
-light at=9000,300,360 to=10600,250,360 color=7FB4E8 cd=360 radius=1800 size=30
-effect NS_DustSheet at=8900,-280,-40 warm=2
+camera at=10060,190,62 to=10040,178,84 look=0,0,120 lookto=80,0,130 follow=0 lens=40 lensto=52 stop=0 bias=0.3 hand=1.6
+vehicle at=7650,-25,-50 yaw=0 speed=340
+light at=9700,-560,300 to=10350,-430,300 color=FFC896 cd=480 radius=2300 size=40
+light at=8300,420,380 to=9900,420,330 color=9CC4EC cd=380 radius=1800 size=30
+effect NS_DustSheet at=8700,-25,-40 warm=2
 jolt at=3.4 strength=0.7
 
 # ---- Level 4: up the stair, towards the eye above the doors

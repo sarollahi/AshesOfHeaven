@@ -1,14 +1,16 @@
 # Chapter One voices
 
 Chapter One has 80 unique spoken lines across nine synthetic English character voices.
-The adult cast was designed with Qwen3 VoiceDesign; Chatterbox (MIT) acts every line in those voices.
+The adult cast is designed and played with Qwen3 VoiceDesign (Apache-2.0): a description makes the voice,
+an acting direction for each line makes the performance.
 The child uses the user-approved **Ana Subtle** take: Microsoft `en-US-AnaNeural`,
 rate -10%, pitch -8 Hz. The exact audition is preserved in
 `SourceAudio/Dialogue/Child_Ana_Subtle.mp3` and decoded to mono 48 kHz PCM for Unreal.
 This is an approved vocal sound, not a verified speaker age. Subtitles remain available.
 
-The user heard three samples on 2026-12-26 and chose the third: the same cast, spoken with strong
-feeling. All 79 adult lines were performed again that way. The child kept the approved take.
+The user heard three samples on 2026-12-26 and chose the second: newly designed voices that act. The 12
+recordings of that sample that belong to the chapter are in the game exactly as they were heard
+(`Scripts/voices/heard`), and all other adult lines were made the same way. The child kept the approved take.
 Audio coverage tests verify wiring, not acting quality.
 
 | Role | Casting direction |
@@ -23,9 +25,10 @@ Audio coverage tests verify wiring, not acting quality.
 | Civilian | Elderly woman, hushed shock and trembling realization |
 | Station announcement | Calm recorded female British public-address voice |
 
-These are AI-generated performances, not human actor recordings, and no real person's voice was
-cloned: Chatterbox is given the designed voice of each character and a performance of the same line to
-follow. Two takes of the same line are never the same.
+These are AI-generated performances, not human actor recordings, and no real person's voice was cloned.
+The voice designer invents a voice anew for every take. So the takes of a line are measured against the
+recordings the user heard, and where none is close enough, Chatterbox (MIT) gives the take the
+character's heard voice and keeps the performance. The manifest says for which lines (`performed_by`).
 
 ## Runtime
 
@@ -49,11 +52,12 @@ Nothing of this runs on the player's computer or in the game build. The workflow
 `.github/workflows/voice-takes.yml` does the speaking on GitHub, because the models need more memory
 than a small computer has.
 
-1. `Scripts/voices/acting.json` says for every line how it is meant and how strong. Change it and push;
-   only the voice workflow starts. `speak_cast.py` speaks several takes of each line and
-   `choose_cast.py` throws out those with missing or wrong words.
-2. Download its takes, listen, and put the chosen ones into the game:
-   `python3 Scripts/voices/install_cast.py PICKS HEARD TAKES`. It needs ffmpeg, cuts silence and
+1. `Scripts/voices/directions.json` says who has which voice and how every line is played. Change it and
+   push; only the voice workflow starts. `speak_cast.py` speaks twelve takes of each line and
+   `judge_cast.py` throws out those with missing or wrong words, measures the rest and keeps the three best.
+   To make a line again that the user has heard, take its "heard" away.
+2. Download the takes, listen, and put the chosen ones into the game:
+   `python3 Scripts/voices/install_cast.py PICKS TAKES`. It needs ffmpeg, cuts silence and
    writes `Docs/DialogueVoices.json`.
 3. `python3 Scripts/GenerateDialogueVoices.py --check` and `AshesOfHeaven.LevelOne.DialogueVoiceCoverage`
    must pass. The Linux build imports changed recordings itself: `Scripts/voices/recordings.py` prints
@@ -64,5 +68,5 @@ than a small computer has.
 Apple Silicon computer). `SourceAudio/Dialogue/Child_Ana_Subtle.mp3` is the approved child; its SHA-256
 is in the manifest. Keep it under version control.
 
-Models: [Qwen3-TTS VoiceDesign](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-8bit),
+Models: [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign),
 [Chatterbox](https://huggingface.co/ResembleAI/chatterbox).
