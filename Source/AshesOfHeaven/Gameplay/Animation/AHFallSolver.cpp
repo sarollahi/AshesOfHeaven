@@ -399,10 +399,25 @@ void FAHFallSolver::InheritMotion(TConstArrayView<FAHJointPose> PreviousPose, do
 	{
 		return;
 	}
+	auto GetSpeed = [this, &PreviousPose, Seconds](const FNode& Node)
+	{
+		return (Start[Node.Joint].Position - PreviousPose[Node.Joint].Position) / Seconds;
+	};
+	FVector Whole = FVector::ZeroVector;
+	double Mass = 0.0;
+	for (const FNode& Node : Nodes)
+	{
+		Whole += GetSpeed(Node) / Node.InverseMass;
+		Mass += 1.0 / Node.InverseMass;
+	}
+	Whole = Whole / FMath::Max(1.0e-9, Mass);
+	// Limbs keep swinging, but the body as a whole only sinks. Its real travel is added separately, and
+	// a clip that hops or rears up in its last frame would otherwise throw the corpse into the air.
+	FVector Kept = FVector(Whole.X, Whole.Y, 0.0).GetClampedToMaxSize(90.0);
+	Kept.Z = FMath::Clamp(Whole.Z, -200.0, 0.0);
 	for (FNode& Node : Nodes)
 	{
-		const FVector Velocity = (Start[Node.Joint].Position - PreviousPose[Node.Joint].Position) / Seconds;
-		Node.Previous -= Velocity.GetClampedToMaxSize(450.0) * AHFall::StepSeconds;
+		Node.Previous -= (Kept + (GetSpeed(Node) - Whole).GetClampedToMaxSize(300.0)) * AHFall::StepSeconds;
 	}
 }
 

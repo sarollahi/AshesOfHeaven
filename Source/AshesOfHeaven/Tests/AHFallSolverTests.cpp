@@ -83,6 +83,36 @@ bool FAHFallSolverLaunchTest::RunTest(const FString& Parameters)
 			Highest < Tallest + 25.0);
 		TestTrue(FString::Printf(TEXT("The body lies still next to a %.0f cm crate"), CrateHeight), Fall.IsAtRest());
 	}
+
+	// Shot while its clip has it hopping or rearing up, at a slow and a fast frame rate.
+	for (const double Hop : {10.0, 45.0, 90.0})
+	{
+		for (const double Seconds : {1.0 / 10.0, 1.0 / 60.0})
+		{
+			TArray<FAHJointPose> Before = Standing;
+			for (FAHJointPose& Joint : Before)
+			{
+				Joint.Position.Z -= Hop;
+			}
+			FAHFallSolver Fall;
+			Fall.Build(Parents, Standing, TConstArrayView<bool>());
+			Fall.InheritMotion(Before, Seconds);
+			Fall.AddImpulse(2, FVector(330.0, 120.0, 40.0), 60.0);
+			double Highest = 0.0;
+			TArray<FAHJointPose> Pose;
+			for (int32 Frame = 0; Frame < 120; ++Frame)
+			{
+				Fall.Advance(1.0 / 60.0);
+				Fall.GetPose(Pose);
+				for (const FAHJointPose& Joint : Pose)
+				{
+					Highest = FMath::Max(Highest, Joint.Position.Z);
+				}
+			}
+			TestTrue(FString::Printf(TEXT("A body shot during a %.0f cm hop at %.0f frames a second drops (rose %.0f cm)"),
+				Hop, 1.0 / Seconds, Highest - Tallest), Highest < Tallest + 25.0);
+		}
+	}
 	return true;
 }
 
