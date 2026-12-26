@@ -9,7 +9,7 @@ namespace AHEndScenes
 			{EAHEndPicture::Survivor, TEXT("They are not invading. They are converting us."), 6.2f, 0.0f},
 			{EAHEndPicture::Manticore, TEXT("You are across. Ivo has the Manticore moving."), 6.0f, 0.0f},
 			{EAHEndPicture::Doors, TEXT("The Cathedral is open. You are inside."), 6.0f, 2.6f},
-			{EAHEndPicture::Failsafe, TEXT("The failsafe is armed. The countdown has stopped."), 6.6f, 3.4f},
+			{EAHEndPicture::Failsafe, TEXT("The failsafe is armed. The countdown has stopped."), 7.4f, 3.4f},
 			{EAHEndPicture::Shelter, TEXT("You reached the shelter. Maya is with you."), 6.4f, 1.9f}};
 
 		constexpr const TCHAR* FallenLines[] = {

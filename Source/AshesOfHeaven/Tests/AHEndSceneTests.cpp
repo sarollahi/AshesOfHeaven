@@ -85,6 +85,12 @@ bool FAHEndSceneGoalsTest::RunTest(const FString& Parameters)
 	Armed.Time = 5.4f;
 	AHEndScenePainter::Paint(Frame, Armed);
 	TestTrue(TEXT("The countdown stands where the player stopped it"), AHEndSceneTest::Read(Frame).Contains(TEXT("03:07")));
+	Armed.Time = AHEndScenes::GetLevelScenes()[4].LoudAt - 0.1f;
+	AHEndScenePainter::Paint(Frame, Armed);
+	for (const FAHStoryText& Text : Frame.Texts)
+	{
+		TestFalse(TEXT("Nothing says the countdown has stopped while it runs"), Text.Color.A > 0.01f && Text.Value.Contains(TEXT("stopped")));
+	}
 	return true;
 }
 

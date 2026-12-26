@@ -116,8 +116,10 @@ namespace
 		}
 		const float Unit = Frame.Size.Y / 1080.0f;
 		const float Left = Frame.Size.X * 0.070f;
-		const float First = Rise(0.6f, 1.2f, View.Time);
-		const float Second = Rise(1.3f, 2.0f, View.Time);
+		// "The countdown has stopped" waits until the clock above it has.
+		const float Time = View.Time - (View.Picture == EAHEndPicture::Failsafe ? Scenes[View.Level].LoudAt - 1.1f : 0.0f);
+		const float First = Rise(0.6f, 1.2f, Time);
+		const float Second = Rise(1.3f, 2.0f, Time);
 		// Only as dark as the words need it: the scene behind them is what the player came for.
 		Frame.Fade(FVector2f(0.0f, Frame.Size.Y * 0.64f), Frame.Size, StoryNone, FLinearColor(0.0f, 0.0f, 0.0f, 0.80f));
 		const float Y = Frame.Size.Y * 0.752f;
@@ -125,15 +127,15 @@ namespace
 		const FVector2f A(Left, Y + 7.0f * Unit);
 		const FVector2f B(Left + 8.0f * Unit, Y + 15.0f * Unit);
 		const FVector2f C(Left + 24.0f * Unit, Y - 5.0f * Unit);
-		const float Short = FMath::Clamp((View.Time - 0.7f) / 0.18f, 0.0f, 1.0f);
-		const float Long = FMath::Clamp((View.Time - 0.88f) / 0.30f, 0.0f, 1.0f);
+		const float Short = FMath::Clamp((Time - 0.7f) / 0.18f, 0.0f, 1.0f);
+		const float Long = FMath::Clamp((Time - 0.88f) / 0.30f, 0.0f, 1.0f);
 		if (Short > 0.0f) Frame.Line(A, A + (B - A) * Short, 4.0f * Unit, Amber());
 		if (Long > 0.0f) Frame.Line(B, B + (C - B) * Long, 4.0f * Unit, Amber());
 		Frame.Text(FString::Printf(TEXT("LEVEL %d COMPLETE  /  %s"), View.Level + 1, Levels[View.Level].Name), FVector2f(Left + 42.0f * Unit, Y - 6.0f * Unit), 14.0f * Unit, Amber(First), 0.0f, 0.0f, true);
 		Frame.Text(Scenes[View.Level].Line, FVector2f(Left, Y + (28.0f + 10.0f * (1.0f - Second)) * Unit), 31.0f * Unit, Bone(Second), Frame.Size.X * 0.86f);
 		const int32 Seconds = FMath::Max(0, static_cast<int32>(View.FinishedSeconds));
 		const FString Took = View.FinishedSeconds >= 0.0f ? FString::Printf(TEXT("GOAL REACHED  /  TIME %d:%02d"), Seconds / 60, Seconds % 60) : FString(TEXT("GOAL REACHED"));
-		Frame.Text(Took, FVector2f(Left, Y + 88.0f * Unit), 15.0f * Unit, Steel(Rise(1.9f, 2.6f, View.Time)), 0.0f, 0.0f, true);
+		Frame.Text(Took, FVector2f(Left, Y + 88.0f * Unit), 15.0f * Unit, Steel(Rise(1.9f, 2.6f, Time)), 0.0f, 0.0f, true);
 	}
 }
 
