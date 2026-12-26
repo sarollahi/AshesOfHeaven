@@ -88,6 +88,11 @@ bool FAHEnemyDeathPhysicsTest::RunTest(const FString& Parameters)
   Enemy->bPersistentCorpse = true;
   auto* Body = Enemy->GetMesh();
   Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+  if (const int32 Drool = Body->GetMaterialIndex(TEXT("Hound_02")); Drool != INDEX_NONE)
+  {
+   TestFalse(TEXT("the hound's drool is hidden, not drawn as solid skin"), Body->IsMaterialSectionShown(Drool, 0));
+   TestTrue(TEXT("the hound's hide still shows"), Body->IsMaterialSectionShown(0, 0));
+  }
   for (int32 Frame = 0; Frame < 15; ++Frame) World->Tick(LEVELTICK_All, 1.f/60.f);
   const float InitialZ = Body->GetComponentLocation().Z;
   const AHEnemyDeathTest::FBodyExtent Standing = AHEnemyDeathTest::Measure(*Body);
