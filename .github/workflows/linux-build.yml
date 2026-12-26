@@ -11,10 +11,12 @@ on:
   workflow_dispatch:
   push:
     branches: [feat/combat-feel-and-ui-pass]
-    # Trying out voices changes nothing in the game, and a push would cancel a running build.
+    # Trying out voices or people changes nothing in the game, and a push would cancel a running build.
     paths-ignore:
       - Scripts/voices/**
       - .github/workflows/voice-takes.yml
+      - Scripts/people/**
+      - .github/workflows/people.yml
 
 permissions:
   contents: read
