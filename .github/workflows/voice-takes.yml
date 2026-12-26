@@ -48,7 +48,8 @@ jobs:
           python-version: "3.11"
       - name: Install the voice model's program
         run: |
-          sudo apt-get install -y -q sox >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq sox
           if [ "${{ matrix.way }}" = design ]; then
             pip install -q "torch==2.6.0+cpu" "torchaudio==2.6.0+cpu" "qwen-tts==0.1.1" soundfile
           else
@@ -85,7 +86,8 @@ jobs:
           pattern: takes-*
       - name: Choose the best take of each line
         run: |
-          sudo apt-get install -y -q ffmpeg >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
           pip install -q librosa soundfile "faster-whisper==1.2.1"
           python Scripts/voices/choose_takes.py takes chosen
       - uses: actions/upload-artifact@v4
