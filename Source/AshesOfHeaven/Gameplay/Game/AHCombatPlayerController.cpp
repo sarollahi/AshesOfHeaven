@@ -67,6 +67,13 @@ AAHCombatPlayerController::AAHCombatPlayerController()
 void AAHCombatPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+#if !UE_BUILD_SHIPPING
+	if (!GIsEditor)
+	{
+		// The engine writes its warnings in red across the picture. They are in the log as well.
+		GAreScreenMessagesEnabled = false;
+	}
+#endif
 	if (UAHMobileControlsWidget* Mobile = Cast<UAHMobileControlsWidget>(MobileControlsWidget))
 	{
 		Mobile->OnActionPressed.AddDynamic(this, &AAHCombatPlayerController::HandleMobilePressed);

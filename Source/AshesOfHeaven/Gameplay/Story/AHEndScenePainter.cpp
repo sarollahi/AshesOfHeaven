@@ -17,7 +17,7 @@ namespace
 	{
 		// Once around the planet, slow at first.
 		const float Way = FMath::Clamp((Local - 0.8f) / 11.0f, 0.0f, 1.0f);
-		const float Burnt = Local < 0.8f ? 0.0f : 0.02f + 3.2f * FMath::Pow(Way, 1.30f);
+		const float Burnt = 0.0001f + 3.4f * FMath::Pow(Way, 1.18f);
 		PaintColony(Frame, 8.0f + Local, Burnt);
 		// What is left keeps burning lower and lower.
 		Frame.Box(FVector2f(0.0f, 0.0f), Frame.Size, FLinearColor(0.0f, 0.0f, 0.0f, 0.66f * Rise(9.0f, 15.0f, Local)));
@@ -25,30 +25,8 @@ namespace
 
 	void PaintTransmission(FAHStoryFrame& Frame, float Local)
 	{
-		const float Unit = Frame.Size.Y / 1080.0f;
 		PaintColony(Frame, 8.0f + Local);
-		// The signal runs out from the colony, ring after ring.
-		const FVector2f Source(Frame.Size.X * 0.445f, Frame.Size.Y * 0.560f);
-		Frame.Glow(Source, 90.0f * Unit, StoryTone(0xC8, 0xF4, 0xFC, 0.75f * Rise(0.0f, 0.5f, Local)));
-		for (int32 Ring = 0; Ring < 7; ++Ring)
-		{
-			const float Age = Local * 0.62f - 0.24f * static_cast<float>(Ring);
-			if (Age <= 0.0f) continue;
-			const float Reach = Age * 1100.0f * Unit;
-			constexpr int32 Steps = 72;
-			for (int32 Step = 0; Step < Steps; ++Step)
-			{
-				const float A = StoryTau * static_cast<float>(Step) / static_cast<float>(Steps);
-				const float B = StoryTau * static_cast<float>(Step + 1) / static_cast<float>(Steps);
-				const FLinearColor Color = StoryTone(0xA8, 0xE8, 0xF6, 0.62f * FMath::Exp(-Age * 0.8f));
-				// Bright in front, and a wake behind it.
-				const FVector2f OutA(FMath::Cos(A), FMath::Sin(A) * 0.8f);
-				const FVector2f OutB(FMath::Cos(B), FMath::Sin(B) * 0.8f);
-				const float Wake = FMath::Max(0.0f, Reach - (30.0f + 120.0f * Age) * Unit);
-				Frame.Quad(Source + OutA * Reach, Source + OutB * Reach, Source + OutB * Wake, Source + OutA * Wake, Faded(Color, 0.55f), Faded(Color, 0.55f), Faded(Color, 0.0f), Faded(Color, 0.0f));
-				Frame.Line(Source + OutA * Reach, Source + OutB * Reach, 2.2f * Unit, Color);
-			}
-		}
+		PaintColonySignal(Frame, 8.0f + Local, Local);
 	}
 
 	// ---------------------------------------------------------------------------------------------
@@ -117,8 +95,8 @@ namespace
 		const float Left = Frame.Size.X * 0.070f;
 		const float Y = Frame.Size.Y * 0.150f;
 		const FLinearColor Color = bArmed ? Blend(Signal(Shown), Bone(Shown), Struck) : Alarm(Shown);
-		Frame.Quad(FVector2f(0.0f, Y - 60.0f * Unit), FVector2f(Left + 520.0f * Unit, Y - 60.0f * Unit), FVector2f(Left + 520.0f * Unit, Y + 170.0f * Unit), FVector2f(0.0f, Y + 170.0f * Unit),
-			FLinearColor(0.0f, 0.0f, 0.0f, 0.55f * Shown), StoryNone, StoryNone, FLinearColor(0.0f, 0.0f, 0.0f, 0.55f * Shown));
+		// Dark enough for the numbers, and without an edge.
+		Frame.Glow(FVector2f(Left + 60.0f * Unit, Y + 60.0f * Unit), 460.0f * Unit, FLinearColor(0.0f, 0.0f, 0.0f, 0.75f * Shown));
 		Frame.Text(TEXT("PLANETARY FAILSAFE"), FVector2f(Left, Y), 14.0f * Unit, Steel(Shown), 0.0f, 0.0f, true);
 		Frame.Text(FString::Printf(TEXT("%02d:%02d"), Seconds / 60, Seconds % 60), FVector2f(Left, Y + 22.0f * Unit), (58.0f + 5.0f * Struck) * Unit, Color, 0.0f, 0.0f, true);
 		Frame.Text(bArmed ? TEXT("ARMED  /  COUNTDOWN STOPPED") : TEXT("COUNTDOWN RUNNING"), FVector2f(Left, Y + 108.0f * Unit), 14.0f * Unit, Color, 0.0f, 0.0f, true);
@@ -161,9 +139,7 @@ namespace
 
 void PaintScene(FAHStoryFrame& Frame, const FAHEndView& View)
 {
-	Frame.Vertices.Reset();
-	Frame.Indices.Reset();
-	Frame.Texts.Reset();
+	Frame.Clear();
 	const float Unit = Frame.Size.Y / 1080.0f;
 	if (View.Time < 0.0f || (View.Time >= View.Length && View.Picture != EAHEndPicture::Fallen))
 	{

@@ -22,6 +22,11 @@ attack that leaves Lucian unconscious. It ends in black, where the cold open bel
 - `Gameplay/Story/AHOpeningStory` holds the scenes, their words and the camera moves.
   `AHStoryPainter` draws them; `UAHOpeningStoryWidget` puts them on the screen; the player controller
   owns the camera, the sound and the hand-over (`PlayOpeningStory`, `CloseOpeningStory`).
+- Erebus from orbit, the fleet and the colony by night are rendered pictures. `PaintErebus.py`,
+  `RenderFleet.py` and `RenderColony.py` in `Scripts/art` make them in Blender, `Scripts/art/pictures`
+  keeps them and `Scripts/AuthorStoryPictures.py` imports them to `/Game/Ashes/Story`. The game lays them
+  on a net of points, so that a district can lose its light or the fire can run around the planet
+  (`AHStoryShapes`). Place and size of the planet and the camera over the city stand in both.
 - It plays after BEGIN EXPEDITION and NEW EXPEDITION, never on CONTINUE, and never in automation,
   autoplay, art captures or with `-NoFrontEnd`. Space, Enter, click, tap or gamepad A goes to the
   next scene; Escape, gamepad B or the corner that says so skips it.
@@ -71,7 +76,7 @@ scene.
   fight and the player meanwhile, and gives everything back afterwards. The four people of the opening
   story are filmed the same way.
 - `Gameplay/Story/AHEndScenes` holds their length, their one sentence and the fall; `AHEndScenePainter`
-  draws the words and the two pictures of the planet; `UAHEndSceneWidget` puts them on the screen; the
+  draws the words and lays out the two pictures from orbit; `UAHEndSceneWidget` puts them on the screen; the
   player controller decides when.
 - A level's scene starts 0.8 s after its last objective. The world is paused and the dialogue held
   meanwhile, so nothing shoots, counts down or speaks until the player is back. Space, Enter, Escape,

@@ -12,6 +12,19 @@
 
 namespace
 {
+	/** In the order of EAHStoryImage, made by Scripts/AuthorStoryPictures.py. */
+	const TCHAR* const StoryImagePaths[] =
+	{
+		TEXT("/Game/Ashes/Story/T_Erebus.T_Erebus"),
+		TEXT("/Game/Ashes/Story/T_ErebusFire.T_ErebusFire"),
+		TEXT("/Game/Ashes/Story/T_ErebusBurnt.T_ErebusBurnt"),
+		TEXT("/Game/Ashes/Story/T_ErebusFleet.T_ErebusFleet"),
+		TEXT("/Game/Ashes/Story/T_ColonyLit.T_ColonyLit"),
+		TEXT("/Game/Ashes/Story/T_ColonyDark.T_ColonyDark"),
+		TEXT("/Game/Ashes/Story/T_ColonyFire.T_ColonyFire"),
+	};
+	static_assert(UE_ARRAY_COUNT(StoryImagePaths) == static_cast<int32>(EAHStoryImage::Plain), "Every picture has a file");
+
 	UTexture2D* MakeStoryFill()
 	{
 		UTexture2D* Texture = UTexture2D::CreateTransient(4, 4, PF_B8G8R8A8);
@@ -43,6 +56,21 @@ void UAHFrameWidget::NativeConstruct()
 			FillBrush.ImageSize = FVector2f(4.0f, 4.0f);
 		}
 	}
+	if (bShowsImages && Images.IsEmpty() && FApp::CanEverRender())
+	{
+		for (const TCHAR* Path : StoryImagePaths)
+		{
+			UTexture2D* Image = LoadObject<UTexture2D>(nullptr, Path);
+			Images.Add(Image);
+			FSlateBrush& Brush = ImageBrushes.AddDefaulted_GetRef();
+			Brush.DrawAs = ESlateBrushDrawType::Image;
+			if (Image)
+			{
+				Brush.SetResourceObject(Image);
+				Brush.ImageSize = FVector2f(static_cast<float>(Image->GetSizeX()), static_cast<float>(Image->GetSizeY()));
+			}
+		}
+	}
 }
 
 int32 UAHFrameWidget::NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
@@ -67,28 +95,48 @@ int32 UAHFrameWidget::NativePaint(const FPaintArgs& Args, const FGeometry& Allot
 	}
 
 	Picture.Size = FVector2f(AllottedGeometry.GetLocalSize());
-	Picture.Vertices.Reset();
-	Picture.Indices.Reset();
-	Picture.Texts.Reset();
+	Picture.Clear();
 	DrawFrame(Picture);
 
-	if (Picture.Indices.Num() > 0)
+	const FSlateRenderTransform& Transform = AllottedGeometry.GetAccumulatedRenderTransform();
+	const auto Put = [&](const FSlateResourceHandle& Surface, const TArray<FAHStoryVertex>& Points, const TArray<uint32>& Corners)
 	{
-		const FSlateRenderTransform& Transform = AllottedGeometry.GetAccumulatedRenderTransform();
 		TArray<FSlateVertex> Vertices;
-		Vertices.Reserve(Picture.Vertices.Num());
-		for (const FAHStoryVertex& Vertex : Picture.Vertices)
+		Vertices.Reserve(Points.Num());
+		for (const FAHStoryVertex& Point : Points)
 		{
-			const FLinearColor Color(Vertex.Color.R, Vertex.Color.G, Vertex.Color.B, FMath::Clamp(Vertex.Color.A, 0.0f, 1.0f) * Opacity);
-			Vertices.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Transform, Vertex.At, FVector2f(0.5f, 0.5f), Color.ToFColor(true)));
+			const FLinearColor Color(Point.Color.R, Point.Color.G, Point.Color.B, FMath::Clamp(Point.Color.A, 0.0f, 1.0f) * Opacity);
+			Vertices.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Transform, Point.At, Point.Place, Color.ToFColor(true)));
 		}
 		TArray<SlateIndex> Indices;
-		Indices.Reserve(Picture.Indices.Num());
-		for (const uint32 Index : Picture.Indices)
+		Indices.Reserve(Corners.Num());
+		for (const uint32 Corner : Corners)
 		{
-			Indices.Add(static_cast<SlateIndex>(Index));
+			Indices.Add(static_cast<SlateIndex>(Corner));
 		}
-		FSlateDrawElement::MakeCustomVerts(OutDrawElements, ++Layer, Handle, Vertices, Indices, nullptr, 0, 0);
+		FSlateDrawElement::MakeCustomVerts(OutDrawElements, ++Layer, Surface, Vertices, Indices, nullptr, 0, 0);
+	};
+	for (const FAHStoryLayer& Sheet : Picture.Layers)
+	{
+		if (Sheet.Image == EAHStoryImage::Plain)
+		{
+			Put(Handle, Sheet.Vertices, Sheet.Indices);
+			continue;
+		}
+		const int32 Index = static_cast<int32>(Sheet.Image);
+		if (!Images.IsValidIndex(Index) || !Images[Index])
+		{
+			continue;
+		}
+		const FSlateResourceHandle Surface = FSlateApplication::Get().GetRenderer()->GetResourceHandle(ImageBrushes[Index]);
+		if (Surface.IsValid())
+		{
+			Put(Surface, Sheet.Vertices, Sheet.Indices);
+		}
+	}
+	if (Picture.Indices.Num() > 0)
+	{
+		Put(Handle, Picture.Vertices, Picture.Indices);
 	}
 	++Layer;
 	for (const FAHStoryText& Text : Picture.Texts)

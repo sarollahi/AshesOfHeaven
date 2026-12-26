@@ -12,13 +12,14 @@ UAHEndSceneWidget::UAHEndSceneWidget(const FObjectInitializer& ObjectInitializer
 void UAHEndSceneWidget::Begin(const FAHEndView& InView)
 {
 	View = InView;
+	bShowsImages = AHEndScenes::IsBackdrop(View.Picture);
 	Advance(0.0f);
 }
 
 void UAHEndSceneWidget::Advance(float Seconds)
 {
 	View.Time += FMath::Max(0.0f, Seconds);
-	// The two drawn pictures hide the level; everything else is filmed in it.
+	// The two pictures from orbit hide the level; everything else is filmed in it.
 	bCoversLevel = AHEndScenes::IsBackdrop(View.Picture) && View.Time >= 0.0f && !IsOver();
 }
 

@@ -14,6 +14,7 @@ UAHOpeningStoryWidget::UAHOpeningStoryWidget(const FObjectInitializer& ObjectIni
 {
 	SetIsFocusable(true);
 	bCoversLevel = true;
+	bShowsImages = true;
 	NextHint = TEXT("SPACE   NEXT");
 	SkipHint = TEXT("ESC   SKIP STORY");
 }

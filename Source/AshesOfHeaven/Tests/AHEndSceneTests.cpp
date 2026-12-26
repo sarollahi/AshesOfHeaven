@@ -113,13 +113,20 @@ bool FAHEndScenePicturesTest::RunTest(const FString& Parameters)
 				AHEndScenePainter::Paint(Frame, View);
 				const FString Where = FString::Printf(TEXT("ending %d at %.1f s, %.0f wide"), Case, View.Time, Size.X);
 				// Phones address the vertices of one draw with sixteen bits.
-				bool bSound = Frame.Indices.Num() > 0 && Frame.Indices.Num() % 3 == 0 && Frame.Vertices.Num() < 65535;
+				bool bSound = (Frame.Indices.Num() > 0 || Frame.Layers.Num() > 0) && Frame.Indices.Num() % 3 == 0 && Frame.Vertices.Num() < 65535;
 				for (const uint32 Index : Frame.Indices) bSound &= Index < static_cast<uint32>(Frame.Vertices.Num());
 				for (const FAHStoryVertex& Vertex : Frame.Vertices)
 				{
 					bSound &= FMath::IsFinite(Vertex.At.X) && FMath::IsFinite(Vertex.At.Y) && FMath::IsFinite(Vertex.Color.A);
 				}
+				for (const FAHStoryLayer& Sheet : Frame.Layers)
+				{
+					bSound &= Sheet.Indices.Num() > 0 && Sheet.Indices.Num() % 3 == 0 && Sheet.Vertices.Num() < 65535;
+					for (const uint32 Index : Sheet.Indices) bSound &= Index < static_cast<uint32>(Sheet.Vertices.Num());
+					for (const FAHStoryVertex& Vertex : Sheet.Vertices) bSound &= FMath::IsFinite(Vertex.At.X) && FMath::IsFinite(Vertex.At.Y) && FMath::IsFinite(Vertex.Color.A);
+				}
 				TestTrue(FString::Printf(TEXT("The picture can be drawn in %s"), *Where), bSound);
+				TestEqual(FString::Printf(TEXT("Only the pictures from orbit are rendered ones in %s"), *Where), Frame.Layers.Num() > 0, bBackdrop);
 				bool bInside = true;
 				for (const FAHStoryText& Text : Frame.Texts)
 				{
@@ -145,6 +152,28 @@ bool FAHEndScenePicturesTest::RunTest(const FString& Parameters)
 			}
 		}
 	}
+
+	// The fire runs around the planet in a few seconds, with most points where its edge is.
+	FAHEndView Planet;
+	Planet.Picture = EAHEndPicture::LastLight;
+	Planet.Length = 40.0f;
+	int32 Most = 0;
+	int32 Before = 0;
+	for (int32 Step = 0; Step <= 60; ++Step)
+	{
+		Planet.Time = 0.2f * static_cast<float>(Step);
+		AHEndScenePainter::Paint(Frame, Planet);
+		int32 Burning = 0;
+		for (const FAHStoryLayer& Sheet : Frame.Layers)
+		{
+			Most = FMath::Max(Most, Sheet.Vertices.Num());
+			if (Sheet.Image == EAHStoryImage::ErebusFire) Burning = Sheet.Indices.Num();
+		}
+		if (Planet.Time < 0.7f) TestEqual(TEXT("Nothing burns before the failsafe"), Burning, 0);
+		if (Step == 10) Before = Burning;
+		if (Step == 16) TestTrue(TEXT("The fire spreads"), Burning > Before && Before > 0);
+	}
+	TestTrue(FString::Printf(TEXT("A phone can draw the edge of the fire (%d points)"), Most), Most < 65535);
 	return true;
 }
 

@@ -14,249 +14,188 @@ namespace
 	// The colony's districts, going dark
 	// ---------------------------------------------------------------------------------------------
 
-	struct FStoryView
+	/** The camera of Scripts/art/RenderColony.py, which prints these numbers as "ground". One unit is a hundred metres. */
+	namespace ColonyCamera
 	{
-		FVector3f Eye;
-		FVector3f Right;
-		FVector3f Up;
-		FVector3f Forward;
-		FVector2f Middle;
-		float Focal = 1.0f;
+		const FVector3f Eye(-1.5f, -17.5f, 6.4f);
+		const FVector3f Forward(0.10211f, 0.95982f, -0.26140f);
+		const FVector3f Right(0.99439f, -0.10579f, 0.0f);
+		const FVector3f Up(0.02765f, 0.25993f, 0.96523f);
+		/** Half as wide as the picture, one unit in front of the camera. */
+		constexpr float Reach = 0.6f;
+		constexpr float Shape = 16.0f / 9.0f;
 
-		bool Project(const FVector3f& Point, FVector2f& Out) const
+		/** Where a point of the city is in the picture, and how far away. */
+		bool Project(const FVector3f& Point, FVector2f& Place, float& Depth)
 		{
 			const FVector3f Offset = Point - Eye;
-			const float Depth = Offset | Forward;
-			if (Depth < 0.5f) return false;
-			Out = Middle + FVector2f(Offset | Right, -(Offset | Up)) * (Focal / Depth);
-			return true;
+			Depth = Offset | Forward;
+			if (Depth < 1.0f) return false;
+			Place = FVector2f(0.5f + 0.5f * (Offset | Right) / (Depth * Reach), 0.5f - 0.5f * Shape * (Offset | Up) / (Depth * Reach));
+			return Place.X > 0.0f && Place.X < 1.0f && Place.Y > 0.0f && Place.Y < 1.0f;
 		}
-	};
 
+		constexpr float Horizon = 48.0f;
+
+		/** Which ground is seen at a place in the picture. The sky counts as the ground at the horizon. */
+		FVector2f GetGround(const FVector2f& Place)
+		{
+			const FVector3f Ray = Forward + Right * ((2.0f * Place.X - 1.0f) * Reach) + Up * ((1.0f - 2.0f * Place.Y) * Reach / Shape);
+			const float ToHorizon = (Horizon - Eye.Y) / Ray.Y;
+			const float Far = Ray.Z < 0.0f ? FMath::Min(ToHorizon, -Eye.Z / Ray.Z) : ToHorizon;
+			return FVector2f(Eye.X + Ray.X * Far, Eye.Y + Ray.Y * Far);
+		}
+	}
+
+	/** One district of the colony. They lie in rows, as the towers in the picture do. */
 	struct FStoryDistrict
 	{
-		FVector3f At;
+		FVector2f At;
 		/** When it stops answering; never for the ones that hold. */
 		float Lost = 1000.0f;
+		bool bBurns = false;
 		bool bNine = false;
-	};
 
-	struct FStoryBlock
-	{
-		FVector3f Min;
-		FVector3f Max;
-		float Depth = 0.0f;
-		int32 District = 0;
-		int32 Seed = 0;
+		static FIntPoint Find(const FVector2f& Ground)
+		{
+			return FIntPoint(FMath::FloorToInt((Ground.X + 21.3f) / 4.6f), FMath::FloorToInt((Ground.Y + 16.6f) / 5.2f));
+		}
+
+		/** The Veil comes from the far left. What lies on the right behind District Nine still holds. */
+		static float GetFront(const FVector2f& Ground) { return Ground.X - 0.35f * (Ground.Y - 5.0f); }
+		static float GetFall(const FVector2f& Ground) { return 1.5f + FMath::Max(0.0f, GetFront(Ground) + 22.0f) * 0.255f; }
+
+		explicit FStoryDistrict(const FIntPoint& Cell)
+			: At(-19.0f + 4.6f * static_cast<float>(Cell.X), -14.0f + 5.2f * static_cast<float>(Cell.Y))
+			, bNine(Cell == FIntPoint(5, 4))
+		{
+			const int32 Seed = Cell.X * 31 + Cell.Y * 7 + 900;
+			if (GetFront(At) < 5.0f && !bNine)
+			{
+				Lost = GetFall(At) + 0.9f * Chance(Seed);
+			}
+			bBurns = Chance(Seed + 400) < 0.72f;
+		}
+
+		/** 1 with all of its light, 0 without. It flickers before it goes. */
+		float GetLife(float Local) const
+		{
+			const float Since = Local - Lost;
+			if (Since < -0.55f) return 1.0f;
+			if (Since < 0.0f) return FMath::Frac(Since * 6.5f) > 0.45f ? 0.95f : 0.25f;
+			return FMath::Max(0.0f, 0.4f - Since * 1.8f);
+		}
 	};
 
 	void PaintNetwork(FAHStoryFrame& Frame, float Local)
 	{
 		const float Unit = Frame.Size.Y / 1080.0f;
-		Frame.Fade(FVector2f(0.0f, 0.0f), Frame.Size, StoryTone(0x06, 0x09, 0x0C), StoryTone(0x0E, 0x14, 0x18));
+		const FStoryPan Pan(Frame.Size, FVector2f(0.55f, 0.42f), 1.02f + 0.011f * Local);
 
-		FStoryView View;
-		const float Swing = 1.86f - 0.022f * Local;
-		const FVector3f Target(0.3f + 0.17f * Local, 0.5f, 0.0f);
-		View.Eye = Target + FVector3f(FMath::Cos(Swing) * 12.4f, FMath::Sin(Swing) * 12.4f, 7.4f - 0.10f * Local);
-		View.Forward = (Target - View.Eye).GetSafeNormal();
-		View.Right = FVector3f::CrossProduct(FVector3f(0.0f, 0.0f, 1.0f), View.Forward).GetSafeNormal();
-		View.Up = FVector3f::CrossProduct(View.Forward, View.Right);
-		View.Middle = FVector2f(Frame.Size.X * 0.53f, Frame.Size.Y * 0.40f);
-		View.Focal = Frame.Size.Y * 1.14f;
-
-		TArray<FStoryDistrict> Districts;
-		for (int32 Row = -4; Row <= 3; ++Row)
+		// The same city three times: with its lights, without them, and burning. Each district goes at its own time.
+		struct FSeen
 		{
-			for (int32 Column = -5; Column <= 5; ++Column)
-			{
-				FStoryDistrict District;
-				District.At = FVector3f(2.0f * static_cast<float>(Column) + ((Row & 1) != 0 ? 1.0f : 0.0f), 1.74f * static_cast<float>(Row), 0.0f);
-				if (District.At.X * District.At.X * 0.62f + District.At.Y * District.At.Y > 52.0f) continue;
-				District.bNine = Row == 0 && Column == 2;
-				const float Front = District.At.X + 0.34f * District.At.Y;
-				if (Front < 3.9f && !District.bNine)
-				{
-					District.Lost = 1.7f + (Front + 9.0f) * 0.50f + 0.7f * Chance(Row * 31 + Column * 7 + 900);
-				}
-				Districts.Add(District);
-			}
-		}
-
-		const auto Life = [Local](const FStoryDistrict& District)
-		{
-			const float Since = Local - District.Lost;
-			if (Since < -0.55f) return 1.0f;
-			if (Since < 0.0f) return FMath::Frac(Since * 6.5f) > 0.45f ? 0.95f : 0.25f;
-			return FMath::Max(0.0f, 0.5f - Since * 1.6f);
+			FIntPoint Cell;
+			/** The sky has no districts, it follows the front. */
+			float Sky = 0.0f;
+			float Fall = 0.0f;
+			float Holds = 0.0f;
 		};
-		const auto Fog = [&View](const FVector3f& Point) { return 1.0f - Rise(10.5f, 23.0f, (Point - View.Eye) | View.Forward); };
+		static const TArray<FSeen> Net = []()
+		{
+			TArray<FSeen> Made;
+			Made.Reserve(StoryNetPoints);
+			for (int32 Point = 0; Point < StoryNetPoints; ++Point)
+			{
+				FVector2f Ground = ColonyCamera::GetGround(GetNetPlace(Point));
+				FSeen& Here = Made.AddDefaulted_GetRef();
+				Here.Sky = Rise(22.0f, 40.0f, Ground.Y);
+				Here.Fall = FStoryDistrict::GetFall(Ground);
+				Here.Holds = Rise(-2.0f, 12.0f, FStoryDistrict::GetFront(Ground));
+				// Nobody drew the borders of a district with a ruler.
+				const FVector3f Spot(Ground * 0.45f, 3.0f);
+				Ground = Ground + FVector2f(SmoothNoise(Spot) - 0.5f, SmoothNoise(Spot + FVector3f(17.0f, 5.0f, 9.0f)) - 0.5f) * 4.0f;
+				Here.Cell = FStoryDistrict::Find(Ground);
+			}
+			return Made;
+		}();
+		TArray<FLinearColor> Dark;
+		TArray<FLinearColor> Fire;
+		Dark.Reserve(StoryNetPoints);
+		Fire.Reserve(StoryNetPoints);
+		for (const FSeen& Here : Net)
+		{
+			const FStoryDistrict District(Here.Cell);
+			const float Since = Local - Here.Fall;
+			const float SkyDark = Rise(-0.5f, 3.5f, Since) * (1.0f - Here.Holds);
+			const float SkyFire = Rise(0.5f, 5.5f, Since) * (1.0f - Here.Holds);
+			Dark.Add(FLinearColor(1.0f, 1.0f, 1.0f, FMath::Lerp(1.0f - District.GetLife(Local), SkyDark, Here.Sky)));
+			Fire.Add(FLinearColor(1.0f, 1.0f, 1.0f, FMath::Lerp(District.bBurns ? Rise(0.25f, 3.2f, Local - District.Lost) : 0.0f, SkyFire, Here.Sky)));
+		}
+		PaintImage(Frame, EAHStoryImage::ColonyLit, Pan);
+		PaintNet(Frame, EAHStoryImage::ColonyDark, Pan, Dark);
+		PaintNet(Frame, EAHStoryImage::ColonyFire, Pan, Fire);
 
-		// Ground plates.
-		for (const FStoryDistrict& District : Districts)
+		// The network that watches over it: a mast in every district and the links between them.
+		struct FMast
 		{
-			const float Lit = Life(District);
-			const float Since = Local - District.Lost;
-			const float Wound = Since > 0.0f ? FMath::Exp(-Since * 0.8f) : 0.0f;
-			const float Clear = Fog(District.At);
-			FVector2f Corner[6];
-			bool bSeen = true;
-			for (int32 Index = 0; Index < 6; ++Index)
-			{
-				const float Angle = StoryTau * (static_cast<float>(Index) + 0.5f) / 6.0f;
-				bSeen &= View.Project(District.At + FVector3f(FMath::Cos(Angle), FMath::Sin(Angle), 0.0f) * 1.09f, Corner[Index]);
-			}
-			FVector2f Heart;
-			bSeen &= View.Project(District.At, Heart);
-			if (!bSeen) continue;
-			const FLinearColor Plate = Blend(StoryTone(0x0B, 0x10, 0x13), District.bNine ? StoryTone(0x7A, 0x55, 0x2C) : StoryTone(0x1B, 0x2A, 0x31), Lit);
-			FLinearColor Edge = Blend(StoryTone(0x1A, 0x22, 0x27), District.bNine ? Amber() : Signal(0.65f), Lit);
-			Edge = Blend(Edge, Alarm(), Wound);
-			for (int32 Index = 0; Index < 6; ++Index)
-			{
-				const FVector2f A = Corner[Index];
-				const FVector2f B = Corner[(Index + 1) % 6];
-				const FLinearColor Middle = Faded(Blend(Plate, Alarm(), Wound * 0.22f), Clear);
-				Frame.Quad(Heart, A, B, Heart, Middle, Faded(Plate, Clear * 0.8f), Faded(Plate, Clear * 0.8f), Middle);
-				Frame.Line(A, B, (District.bNine ? 4.2f : 1.4f) * Unit, Faded(Edge, Clear * (District.bNine ? 1.0f : 0.8f)));
-			}
-		}
-
-		// The way out: from District Nine to the port, still moving.
-		const FVector3f Nine(4.0f, 0.0f, 0.0f);
-		const FVector3f Route[] = {Nine, FVector3f(6.0f, -0.6f, 0.0f), FVector3f(8.0f, 0.6f, 0.0f), FVector3f(11.5f, 0.2f, 0.0f)};
-		for (int32 Leg = 0; Leg < 3; ++Leg)
-		{
-			for (int32 Dash = 0; Dash < 9; ++Dash)
-			{
-				const float From = (static_cast<float>(Dash) + FMath::Frac(Local * 1.6f)) / 9.0f;
-				FVector2f A;
-				FVector2f B;
-				const FVector3f Start = FMath::Lerp(Route[Leg], Route[Leg + 1], FMath::Min(1.0f, From));
-				if (View.Project(Start + FVector3f(0.0f, 0.0f, 0.03f), A) && View.Project(FMath::Lerp(Route[Leg], Route[Leg + 1], FMath::Min(1.0f, From + 0.062f)) + FVector3f(0.0f, 0.0f, 0.03f), B))
-				{
-					Frame.Line(A, B, 5.0f * Unit, Amber(0.95f * Rise(1.0f, 2.0f, Local) * Fog(Start)));
-				}
-			}
-		}
-
-		// Buildings, far ones first.
-		TArray<FStoryBlock> Blocks;
-		for (int32 Index = 0; Index < Districts.Num(); ++Index)
-		{
-			for (int32 Slot = 0; Slot < 9; ++Slot)
-			{
-				const int32 Seed = Index * 41 + Slot * 5 + 77;
-				if (Slot == 4 || Chance(Seed) < 0.12f) continue;
-				const FVector3f Corner = Districts[Index].At + FVector3f(static_cast<float>(Slot % 3 - 1) * 0.52f, static_cast<float>(Slot / 3 - 1) * 0.50f, 0.0f);
-				const float Half = 0.13f + 0.08f * Chance(Seed + 1);
-				const float Deep = 0.13f + 0.08f * Chance(Seed + 2);
-				const float Tall = 0.16f + 1.05f * FMath::Pow(Chance(Seed + 3), 2.6f);
-				FStoryBlock Block;
-				Block.Min = Corner - FVector3f(Half, Deep, 0.0f);
-				Block.Max = Corner + FVector3f(Half, Deep, Tall);
-				Block.Depth = (Corner - View.Eye) | View.Forward;
-				Block.District = Index;
-				Block.Seed = Seed;
-				Blocks.Add(Block);
-			}
-		}
-		Blocks.Sort([](const FStoryBlock& A, const FStoryBlock& B) { return A.Depth > B.Depth; });
-		for (const FStoryBlock& Block : Blocks)
-		{
-			const FStoryDistrict& District = Districts[Block.District];
-			const float Lit = Life(District);
-			const float Since = Local - District.Lost;
-			const float Wound = Since > 0.0f ? FMath::Exp(-Since * 1.1f) : 0.0f;
-			const FVector3f Centre = (Block.Min + Block.Max) * 0.5f;
-			const float Clear = Fog(Centre);
-			if (Clear <= 0.01f) continue;
-			const FLinearColor Ground = StoryTone(0x0C, 0x11, 0x15);
-			const auto Face = [&](const FVector3f& A, const FVector3f& B, const FVector3f& C, const FVector3f& D, const FLinearColor& Upper, const FLinearColor& Lower, bool bWindows, int32 Side)
-			{
-				FVector2f P[4];
-				if (!View.Project(A, P[0]) || !View.Project(B, P[1]) || !View.Project(C, P[2]) || !View.Project(D, P[3])) return;
-				Frame.Quad(P[0], P[1], P[2], P[3], Blend(Ground, Upper, Clear), Blend(Ground, Upper, Clear), Blend(Ground, Lower, Clear), Blend(Ground, Lower, Clear));
-				if (!bWindows || Lit < 0.02f) return;
-				const int32 Floors = FMath::Clamp(static_cast<int32>((Block.Max.Z - Block.Min.Z) / 0.13f), 1, 7);
-				for (int32 Floor = 0; Floor < Floors; ++Floor)
-				{
-					const int32 Seed = Block.Seed * 13 + Floor * 3 + Side;
-					if (Chance(Seed) < 0.30f) continue;
-					const float High = (static_cast<float>(Floor) + 0.35f) / static_cast<float>(Floors);
-					const float Low = High + 0.24f / static_cast<float>(Floors);
-					const float From = 0.10f + 0.35f * Chance(Seed + 1);
-					const float To = From + 0.20f + 0.32f * Chance(Seed + 2);
-					const auto On = [&P](float U, float V) { return FMath::Lerp(FMath::Lerp(P[0], P[1], U), FMath::Lerp(P[3], P[2], U), V); };
-					Frame.Quad(On(From, High), On(To, High), On(To, Low), On(From, Low), Faded(Blend(Amber(), Bone(), Chance(Seed + 5) * 0.8f), Clear * Lit * (0.45f + 0.5f * Chance(Seed + 4))));
-				}
-			};
-			const FLinearColor Wall = Blend(Blend(StoryTone(0x14, 0x1A, 0x1E), StoryTone(0x2B, 0x38, 0x3F), Lit), Alarm(), Wound * 0.20f);
-			const FLinearColor Shadow = Blend(StoryTone(0x0D, 0x12, 0x15), StoryTone(0x18, 0x20, 0x25), Lit);
-			const FLinearColor Roof = Blend(StoryTone(0x1F, 0x27, 0x2C), StoryTone(0x4C, 0x5D, 0x65), Lit);
-			const FVector3f& L = Block.Min;
-			const FVector3f& H = Block.Max;
-			const bool bWest = View.Eye.X < Centre.X;
-			const bool bSouth = View.Eye.Y < Centre.Y;
-			const float SideX = bWest ? L.X : H.X;
-			const float SideY = bSouth ? L.Y : H.Y;
-			Face(FVector3f(SideX, L.Y, H.Z), FVector3f(SideX, H.Y, H.Z), FVector3f(SideX, H.Y, 0.0f), FVector3f(SideX, L.Y, 0.0f), Shadow, Ground, true, 0);
-			Face(FVector3f(L.X, SideY, H.Z), FVector3f(H.X, SideY, H.Z), FVector3f(H.X, SideY, 0.0f), FVector3f(L.X, SideY, 0.0f), Wall, Shadow, true, 1);
-			Face(FVector3f(L.X, L.Y, H.Z), FVector3f(H.X, L.Y, H.Z), FVector3f(H.X, H.Y, H.Z), FVector3f(L.X, H.Y, H.Z), Roof, Roof, false, 2);
-		}
-
-		// The network: a mast in every district and the links between them.
-		constexpr float MastHeight = 1.55f;
-		for (int32 A = 0; A < Districts.Num(); ++A)
-		{
-			for (int32 B = A + 1; B < Districts.Num(); ++B)
-			{
-				if ((Districts[A].At - Districts[B].At).SizeSquared() > 4.5f) continue;
-				const float Both = FMath::Min(Life(Districts[A]), Life(Districts[B]));
-				const float Clear = FMath::Min(Fog(Districts[A].At), Fog(Districts[B].At));
-				const FVector3f Top(0.0f, 0.0f, MastHeight);
-				FVector2f From;
-				FVector2f To;
-				if (Both < 0.02f || !View.Project(Districts[A].At + Top, From) || !View.Project(Districts[B].At + Top, To)) continue;
-				Frame.Line(From, To, 1.3f * Unit, Signal(0.42f * Both * Clear));
-				const float Beat = FMath::Frac(Local * 0.7f + Chance(A * 57 + B));
-				const FVector2f Spot = FMath::Lerp(From, To, Beat);
-				Frame.Box(Spot - FVector2f(2.0f, 2.0f) * Unit, Spot + FVector2f(2.0f, 2.0f) * Unit, Bone(0.9f * Both * Clear));
-			}
-		}
-		for (const FStoryDistrict& District : Districts)
-		{
-			const float Lit = Life(District);
-			const float Since = Local - District.Lost;
-			const float Clear = Fog(District.At);
-			FVector2f Foot;
+			FStoryDistrict District;
 			FVector2f Head;
-			if (!View.Project(District.At, Foot) || !View.Project(District.At + FVector3f(0.0f, 0.0f, MastHeight), Head)) continue;
-			Frame.Line(Foot, Head, 1.8f * Unit, Faded(Blend(StoryTone(0x28, 0x32, 0x38), Steel(), Lit), Clear));
-			const FLinearColor Lamp = District.bNine ? Amber() : Signal();
+			float Clear = 0.0f;
+			float Near = 1.0f;
+		};
+		constexpr float MastHeight = 2.7f;
+		TArray<FMast> Masts;
+		for (int32 Row = 0; Row <= 8; ++Row)
+		{
+			for (int32 Column = -1; Column <= 10; ++Column)
+			{
+				const FStoryDistrict District(FIntPoint(Column, Row));
+				FVector2f Place;
+				float Depth = 0.0f;
+				if (!ColonyCamera::Project(FVector3f(District.At, MastHeight), Place, Depth)) continue;
+				Masts.Add({District, Pan.At(Place), 1.0f - Rise(24.0f, 50.0f, Depth), 24.0f / Depth});
+			}
+		}
+		for (int32 A = 0; A < Masts.Num(); ++A)
+		{
+			for (int32 B = A + 1; B < Masts.Num(); ++B)
+			{
+				if ((Masts[A].District.At - Masts[B].District.At).SizeSquared() > 30.0f) continue;
+				const float Both = FMath::Min(Masts[A].District.GetLife(Local), Masts[B].District.GetLife(Local)) * FMath::Min(Masts[A].Clear, Masts[B].Clear);
+				if (Both < 0.02f) continue;
+				Frame.Line(Masts[A].Head, Masts[B].Head, 1.1f * Unit, Signal(0.34f * Both));
+				const FVector2f Spot = FMath::Lerp(Masts[A].Head, Masts[B].Head, FMath::Frac(Local * 0.6f + Chance(A * 57 + B)));
+				Frame.Glow(Spot, 5.0f * Unit, Bone(0.8f * Both));
+			}
+		}
+		for (const FMast& Mast : Masts)
+		{
+			const float Since = Local - Mast.District.Lost;
+			const float Lit = Mast.District.GetLife(Local);
 			if (Since > -0.55f && Since < 1.8f)
 			{
 				const float Flash = Since < 0.0f ? 0.8f : FMath::Max(0.0f, 1.0f - Since / 1.8f);
-				Frame.Glow(Head, 62.0f * Unit, Alarm(0.55f * Flash * Clear));
-				Frame.Glow(Head, 9.0f * Unit, Alarm(Flash * Clear));
+				Frame.Glow(Mast.Head, 70.0f * Unit * Mast.Near, Alarm(0.60f * Flash * Mast.Clear));
+				Frame.Glow(Mast.Head, 10.0f * Unit * Mast.Near, Alarm(Flash * Mast.Clear));
 			}
 			else if (Lit > 0.05f)
 			{
-				const float Pulse = 0.75f + 0.25f * FMath::Sin(Local * 3.0f + District.At.X);
-				Frame.Glow(Head, (District.bNine ? 74.0f : 34.0f) * Unit, Faded(Lamp, 0.42f * Lit * Clear * Pulse));
-				Frame.Glow(Head, 7.0f * Unit, Faded(Bone(), Lit * Clear));
+				const float Pulse = 0.75f + 0.25f * FMath::Sin(Local * 3.0f + Mast.District.At.X);
+				Frame.Glow(Mast.Head, (Mast.District.bNine ? 60.0f : 26.0f) * Unit * Mast.Near, Faded(Mast.District.bNine ? Amber() : Signal(), 0.40f * Lit * Mast.Clear * Pulse));
+				Frame.Glow(Mast.Head, 6.0f * Unit * Mast.Near, Faded(Bone(), Lit * Mast.Clear));
 			}
 		}
 
 		// Its name, once it is the only one left on that side.
 		const float Named = Rise(7.2f, 8.2f, Local);
-		FVector2f Head;
-		if (Named > 0.0f && View.Project(Nine + FVector3f(0.0f, 0.0f, MastHeight), Head))
+		const FMast* Nine = Masts.FindByPredicate([](const FMast& Mast) { return Mast.District.bNine; });
+		if (Named > 0.0f && Nine)
 		{
-			const FVector2f Knee = Head + FVector2f(46.0f, -58.0f) * Unit;
+			const FVector2f Knee = Nine->Head + FVector2f(46.0f, -58.0f) * Unit;
 			const FVector2f End = Knee + FVector2f(272.0f * Named, 0.0f) * Unit;
-			Frame.Box(Knee + FVector2f(-4.0f, -50.0f) * Unit, Knee + FVector2f(280.0f * Named, 36.0f) * Unit, StoryTone(0x06, 0x09, 0x0C, 0.80f * Named));
-			Frame.Line(Head + FVector2f(7.0f, -9.0f) * Unit, Knee, 1.6f * Unit, Amber(Named));
+			Frame.Box(Knee + FVector2f(-4.0f, -50.0f) * Unit, Knee + FVector2f(280.0f * Named, 36.0f) * Unit, StoryTone(0x06, 0x09, 0x0C, 0.72f * Named));
+			Frame.Line(Nine->Head + FVector2f(7.0f, -9.0f) * Unit, Knee, 1.6f * Unit, Amber(Named));
 			Frame.Line(Knee, End, 1.6f * Unit, Amber(Named));
 			Frame.Text(TEXT("DISTRICT NINE"), Knee + FVector2f(4.0f, -42.0f) * Unit, 20.0f * Unit, Bone(Named), 0.0f, 0.0f, true);
 			Frame.Text(TEXT("EVACUATION ROUTE OPEN"), Knee + FVector2f(4.0f, 8.0f) * Unit, 12.5f * Unit, Amber(Named), 0.0f, 0.0f, true);
@@ -336,9 +275,7 @@ namespace
 
 void PaintPicture(FAHStoryFrame& Frame, int32 Scene, float Local, const FString& NextHint, const FString& SkipHint)
 {
-	Frame.Vertices.Reset();
-	Frame.Indices.Reset();
-	Frame.Texts.Reset();
+	Frame.Clear();
 	const TConstArrayView<FAHStoryScene> Scenes = AHOpeningStory::GetScenes();
 	if (Scene < 0 || Scene >= Scenes.Num())
 	{
@@ -403,6 +340,14 @@ void PaintPicture(FAHStoryFrame& Frame, int32 Scene, float Local, const FString&
 }
 
 // -------------------------------------------------------------------------------------------------
+
+void FAHStoryFrame::Clear()
+{
+	Layers.Reset();
+	Vertices.Reset();
+	Indices.Reset();
+	Texts.Reset();
+}
 
 void FAHStoryFrame::Quad(const FVector2f& A, const FVector2f& B, const FVector2f& C, const FVector2f& D,
 	const FLinearColor& ColorA, const FLinearColor& ColorB, const FLinearColor& ColorC, const FLinearColor& ColorD)

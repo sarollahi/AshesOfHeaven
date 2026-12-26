@@ -60,229 +60,305 @@ namespace AHStoryArt
 		return SmoothNoise(P) * 0.52f + SmoothNoise(P * 2.1f) * 0.27f + SmoothNoise(P * 4.3f) * 0.14f + SmoothNoise(P * 8.7f) * 0.07f;
 	}
 
-	void PaintStars(FAHStoryFrame& Frame, float Time, int32 Count, float Bottom, float Drift)
+	FStoryPan::FStoryPan(const FVector2f& Frame, FVector2f Middle, float Zoom)
 	{
-		for (int32 Index = 0; Index < Count; ++Index)
-		{
-			const float Depth = 0.3f + 0.7f * Chance(Index * 5 + 3);
-			const float X = FMath::Frac(Chance(Index * 5) + Time * Drift * Depth) * Frame.Size.X;
-			const float Y = Chance(Index * 5 + 1) * Bottom;
-			const float Twinkle = 0.72f + 0.28f * FMath::Sin(Time * (0.8f + 2.0f * Chance(Index * 5 + 4)) + static_cast<float>(Index));
-			const float Bright = FMath::Pow(Chance(Index * 5 + 2), 3.0f);
-			const float Reach = (0.7f + 1.3f * Bright) * Frame.Size.Y / 1080.0f;
-			const FLinearColor Color = StoryTone(0xDC, 0xE4, 0xE8, (0.22f + 0.78f * Bright) * Twinkle);
-			const FVector2f At(X, Y);
-			Frame.Box(At - FVector2f(Reach, Reach), At + FVector2f(Reach, Reach), Color);
-			if (Bright > 0.72f)
-			{
-				Frame.Glow(At, Reach * 6.0f, Faded(Color, 0.30f));
-			}
-		}
+		Extent = FVector2f(16.0f, 9.0f) * (FMath::Max(Frame.X / 16.0f, Frame.Y / 9.0f) * FMath::Max(1.0f, Zoom));
+		const FVector2f Half(0.5f * Frame.X / Extent.X, 0.5f * Frame.Y / Extent.Y);
+		Middle.X = FMath::Clamp(Middle.X, Half.X, FMath::Max(Half.X, 1.0f - Half.X));
+		Middle.Y = FMath::Clamp(Middle.Y, Half.Y, FMath::Max(Half.Y, 1.0f - Half.Y));
+		Corner = Frame * 0.5f - Middle * Extent;
 	}
 
-
-	void PaintShip(FAHStoryFrame& Frame, const FVector2f& At, float Length, const FLinearColor& Hull, const FLinearColor& Edge, float Burn, float Alpha)
+	FVector2f GetNetPlace(int32 Point)
 	{
-		const auto P = [&At, Length](float X, float Y) { return At + FVector2f(X, Y) * Length; };
-		const FLinearColor Dark = Faded(Blend(Hull, StoryBlack, 0.55f), Alpha);
-		const FLinearColor Lit = Faded(Hull, Alpha);
-		Frame.Glow(P(0.53f, 0.005f), Length * 0.16f, Faded(Signal(), 0.55f * Burn * Alpha), 0.45f);
-		// Hull: a long wedge with a step under the bridge.
-		Frame.Quad(P(-0.50f, 0.005f), P(-0.16f, -0.040f), P(0.50f, -0.034f), P(0.50f, 0.010f), Lit, Lit, Lit, Dark);
-		Frame.Quad(P(-0.50f, 0.005f), P(0.50f, 0.010f), P(0.46f, 0.050f), P(-0.10f, 0.044f), Lit, Dark, Dark, Dark);
-		Frame.Quad(P(0.08f, -0.036f), P(0.13f, -0.082f), P(0.34f, -0.082f), P(0.40f, -0.035f), Lit, Lit, Lit, Dark);
-		Frame.Quad(P(0.17f, -0.082f), P(0.19f, -0.112f), P(0.27f, -0.112f), P(0.29f, -0.082f), Lit, Lit, Lit, Dark);
-		Frame.Line(P(0.225f, -0.112f), P(0.225f, -0.165f), Length * 0.004f + 0.6f, Lit);
-		Frame.Quad(P(0.14f, 0.046f), P(0.36f, 0.049f), P(0.33f, 0.074f), P(0.18f, 0.072f), Dark);
-		const FLinearColor Rim = Faded(Edge, Alpha);
-		const float Thin = FMath::Max(0.8f, Length * 0.0035f);
-		Frame.Line(P(-0.50f, 0.004f), P(-0.16f, -0.040f), Thin, Faded(Rim, 0.6f), Rim);
-		Frame.Line(P(-0.16f, -0.040f), P(0.08f, -0.038f), Thin, Rim);
-		Frame.Line(P(0.13f, -0.082f), P(0.34f, -0.082f), Thin, Rim);
-		Frame.Box(P(0.50f, -0.026f), P(0.512f, 0.004f), Faded(StoryTone(0xD8, 0xF0, 0xF6), Burn * Alpha));
-		for (int32 Window = 0; Window < 9; ++Window)
+		return FVector2f(static_cast<float>(Point % (StoryNetColumns + 1)) / static_cast<float>(StoryNetColumns), static_cast<float>(Point / (StoryNetColumns + 1)) / static_cast<float>(StoryNetRows));
+	}
+
+	void PaintImage(FAHStoryFrame& Frame, EAHStoryImage Image, const FStoryPan& Pan, const FLinearColor& Color)
+	{
+		FAHStoryLayer& Sheet = Frame.Layers.AddDefaulted_GetRef();
+		Sheet.Image = Image;
+		for (const FVector2f& Place : {FVector2f(0.0f, 0.0f), FVector2f(1.0f, 0.0f), FVector2f(1.0f, 1.0f), FVector2f(0.0f, 1.0f)})
 		{
-			if (Chance(Window + 91) < 0.3f) continue;
-			const FVector2f Spot = P(-0.14f + 0.065f * static_cast<float>(Window), -0.012f);
-			Frame.Box(Spot, Spot + FVector2f(Length * 0.012f, FMath::Max(1.0f, Length * 0.004f)), Faded(Amber(), 0.8f * Alpha));
+			Sheet.Vertices.Add({Pan.At(Place), Color, Place});
+		}
+		Sheet.Indices.Append({0u, 1u, 2u, 0u, 2u, 3u});
+	}
+
+	void PaintNet(FAHStoryFrame& Frame, EAHStoryImage Image, const FStoryPan& Pan, TConstArrayView<FLinearColor> Colors)
+	{
+		check(Colors.Num() == StoryNetPoints);
+		constexpr float Unseen = 0.002f;
+		FAHStoryLayer Sheet;
+		Sheet.Image = Image;
+		for (int32 Row = 0; Row < StoryNetRows; ++Row)
+		{
+			for (int32 Column = 0; Column < StoryNetColumns; ++Column)
+			{
+				const int32 A = Row * (StoryNetColumns + 1) + Column;
+				const int32 B = A + StoryNetColumns + 1;
+				if (Colors[A].A <= Unseen && Colors[A + 1].A <= Unseen && Colors[B].A <= Unseen && Colors[B + 1].A <= Unseen) continue;
+				const uint32 Upper = static_cast<uint32>(A);
+				const uint32 Lower = static_cast<uint32>(B);
+				Sheet.Indices.Append({Upper, Upper + 1, Lower, Lower, Upper + 1, Lower + 1});
+			}
+		}
+		if (Sheet.Indices.IsEmpty())
+		{
+			return;
+		}
+		Sheet.Vertices.Reserve(StoryNetPoints);
+		for (int32 Point = 0; Point < StoryNetPoints; ++Point)
+		{
+			const FVector2f Place = GetNetPlace(Point);
+			Sheet.Vertices.Add({Pan.At(Place), Colors[Point], Place});
+		}
+		Frame.Layers.Add(MoveTemp(Sheet));
+	}
+
+	namespace
+	{
+		// Where Scripts/art/PaintErebus.py puts the planet: MIDDLE, RADIUS and HEART, in heights of the picture.
+		const FVector2f ErebusMiddle(0.62f * 16.0f / 9.0f, 1.62f);
+		constexpr float ErebusRadius = 1.30f;
+		const FVector3f ErebusHeart(-0.36f, 0.80f, 0.48f);
+
+		struct FErebusPoint
+		{
+			/** The place on the planet, or the nearest one for the sky beside it. */
+			FVector3f Ground = FVector3f(0.0f, 0.0f, 1.0f);
+			/** How far over the ground from the Cathedral, in radians. */
+			float Away = 0.0f;
+			/** 1 on the planet, 0 in the sky. */
+			float Solid = 0.0f;
+		};
+
+		FErebusPoint GetErebusPoint(const FVector2f& Place)
+		{
+			const FVector3f Heart = ErebusHeart.GetSafeNormal();
+			const float X = (Place.X * 16.0f / 9.0f - ErebusMiddle.X) / ErebusRadius;
+			const float Y = (ErebusMiddle.Y - Place.Y) / ErebusRadius;
+			const float Out = FMath::Sqrt(X * X + Y * Y);
+			FErebusPoint Here;
+			Here.Ground = Out < 1.0f ? FVector3f(X, Y, FMath::Sqrt(1.0f - Out * Out)) : FVector3f(X / Out, Y / Out, 0.0f);
+			Here.Solid = 1.0f - Rise(0.985f, 1.015f, Out);
+			// In space a wave goes straight on from the edge.
+			Here.Away = Out < 1.0f ? FMath::Acos(FMath::Clamp(Here.Ground | Heart, -1.0f, 1.0f)) : 0.36f + FMath::Sqrt(FMath::Square(X - Heart.X) + FMath::Square(Y - Heart.Y));
+			return Here;
+		}
+
+		/** What the net shows never changes, only what happens there. */
+		const TArray<FErebusPoint>& GetErebusNet()
+		{
+			static const TArray<FErebusPoint> Net = []()
+			{
+				TArray<FErebusPoint> Made;
+				Made.Reserve(StoryNetPoints);
+				for (int32 Point = 0; Point < StoryNetPoints; ++Point)
+				{
+					Made.Add(GetErebusPoint(GetNetPlace(Point)));
+				}
+				return Made;
+			}();
+			return Net;
+		}
+
+		/**
+		 * When the fire comes to each place: how far it has run by then, in radians. The edge of the fire is
+		 * the one thing everybody looks at, so this net has several steps to one of the ordinary net.
+		 */
+		struct FErebusFire
+		{
+			static constexpr int32 Steps = 4;
+			static constexpr int32 Columns = StoryNetColumns * Steps;
+			static constexpr int32 Rows = StoryNetRows * Steps;
+			/** Nothing burns before it has run this far, so that a net without fire is empty. */
+			static constexpr float First = 0.12f;
+			TArray<float> Reached;
+			/** 1 on the planet, 0 in the sky, like in the ordinary net. */
+			TArray<float> Solid;
+			/** The first and the last moment of each cell of the ordinary net. */
+			TArray<FVector2f> Cells;
+
+			static int32 GetIndex(int32 Column, int32 Row) { return Row * (Columns + 1) + Column; }
+			float At(int32 Column, int32 Row) const { return Reached[GetIndex(Column, Row)]; }
+
+			FErebusFire()
+			{
+				const FVector3f Heart = ErebusHeart.GetSafeNormal();
+				Reached.Reserve((Columns + 1) * (Rows + 1));
+				Solid.Reserve((Columns + 1) * (Rows + 1));
+				for (int32 Row = 0; Row <= Rows; ++Row)
+				{
+					for (int32 Column = 0; Column <= Columns; ++Column)
+					{
+						const FErebusPoint Here = GetErebusPoint(FVector2f(static_cast<float>(Column) / static_cast<float>(Columns), static_cast<float>(Row) / static_cast<float>(Rows)));
+						const float Over = FMath::Acos(FMath::Clamp(Here.Ground | Heart, -1.0f, 1.0f));
+						Solid.Add(Here.Solid);
+						// It begins as a point and does not run evenly.
+						Reached.Add(First + FMath::Max(0.0f, Over + (Rugged(Here.Ground * 6.0f + FVector3f(11.0f, 3.0f, 7.0f)) - 0.5f) * 0.85f * Rise(0.0f, 0.35f, Over)));
+					}
+				}
+				Cells.Reserve(StoryNetColumns * StoryNetRows);
+				for (int32 Row = 0; Row < StoryNetRows; ++Row)
+				{
+					for (int32 Column = 0; Column < StoryNetColumns; ++Column)
+					{
+						FVector2f Span(At(Column * Steps, Row * Steps), 0.0f);
+						for (int32 Step = 0; Step < (Steps + 1) * (Steps + 1); ++Step)
+						{
+							const float Here = At(Column * Steps + Step % (Steps + 1), Row * Steps + Step / (Steps + 1));
+							Span = FVector2f(FMath::Min(Span.X, Here), FMath::Max(Span.Y, Here));
+						}
+						Cells.Add(Span);
+					}
+				}
+			}
+		};
+
+		const FErebusFire& GetErebusFire()
+		{
+			static const FErebusFire Fire;
+			return Fire;
+		}
+
+		/**
+		 * A picture over the part of the planet that the fire has come to. GetColor takes the time since then,
+		 * and changes only between From and To. Before it there must be nothing. bGroundOnly leaves out the sky.
+		 */
+		template <typename TGetColor>
+		void PaintBurning(FAHStoryFrame& Frame, EAHStoryImage Image, const FStoryPan& Pan, float Burnt, float From, float To, bool bGroundOnly, const TGetColor& GetColor)
+		{
+			constexpr int32 Steps = FErebusFire::Steps;
+			const FErebusFire& Fire = GetErebusFire();
+			const FLinearColor After = GetColor(To);
+			FAHStoryLayer Sheet;
+			Sheet.Image = Image;
+			for (int32 Row = 0; Row < StoryNetRows; ++Row)
+			{
+				for (int32 Column = 0; Column < StoryNetColumns; ++Column)
+				{
+					const FVector2f& Cell = Fire.Cells[Row * StoryNetColumns + Column];
+					const bool bDone = Burnt - Cell.Y >= To;
+					if (Burnt - Cell.X <= From || (bDone && After.A <= 0.0f)) continue;
+					if (bGroundOnly && Fire.Solid[FErebusFire::GetIndex((Column + 1) * Steps, (Row + 1) * Steps)] <= 0.0f && Fire.Solid[FErebusFire::GetIndex(Column * Steps, (Row + 1) * Steps)] <= 0.0f) continue;
+					// Where nothing changes one large cell shows the same, and the glow ahead needs half as many.
+					// Their edges meet the small ones exactly.
+					const int32 Across = bDone ? 1 : Burnt - Cell.X < -0.03f ? Steps / 2 : Steps;
+					const int32 Stride = Steps / Across;
+					const uint32 Base = static_cast<uint32>(Sheet.Vertices.Num());
+					for (int32 Down = 0; Down <= Across; ++Down)
+					{
+						for (int32 Right = 0; Right <= Across; ++Right)
+						{
+							const int32 X = Column * Steps + Right * Stride;
+							const int32 Y = Row * Steps + Down * Stride;
+							const FVector2f Place(static_cast<float>(X) / static_cast<float>(FErebusFire::Columns), static_cast<float>(Y) / static_cast<float>(FErebusFire::Rows));
+							const FLinearColor Color = bDone ? After : GetColor(Burnt - Fire.At(X, Y));
+							Sheet.Vertices.Add({Pan.At(Place), bGroundOnly ? Faded(Color, Fire.Solid[FErebusFire::GetIndex(X, Y)]) : Color, Place});
+							if (Down < Across && Right < Across)
+							{
+								const uint32 Upper = Base + static_cast<uint32>(Down * (Across + 1) + Right);
+								const uint32 Lower = Upper + static_cast<uint32>(Across + 1);
+								Sheet.Indices.Append({Upper, Upper + 1, Lower, Lower, Upper + 1, Lower + 1});
+							}
+						}
+					}
+				}
+			}
+			if (!Sheet.Indices.IsEmpty())
+			{
+				Frame.Layers.Add(MoveTemp(Sheet));
+			}
+		}
+
+		FVector2f GetHeartPlace(const FStoryPan& Pan)
+		{
+			return Pan.At(FVector2f((ErebusMiddle.X + ErebusHeart.X * ErebusRadius) * 9.0f / 16.0f, ErebusMiddle.Y - ErebusHeart.Y * ErebusRadius));
+		}
+
+		FStoryPan GetColonyPan(const FVector2f& Size, float Local)
+		{
+			return FStoryPan(Size, FVector2f(0.46f, 0.56f), 1.02f + 0.16f * (1.0f - FMath::Exp(-0.045f * Local)));
 		}
 	}
 
 	void PaintColony(FAHStoryFrame& Frame, float Local, float Burnt)
 	{
+		const FStoryPan Pan = GetColonyPan(Frame.Size, Local);
+		PaintImage(Frame, EAHStoryImage::Erebus, Pan);
+		if (Burnt > 0.0f)
+		{
+			// Behind the front a sea of fire, and behind that a crust that still glows.
+			PaintBurning(Frame, EAHStoryImage::ErebusFire, Pan, Burnt, 0.0f, 0.06f, false, [](float Since)
+			{
+				return FLinearColor(1.0f, 1.0f, 1.0f, Rise(0.0f, 0.06f, Since));
+			});
+			TArray<FLinearColor> Crust;
+			Crust.Reserve(StoryNetPoints);
+			const FErebusFire& Fire = GetErebusFire();
+			for (int32 Point = 0; Point < StoryNetPoints; ++Point)
+			{
+				const int32 Column = Point % (StoryNetColumns + 1) * FErebusFire::Steps;
+				const int32 Row = Point / (StoryNetColumns + 1) * FErebusFire::Steps;
+				Crust.Add(FLinearColor(1.0f, 1.0f, 1.0f, Rise(0.40f, 1.70f, Burnt - Fire.At(Column, Row))));
+			}
+			PaintNet(Frame, EAHStoryImage::ErebusBurnt, Pan, Crust);
+			// The front: the ground lights up before it, then a thin line too bright to look at.
+			PaintBurning(Frame, EAHStoryImage::Plain, Pan, Burnt, -0.10f, 0.075f, true, [](float Since)
+			{
+				const float Hot = Rise(-0.014f, 0.008f, Since) * (1.0f - Rise(0.012f, 0.075f, Since));
+				const float Ahead = 0.45f * FMath::Square(Rise(-0.10f, 0.02f, Since)) * (1.0f - Rise(0.0f, 0.075f, Since));
+				return Blend(StoryTone(0xFF, 0x7A, 0x24, Ahead), StoryTone(0xFF, 0xEC, 0xBE, 0.96f), Hot);
+			});
+			// It begins with a flash that can be seen from orbit.
+			const FVector2f Heart = GetHeartPlace(Pan);
+			const float Flash = Rise(0.0f, 0.015f, Burnt) * FMath::Exp(-5.0f * Burnt);
+			const float Unit = Frame.Size.Y / 1080.0f;
+			Frame.Glow(Heart, (620.0f + 900.0f * Burnt) * Unit, StoryTone(0xFF, 0x9A, 0x48, 0.70f * Flash));
+			Frame.Glow(Heart, (250.0f + 700.0f * Burnt) * Unit, StoryTone(0xFF, 0xDC, 0xA0, Flash));
+			Frame.Glow(Heart, (110.0f + 500.0f * Burnt) * Unit, StoryTone(0xFF, 0xFC, 0xF4, Flash));
+			Frame.Glow(Heart, (60.0f + 300.0f * Burnt) * Unit, StoryTone(0xFF, 0xFF, 0xFF, Flash));
+		}
+		// The fleet is much nearer than the planet, and on its way. What burns below colours it.
+		const FLinearColor Shine = Blend(FLinearColor::White, StoryTone(0xFF, 0xA8, 0x6C), 0.85f * Rise(0.2f, 1.3f, Burnt) * (1.0f - 0.45f * Rise(1.6f, 3.2f, Burnt)));
+		PaintImage(Frame, EAHStoryImage::ErebusFleet, FStoryPan(Frame.Size, FVector2f(0.5f + 0.004f * Local, 0.40f), 1.02f + 0.24f * (1.0f - FMath::Exp(-0.040f * Local))), Shine);
+	}
+
+	void PaintColonySignal(FAHStoryFrame& Frame, float Local, float Since)
+	{
+		if (Since <= 0.0f)
+		{
+			return;
+		}
+		constexpr float Speed = 0.30f;
+		constexpr float Apart = 2.1f;
+		constexpr float Farthest = 2.6f;
+		TArray<float, TInlineAllocator<8>> Waves;
+		for (float Age = FMath::Fmod(Since, Apart); Age < Since + 0.001f && Age * Speed < Farthest; Age += Apart)
+		{
+			Waves.Add(Age * Speed);
+		}
+		const FStoryPan Pan = GetColonyPan(Frame.Size, Local);
+		TArray<FLinearColor> Light;
+		Light.Reserve(StoryNetPoints);
+		for (const FErebusPoint& Here : GetErebusNet())
+		{
+			float Bright = 0.0f;
+			for (const float Reach : Waves)
+			{
+				// Sharp in front and long behind.
+				const float Behind = Reach - Here.Away;
+				Bright += FMath::Exp(-FMath::Square(Behind / (Behind < 0.0f ? 0.022f : 0.085f))) * (1.0f - Reach / Farthest);
+			}
+			Light.Add(StoryTone(0xB4, 0xEC, 0xFA, FMath::Min(1.0f, Bright) * FMath::Lerp(0.16f, 0.46f, Here.Solid)));
+		}
+		PaintNet(Frame, EAHStoryImage::Plain, Pan, Light);
+		const FVector2f Source = GetHeartPlace(Pan);
 		const float Unit = Frame.Size.Y / 1080.0f;
-		Frame.Fade(FVector2f(0.0f, 0.0f), Frame.Size, StoryTone(0x05, 0x07, 0x0A), StoryTone(0x0B, 0x10, 0x15));
-		PaintStars(Frame, Local, 260, Frame.Size.Y, 0.0012f);
-
-		const float Push = 1.0f + 0.05f * Rise(0.0f, 10.0f, Local);
-		const FVector2f Centre(Frame.Size.X * 0.64f, Frame.Size.Y * 1.30f);
-		const float Radius = Frame.Size.Y * 0.98f * Push;
-		const FVector3f Sun = FVector3f(0.86f, 0.40f, -0.20f).GetSafeNormal();
-
-		// The sun is just behind the limb.
-		const FVector2f Dawn = Centre + FVector2f(0.86f, -0.51f) * Radius;
-		Frame.Glow(Dawn, Radius * 0.62f, StoryTone(0xC9, 0x9A, 0x62, 0.32f));
-
-		constexpr int32 Rings = 58;
-		constexpr int32 Spokes = 150;
-		constexpr float FromAngle = 1.02f * 3.14159265f;
-		constexpr float ToAngle = 2.0f * 3.14159265f;
-		const float Spin = 0.55f + Local * 0.0075f;
-		const float SpinSin = FMath::Sin(Spin);
-		const float SpinCos = FMath::Cos(Spin);
-
-		// Air above the ground.
-		for (int32 Spoke = 0; Spoke < Spokes; ++Spoke)
-		{
-			const auto Edge = [&](int32 Index, FVector2f& Direction, float& Lit)
-			{
-				const float Angle = FMath::Lerp(FromAngle, ToAngle, static_cast<float>(Index) / static_cast<float>(Spokes));
-				Direction = FVector2f(FMath::Cos(Angle), FMath::Sin(Angle));
-				Lit = Rise(-0.55f, 0.95f, Direction.X * Sun.X - Direction.Y * Sun.Y);
-			};
-			FVector2f DirA;
-			FVector2f DirB;
-			float LitA = 0.0f;
-			float LitB = 0.0f;
-			Edge(Spoke, DirA, LitA);
-			Edge(Spoke + 1, DirB, LitB);
-			// The air takes the colour of the fire under it.
-			const float Fire = Rise(0.4f, 1.9f, Burnt);
-			const auto Air = [Fire](float Lit, float Alpha) { return Faded(Blend(Blend(StoryTone(0x4E, 0x74, 0x88), StoryTone(0xF0, 0xCF, 0x9C), Lit * Lit), StoryTone(0xE4, 0x70, 0x30), 0.80f * Fire), Alpha * FMath::Max(0.10f + 0.90f * Lit, 0.62f * Fire)); };
-			Frame.Quad(Centre + DirA * Radius * 0.998f, Centre + DirB * Radius * 0.998f, Centre + DirB * Radius * 1.012f, Centre + DirA * Radius * 1.012f,
-				Air(LitA, 0.95f), Air(LitB, 0.95f), Air(LitB, 0.42f), Air(LitA, 0.42f));
-			Frame.Quad(Centre + DirA * Radius * 1.012f, Centre + DirB * Radius * 1.012f, Centre + DirB * Radius * 1.075f, Centre + DirA * Radius * 1.075f,
-				Air(LitA, 0.42f), Air(LitB, 0.42f), Air(LitB, 0.0f), Air(LitA, 0.0f));
-		}
-
-		// Where the failsafe begins, and how much of the way from there to a place it has covered.
-		const FVector3f Heart = FVector3f(-0.508f, 0.780f, 0.369f).GetSafeNormal();
-		const auto Fallen = [&Heart, Burnt](const FVector3f& Ground, float Uneven)
-		{
-			return Burnt <= 0.0f ? -10.0f : Burnt - FMath::Acos(FMath::Clamp(Ground | Heart, -1.0f, 1.0f)) - (Uneven - 0.5f) * 0.34f;
-		};
-
-		const auto Turned = [SpinSin, SpinCos](const FVector3f& N) { return FVector3f(N.X * SpinCos - N.Z * SpinSin, N.Y, N.X * SpinSin + N.Z * SpinCos); };
-		const uint32 First = static_cast<uint32>(Frame.Vertices.Num());
-		for (int32 Ring = 0; Ring <= Rings; ++Ring)
-		{
-			// Rings lie closer together towards the limb, where the ground foreshortens.
-			const float Out = FMath::Sin(0.25f * StoryTau * FMath::Lerp(0.18f, 1.0f, static_cast<float>(Ring) / static_cast<float>(Rings)));
-			const float Depth = FMath::Sqrt(FMath::Max(0.0f, 1.0f - Out * Out));
-			for (int32 Spoke = 0; Spoke <= Spokes; ++Spoke)
-			{
-				const float Angle = FMath::Lerp(FromAngle, ToAngle, static_cast<float>(Spoke) / static_cast<float>(Spokes));
-				const FVector2f Flat(FMath::Cos(Angle) * Out, FMath::Sin(Angle) * Out);
-				const FVector2f Screen = Centre + Flat * Radius;
-				if (Screen.X < -60.0f * Unit || Screen.X > Frame.Size.X + 60.0f * Unit || Screen.Y > Frame.Size.Y + 40.0f * Unit)
-				{
-					// Out of the picture, and the ground costs time to work out.
-					Frame.Vertices.Add({Screen, StoryTone(0x0A, 0x0E, 0x12)});
-					continue;
-				}
-				const FVector3f Normal(Flat.X, -Flat.Y, Depth);
-				const FVector3f Ground = Turned(Normal);
-				const float Land = Rugged(Ground * 4.2f + FVector3f(11.0f, 3.0f, 7.0f));
-				const float Cloud = Rise(0.50f, 0.72f, Rugged(FVector3f(Ground.X * 2.6f + 40.0f, Ground.Y * 5.2f, Ground.Z * 2.6f + Local * 0.01f)));
-				const float Day = Rise(-0.10f, 0.66f, Normal | Sun);
-				FLinearColor Color = Blend(StoryTone(0x2C, 0x33, 0x38), StoryTone(0x9A, 0x7C, 0x58), Rise(0.38f, 0.66f, Land));
-				Color = Blend(Color, StoryTone(0xD2, 0xCB, 0xBE), Cloud * 0.75f);
-				// Warm along the line where the day begins.
-				Color = Blend(Color, StoryTone(0xE0, 0x90, 0x4A), 0.45f * Rise(0.0f, 0.18f, Day) * (1.0f - Rise(0.18f, 0.65f, Day)));
-				const FLinearColor Night = Blend(StoryTone(0x0A, 0x0E, 0x12), StoryTone(0x16, 0x1D, 0x23), Land * 0.7f + Cloud * 0.5f);
-				Color = Blend(Night, Color, Day);
-				const float Haze = FMath::Pow(1.0f - Depth, 3.0f);
-				Color = Blend(Color, Blend(StoryTone(0x1E, 0x30, 0x3A), StoryTone(0xE8, 0xC4, 0x92), Day), Haze * 0.75f);
-				if (Burnt > 0.0f)
-				{
-					// A bright front, and behind it ground that glows, cools and disappears under smoke.
-					const float Since = Fallen(Ground, Land);
-					const float Cooled = Rise(0.10f, 1.30f, Since);
-					const float Embers = Rise(0.46f, 0.70f, Land) * (1.0f - 0.45f * Cooled) + 0.42f * (1.0f - Cooled);
-					FLinearColor Burning = Blend(StoryTone(0x1C, 0x0D, 0x09), StoryTone(0xE8, 0x66, 0x22), FMath::Min(1.0f, Embers));
-					Burning = Blend(Burning, StoryTone(0x17, 0x12, 0x11), Cloud * 0.80f);
-					Burning = Blend(Burning, StoryTone(0xB4, 0x4C, 0x20), Haze * 0.55f);
-					Color = Blend(Color, Burning, Rise(-0.03f, 0.09f, Since));
-					Color = Blend(Color, StoryTone(0xFF, 0xDC, 0xA4), Rise(-0.13f, 0.02f, Since) * (1.0f - Rise(0.03f, 0.22f, Since)));
-				}
-				Frame.Vertices.Add({Screen, Color});
-			}
-		}
-		for (int32 Ring = 0; Ring < Rings; ++Ring)
-		{
-			for (int32 Spoke = 0; Spoke < Spokes; ++Spoke)
-			{
-				const uint32 A = First + static_cast<uint32>(Ring * (Spokes + 1) + Spoke);
-				const uint32 B = A + static_cast<uint32>(Spokes + 1);
-				Frame.Indices.Append({A, A + 1, B, B, A + 1, B + 1});
-			}
-		}
-
-		// The colony itself: the lights of its districts and the line that joins them.
-		const auto Place = [&](const FVector3f& Ground, FVector2f& Screen) -> float
-		{
-			const FVector3f Normal(Ground.X * SpinCos + Ground.Z * SpinSin, Ground.Y, Ground.Z * SpinCos - Ground.X * SpinSin);
-			Screen = Centre + FVector2f(Normal.X, -Normal.Y) * Radius;
-			return Normal.Z < 0.05f ? 0.0f : Rise(0.05f, 0.22f, Normal.Z) * (1.0f - Rise(-0.02f, 0.20f, Normal | Sun));
-		};
-		constexpr int32 Towns = 19;
-		FVector3f Middle[Towns];
-		for (int32 Town = 0; Town < Towns; ++Town)
-		{
-			const float Along = static_cast<float>(Town) / static_cast<float>(Towns - 1);
-			const float X = FMath::Lerp(-0.60f, 0.44f, Along) + 0.05f * (Chance(Town * 9 + 501) - 0.5f);
-			const float Y = 0.66f + 0.13f * FMath::Sin(Along * 5.5f) + 0.10f * (Chance(Town * 9 + 502) - 0.5f);
-			const FVector3f Seen(X, Y, FMath::Sqrt(FMath::Max(0.02f, 1.0f - X * X - Y * Y)));
-			const float Start = 0.55f;
-			Middle[Town] = FVector3f(Seen.X * FMath::Cos(Start) - Seen.Z * FMath::Sin(Start), Seen.Y, Seen.X * FMath::Sin(Start) + Seen.Z * FMath::Cos(Start)).GetSafeNormal();
-		}
-		for (int32 Town = 0; Town + 1 < Towns; ++Town)
-		{
-			for (int32 Step = 0; Step < 7; ++Step)
-			{
-				FVector2f A;
-				FVector2f B;
-				const float SeenA = Place(FMath::Lerp(Middle[Town], Middle[Town + 1], static_cast<float>(Step) / 7.0f).GetSafeNormal(), A);
-				const float SeenB = Place(FMath::Lerp(Middle[Town], Middle[Town + 1], static_cast<float>(Step + 1) / 7.0f).GetSafeNormal(), B);
-				const float Stands = 1.0f - Rise(-0.10f, 0.02f, Fallen(Middle[Town], 0.5f));
-				Frame.Line(A, B, 1.3f * Unit, Amber(0.50f * SeenA * Stands), Amber(0.50f * SeenB * Stands));
-			}
-		}
-		for (int32 Town = 0; Town < Towns; ++Town)
-		{
-			// The lights come up one after another as the picture opens.
-			const float On = Rise(0.7f + 0.14f * static_cast<float>(Town), 1.6f + 0.14f * static_cast<float>(Town), Local);
-			FVector2f Screen;
-			const float Seen = Place(Middle[Town], Screen) * On * (1.0f - Rise(-0.10f, 0.02f, Fallen(Middle[Town], 0.5f)));
-			if (Seen <= 0.01f) continue;
-			const float Spread = 0.022f + 0.040f * Chance(Town * 9 + 503);
-			const FVector3f East = FVector3f::CrossProduct(FVector3f(0.0f, 1.0f, 0.0f), Middle[Town]).GetSafeNormal();
-			const FVector3f North = FVector3f::CrossProduct(Middle[Town], East);
-			Frame.Glow(Screen, Spread * Radius * 1.5f, Amber(0.34f * Seen), 0.62f);
-			for (int32 Lamp = 0; Lamp < 60; ++Lamp)
-			{
-				const float Turn = Chance(Town * 97 + Lamp * 3 + 1) * StoryTau;
-				const float Far = FMath::Pow(Chance(Town * 97 + Lamp * 3 + 2), 1.4f) * Spread;
-				// Streets: half of the lamps line up on a grid.
-				FVector2f Street(FMath::Cos(Turn) * Far, FMath::Sin(Turn) * Far);
-				if (Lamp % 2 == 0) Street = FVector2f(FMath::FloorToFloat(Street.X * 230.0f) / 230.0f, FMath::FloorToFloat(Street.Y * 230.0f) / 230.0f);
-				const FVector3f Off = East * Street.X + North * Street.Y;
-				FVector2f Spot;
-				const float Here = Place((Middle[Town] + Off).GetSafeNormal(), Spot) * On;
-				const float Reach = (0.7f + 0.8f * Chance(Town * 97 + Lamp * 3)) * Unit;
-				Frame.Box(Spot - FVector2f(Reach, Reach * 0.8f), Spot + FVector2f(Reach, Reach * 0.8f), Faded(Blend(Amber(), Bone(), Chance(Lamp + Town) * 0.7f), Here * (0.55f + 0.45f * Chance(Lamp * 7 + Town))));
-			}
-		}
-
-		// The fleet.
-		struct FBerth { float X; float Y; float Length; };
-		const FBerth Berths[] = {{0.905f, 0.150f, 90.0f}, {0.800f, 0.105f, 120.0f}, {0.865f, 0.235f, 175.0f}, {0.655f, 0.175f, 230.0f}, {0.745f, 0.300f, 400.0f}};
-		for (int32 Index = 0; Index < 5; ++Index)
-		{
-			const FBerth& Berth = Berths[Index];
-			const FVector2f At(Frame.Size.X * Berth.X - Local * Berth.Length * 0.040f * Unit, Frame.Size.Y * Berth.Y + FMath::Sin(Local * 0.5f + static_cast<float>(Index)) * 1.5f * Unit);
-			PaintShip(Frame, At, Berth.Length * Unit, StoryTone(0x3A, 0x44, 0x4B), StoryTone(0xF0, 0xCF, 0x9C), 0.85f + 0.15f * FMath::Sin(Local * 9.0f + static_cast<float>(Index) * 2.0f), Rise(0.5f, 2.2f, Local));
-		}
+		const float Beat = 0.62f + 0.38f * FMath::Exp(-FMath::Fmod(Since, Apart) * 1.6f);
+		Frame.Glow(Source, 120.0f * Unit, StoryTone(0xA8, 0xE4, 0xF6, 0.42f * Beat * Rise(0.0f, 0.5f, Since)));
+		Frame.Glow(Source, 26.0f * Unit, StoryTone(0xF2, 0xFD, 0xFF, 0.95f * Beat * Rise(0.0f, 0.3f, Since)));
 	}
 
 	void PaintLids(FAHStoryFrame& Frame, float Shut)

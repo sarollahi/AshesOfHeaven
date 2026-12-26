@@ -94,7 +94,22 @@ bool FAHOpeningStoryPicturesTest::RunTest(const FString& Parameters)
 				{
 					bFinite &= FMath::IsFinite(Vertex.At.X) && FMath::IsFinite(Vertex.At.Y) && FMath::IsFinite(Vertex.Color.A);
 				}
+				for (const FAHStoryLayer& Sheet : Frame.Layers)
+				{
+					bFinite &= Sheet.Indices.Num() > 0 && Sheet.Indices.Num() % 3 == 0 && Sheet.Vertices.Num() < 65535;
+					for (const uint32 Index : Sheet.Indices) bFinite &= Index < static_cast<uint32>(Sheet.Vertices.Num());
+					for (const FAHStoryVertex& Vertex : Sheet.Vertices) bFinite &= FMath::IsFinite(Vertex.At.X) && FMath::IsFinite(Vertex.At.Y) && FMath::IsFinite(Vertex.Color.A);
+				}
 				TestTrue(FString::Printf(TEXT("Every corner is a place in %s"), *Where), bFinite);
+				const bool bRendered = Scenes[Scene].Picture == EAHStoryPicture::Colony || Scenes[Scene].Picture == EAHStoryPicture::Network;
+				bool bCovered = Frame.Layers.Num() > 0 && Frame.Layers[0].Vertices.Num() == 4;
+				if (bCovered)
+				{
+					const FVector2f Corner = Frame.Layers[0].Vertices[0].At;
+					const FVector2f Opposite = Frame.Layers[0].Vertices[2].At;
+					bCovered = Corner.X <= 0.5f && Corner.Y <= 0.5f && Opposite.X >= Size.X - 0.5f && Opposite.Y >= Size.Y - 0.5f;
+				}
+				TestEqual(FString::Printf(TEXT("A rendered picture fills the screen where there is one in %s"), *Where), bCovered, bRendered);
 
 				bool bSkip = false;
 				bool bInside = true;

@@ -280,6 +280,8 @@ AActor* AAHStoryStage::SpawnRole(const FAHShotActor& Role)
 		Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 		Body->SetTickableWhenPaused(true);
 		Body->SetForcedLOD(1);
+		// Faces fill the picture, and a blurred one at the start of a scene is what people remember.
+		Body->PrestreamTextures(60.0f, true);
 	}
 	return Person;
 }
