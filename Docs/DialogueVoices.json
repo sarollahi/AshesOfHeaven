@@ -67,7 +67,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander speaking intimately to a frightened child. Bitter sadness hidden behind gentle reassurance. Say the short answer softly, with a weary breath and a faint tragic hesitation. Natural cinematic acting.",
       "scene": "Opening",
       "source_line": 40,
-      "duration": 2.0
+      "duration": 0.84,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.7
     },
     {
       "speaker": "MAYA",
@@ -80,7 +82,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer gently trying to reach an unknown elderly female survivor in shock. Concerned, alert, compassionate, speaking clearly. Pronounce Ma'am with the short A vowel in ham; she is addressing a stranger respectfully. Natural dramatic acting.",
       "scene": "VeilRevelation",
       "source_line": 47,
-      "duration": 3.52
+      "duration": 3.18,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.75
     },
     {
       "speaker": "CIVILIAN",
@@ -93,7 +97,9 @@
       "direction": "An elderly woman with a fragile thin slightly raspy voice, natural British English. Shell-shocked survivor recognizing a terrifying presence. A hushed trembling realization, genuine fear held inside the words, slightly broken breath. Natural dramatic acting, clear words.",
       "scene": "VeilRevelation",
       "source_line": 48,
-      "duration": 1.84
+      "duration": 1.49,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.25
     },
     {
       "speaker": "MAYA",
@@ -106,7 +112,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. A survivor reveals a horrifying truth. Confusion turns into frightened realization. Speak to nearby people, not to an audience. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "VeilRevelation",
       "source_line": 49,
-      "duration": 2.64
+      "duration": 1.16,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.85
     },
     {
       "speaker": "LUCIAN",
@@ -119,7 +127,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. A survivor reveals a horrifying truth. Confusion turns into frightened realization. Speak to nearby people, not to an audience. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "VeilRevelation",
       "source_line": 50,
-      "duration": 0.64
+      "duration": 0.77,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.1
     },
     {
       "speaker": "MAYA",
@@ -132,7 +142,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. A survivor reveals a horrifying truth. Confusion turns into frightened realization. Speak to nearby people, not to an audience. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "VeilRevelation",
       "source_line": 51,
-      "duration": 1.44
+      "duration": 1.59,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.2
     },
     {
       "speaker": "SAEL",
@@ -145,7 +157,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. A survivor reveals a horrifying truth. Confusion turns into frightened realization. Speak to nearby people, not to an audience. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "VeilRevelation",
       "source_line": 52,
-      "duration": 3.44
+      "duration": 3.87,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.2
     },
     {
       "speaker": "MAYA",
@@ -158,7 +172,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. A survivor reveals a horrifying truth. Confusion turns into frightened realization. Speak to nearby people, not to an audience. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "VeilRevelation",
       "source_line": 53,
-      "duration": 1.52
+      "duration": 1.76,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.4
     },
     {
       "speaker": "SAEL",
@@ -171,7 +187,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. A survivor reveals a horrifying truth. Confusion turns into frightened realization. Speak to nearby people, not to an audience. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "VeilRevelation",
       "source_line": 54,
-      "duration": 1.6
+      "duration": 1.37,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.8
     },
     {
       "speaker": "SAEL",
@@ -184,7 +202,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 61,
-      "duration": 0.8
+      "duration": 0.612,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "LUCIAN",
@@ -197,7 +217,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 62,
-      "duration": 0.88
+      "duration": 0.7213333333333334,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "SAEL",
@@ -210,7 +232,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 63,
-      "duration": 2.72
+      "duration": 3.59,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.0
     },
     {
       "speaker": "MAYA",
@@ -223,7 +247,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 64,
-      "duration": 0.96
+      "duration": 1.25,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.0
     },
     {
       "speaker": "SAEL",
@@ -236,7 +262,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 65,
-      "duration": 6.0
+      "duration": 5.22,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "LUCIAN",
@@ -249,7 +277,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 66,
-      "duration": 1.28
+      "duration": 1.69,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.65
     },
     {
       "speaker": "SAEL",
@@ -262,7 +292,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 67,
-      "duration": 0.96
+      "duration": 0.75,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.65
     },
     {
       "speaker": "MAYA",
@@ -275,7 +307,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 68,
-      "duration": 0.96
+      "duration": 1.56,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "SAEL",
@@ -288,7 +322,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 69,
-      "duration": 2.08
+      "duration": 1.66,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.1
     },
     {
       "speaker": "SAEL",
@@ -301,7 +337,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 70,
-      "duration": 10.32
+      "duration": 9.11,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.1
     },
     {
       "speaker": "SAEL",
@@ -314,7 +352,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 71,
-      "duration": 1.76
+      "duration": 2.8,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.8
     },
     {
       "speaker": "MAYA",
@@ -327,7 +367,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 72,
-      "duration": 0.64
+      "duration": 0.634,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "LUCIAN",
@@ -340,7 +382,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 73,
-      "duration": 0.88
+      "duration": 1.02,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.65
     },
     {
       "speaker": "SAEL",
@@ -353,7 +397,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. An urgent military transmission reveals the threat to all humanity. Grave, tense exchange. Lucian needs answers, Maya is horrified, Sael is burdened but resolute. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeOrder",
       "source_line": 74,
-      "duration": 1.44
+      "duration": 1.67,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.5
     },
     {
       "speaker": "OTHER LUCIAN",
@@ -366,7 +412,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. An impossible duplicate of a military commander. Intimate, haunted, soft accusatory certainty with years of buried grief. An impossible encounter. The duplicate speaks with cold haunted certainty; Lucian is wary and confused; Maya anxiously calls to him. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "OtherLucianFirst",
       "source_line": 81,
-      "duration": 2.0
+      "duration": 2.31,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.95
     },
     {
       "speaker": "LUCIAN",
@@ -379,7 +427,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. An impossible encounter. The duplicate speaks with cold haunted certainty; Lucian is wary and confused; Maya anxiously calls to him. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "OtherLucianFirst",
       "source_line": 82,
-      "duration": 1.52
+      "duration": 1.65,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "OTHER LUCIAN",
@@ -392,7 +442,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. An impossible duplicate of a military commander. Intimate, haunted, soft accusatory certainty with years of buried grief. An impossible encounter. The duplicate speaks with cold haunted certainty; Lucian is wary and confused; Maya anxiously calls to him. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "OtherLucianFirst",
       "source_line": 83,
-      "duration": 1.12
+      "duration": 1.0413333333333334,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.95
     },
     {
       "speaker": "OTHER LUCIAN",
@@ -405,7 +457,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. An impossible duplicate of a military commander. Intimate, haunted, soft accusatory certainty with years of buried grief. An impossible encounter. The duplicate speaks with cold haunted certainty; Lucian is wary and confused; Maya anxiously calls to him. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "OtherLucianFirst",
       "source_line": 84,
-      "duration": 1.76
+      "duration": 1.42,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.95
     },
     {
       "speaker": "MAYA",
@@ -418,7 +472,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. An impossible encounter. The duplicate speaks with cold haunted certainty; Lucian is wary and confused; Maya anxiously calls to him. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "OtherLucianFirst",
       "source_line": 85,
-      "duration": 0.72
+      "duration": 0.6386666666666667,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.2
     },
     {
       "speaker": "MAYA",
@@ -431,7 +487,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Immediate danger. Maya shouts for Lucian to move, fear driving urgent force. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "OtherLucianSecond",
       "source_line": 92,
-      "duration": 2.08
+      "duration": 1.76,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.5
     },
     {
       "speaker": "MAYA",
@@ -444,7 +502,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 220,
-      "duration": 0.88
+      "duration": 1.13,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.75
     },
     {
       "speaker": "LUCIAN",
@@ -457,7 +517,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 221,
-      "duration": 2.0
+      "duration": 2.56,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.0
     },
     {
       "speaker": "MAYA",
@@ -470,7 +532,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 222,
-      "duration": 2.16
+      "duration": 2.66,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.8
     },
     {
       "speaker": "LUCIAN",
@@ -483,7 +547,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 223,
-      "duration": 1.12
+      "duration": 1.4253333333333333,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.8
     },
     {
       "speaker": "MAYA",
@@ -496,7 +562,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 224,
-      "duration": 1.2
+      "duration": 1.71,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.8
     },
     {
       "speaker": "MAYA",
@@ -509,7 +577,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 225,
-      "duration": 2.64
+      "duration": 3.39,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "SAEL",
@@ -522,7 +592,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 226,
-      "duration": 7.6
+      "duration": 7.06,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "MAYA",
@@ -535,7 +607,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 227,
-      "duration": 1.52
+      "duration": 2.08,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.85
     },
     {
       "speaker": "SAEL",
@@ -548,7 +622,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 228,
-      "duration": 0.96
+      "duration": 0.834,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.1
     },
     {
       "speaker": "LUCIAN",
@@ -561,7 +637,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 229,
-      "duration": 0.8
+      "duration": 0.9753333333333334,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.65
     },
     {
       "speaker": "SAEL",
@@ -574,7 +652,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Two exhausted soldiers reconnect after one was knocked unconscious. Dry affectionate sarcasm gives way to alert concern as urgent fleet orders arrive. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusOpening",
       "source_line": 230,
-      "duration": 1.2
+      "duration": 1.1106666666666667,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.1
     },
     {
       "speaker": "STATION ANNOUNCEMENT",
@@ -587,7 +667,9 @@
       "direction": "An adult female public transport announcer with clear British English diction and a calm measured professional voice. Human recorded station announcement with clean articulation. Even polite reassurance, unhurried cadence. Abruptly interrupted at the dash.",
       "scene": "TransitStation",
       "source_line": 237,
-      "duration": 6.0
+      "duration": 5.17,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.55
     },
     {
       "speaker": "STATION ANNOUNCEMENT",
@@ -600,7 +682,9 @@
       "direction": "An adult female public transport announcer with clear British English diction and a calm measured professional voice. Human recorded station announcement with clean articulation. Even polite reassurance, unhurried cadence. Abruptly interrupted at the dash.",
       "scene": "TransitStation",
       "source_line": 238,
-      "duration": 2.48
+      "duration": 2.14,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.35
     },
     {
       "speaker": "IVO",
@@ -613,7 +697,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. An abandoned evacuation station. Ivo is relieved his friend survived and uses dry humor to hide nerves. Maya's question is skeptical banter. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "TransitStation",
       "source_line": 239,
-      "duration": 3.44
+      "duration": 2.3253333333333335,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "LUCIAN",
@@ -626,7 +712,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. An abandoned evacuation station. Ivo is relieved his friend survived and uses dry humor to hide nerves. Maya's question is skeptical banter. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "TransitStation",
       "source_line": 240,
-      "duration": 1.28
+      "duration": 1.536,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "IVO",
@@ -639,7 +727,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. An abandoned evacuation station. Ivo is relieved his friend survived and uses dry humor to hide nerves. Maya's question is skeptical banter. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "TransitStation",
       "source_line": 241,
-      "duration": 2.88
+      "duration": 2.368,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "MAYA",
@@ -652,7 +742,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. An abandoned evacuation station. Ivo is relieved his friend survived and uses dry humor to hide nerves. Maya's question is skeptical banter. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "TransitStation",
       "source_line": 242,
-      "duration": 1.28
+      "duration": 1.35,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.65
     },
     {
       "speaker": "IVO",
@@ -665,7 +757,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. An abandoned evacuation station. Ivo is relieved his friend survived and uses dry humor to hide nerves. Maya's question is skeptical banter. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "TransitStation",
       "source_line": 243,
-      "duration": 3.44
+      "duration": 4.65,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.1
     },
     {
       "speaker": "IVO",
@@ -678,7 +772,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. Combat radio coordination. Ivo offers confident practical reassurance with dry humor. Maya answers with skeptical warmth. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "OpenBattlefield",
       "source_line": 250,
-      "duration": 5.04
+      "duration": 4.24,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "MAYA",
@@ -691,7 +787,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Combat radio coordination. Ivo offers confident practical reassurance with dry humor. Maya answers with skeptical warmth. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "OpenBattlefield",
       "source_line": 251,
-      "duration": 2.08
+      "duration": 2.33,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.65
     },
     {
       "speaker": "IVO",
@@ -704,7 +802,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. Combat radio coordination. Ivo offers confident practical reassurance with dry humor. Maya answers with skeptical warmth. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "OpenBattlefield",
       "source_line": 252,
-      "duration": 3.52
+      "duration": 2.36,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.1
     },
     {
       "speaker": "IVO",
@@ -717,7 +817,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. Friends regroup at a battered vehicle. Warm teasing military banter; Ivo admires the ancient Cathedral with awe, Lucian brings attention back to the mission. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ManticoreSection",
       "source_line": 259,
-      "duration": 3.76
+      "duration": 3.59,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "MAYA",
@@ -730,7 +832,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Friends regroup at a battered vehicle. Warm teasing military banter; Ivo admires the ancient Cathedral with awe, Lucian brings attention back to the mission. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ManticoreSection",
       "source_line": 260,
-      "duration": 1.44
+      "duration": 1.61,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "IVO",
@@ -743,7 +847,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. Friends regroup at a battered vehicle. Warm teasing military banter; Ivo admires the ancient Cathedral with awe, Lucian brings attention back to the mission. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ManticoreSection",
       "source_line": 261,
-      "duration": 2.4
+      "duration": 1.71,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "IVO",
@@ -756,7 +862,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. Friends regroup at a battered vehicle. Warm teasing military banter; Ivo admires the ancient Cathedral with awe, Lucian brings attention back to the mission. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ManticoreSection",
       "source_line": 262,
-      "duration": 1.68
+      "duration": 1.08,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "MAYA",
@@ -769,7 +877,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Friends regroup at a battered vehicle. Warm teasing military banter; Ivo admires the ancient Cathedral with awe, Lucian brings attention back to the mission. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ManticoreSection",
       "source_line": 263,
-      "duration": 1.36
+      "duration": 1.41,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.0
     },
     {
       "speaker": "IVO",
@@ -782,7 +892,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. Friends regroup at a battered vehicle. Warm teasing military banter; Ivo admires the ancient Cathedral with awe, Lucian brings attention back to the mission. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ManticoreSection",
       "source_line": 264,
-      "duration": 5.04
+      "duration": 6.33,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.1
     },
     {
       "speaker": "LUCIAN",
@@ -795,7 +907,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. Friends regroup at a battered vehicle. Warm teasing military banter; Ivo admires the ancient Cathedral with awe, Lucian brings attention back to the mission. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ManticoreSection",
       "source_line": 265,
-      "duration": 2.48
+      "duration": 1.51,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.0
     },
     {
       "speaker": "IVO",
@@ -808,7 +922,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. The vehicle stops obeying its pilot. Confusion shifts to tense fear and hushed realization that something else is in control. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "CathedralApproach",
       "source_line": 272,
-      "duration": 2.16
+      "duration": 1.69,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.1
     },
     {
       "speaker": "MAYA",
@@ -821,7 +937,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. The vehicle stops obeying its pilot. Confusion shifts to tense fear and hushed realization that something else is in control. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "CathedralApproach",
       "source_line": 273,
-      "duration": 1.12
+      "duration": 1.97,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "IVO",
@@ -834,7 +952,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. The vehicle stops obeying its pilot. Confusion shifts to tense fear and hushed realization that something else is in control. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "CathedralApproach",
       "source_line": 274,
-      "duration": 2.48
+      "duration": 0.74,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.65
     },
     {
       "speaker": "IVO",
@@ -847,7 +967,9 @@
       "direction": "A man in his early thirties, warm rough mid-range masculine voice, light northern English accent. Resourceful armored vehicle pilot. Casual military warmth and dry humor under exhaustion. The vehicle stops obeying its pilot. Confusion shifts to tense fear and hushed realization that something else is in control. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "CathedralApproach",
       "source_line": 275,
-      "duration": 1.84
+      "duration": 1.63,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.3
     },
     {
       "speaker": "MAYA",
@@ -860,7 +982,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 282,
-      "duration": 2.32
+      "duration": 3.008,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "LUCIAN",
@@ -873,7 +997,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 283,
-      "duration": 4.72
+      "duration": 5.772666666666667,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "SAEL",
@@ -886,7 +1012,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 284,
-      "duration": 0.8
+      "duration": 0.9613333333333334,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.8
     },
     {
       "speaker": "MAYA",
@@ -899,7 +1027,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 285,
-      "duration": 2.72
+      "duration": 2.55,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.15
     },
     {
       "speaker": "SAEL",
@@ -912,7 +1042,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 286,
-      "duration": 3.28
+      "duration": 3.14,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.3
     },
     {
       "speaker": "MAYA",
@@ -925,7 +1057,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 287,
-      "duration": 2.08
+      "duration": 1.7493333333333334,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "SAEL",
@@ -938,7 +1072,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 288,
-      "duration": 0.72
+      "duration": 0.82,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.7
     },
     {
       "speaker": "SAEL",
@@ -951,7 +1087,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 289,
-      "duration": 5.6
+      "duration": 4.589333333333333,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "MAYA",
@@ -964,7 +1102,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. A quiet desperate plea to her trusted commander, who is about to kill millions. Voice almost breaking on the final words. Natural emotionally vivid dramatic acting, not narration.",
       "scene": "FailsafeTerminal",
       "source_line": 290,
-      "duration": 0.96
+      "duration": 1.1306666666666667,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "SAEL",
@@ -977,7 +1117,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 291,
-      "duration": 4.48
+      "duration": 3.73,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.05
     },
     {
       "speaker": "SAEL",
@@ -990,7 +1132,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Eleven million civilian lives are at stake. Maya pleads, horrified and near tears. Lucian is weighed down by the exact number. Sael answers with grave restrained conviction, no triumph. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "FailsafeTerminal",
       "source_line": 292,
-      "duration": 2.4
+      "duration": 2.7733333333333334,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "MAYA",
@@ -1003,7 +1147,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. The world is coming apart. Immediate alarm and desperate urgency. Short lines are forceful and frightened. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "Escape",
       "source_line": 299,
-      "duration": 1.12
+      "duration": 1.024,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "SAEL",
@@ -1016,7 +1162,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. The world is coming apart. Immediate alarm and desperate urgency. Short lines are forceful and frightened. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "Escape",
       "source_line": 300,
-      "duration": 0.8
+      "duration": 0.608,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.35
     },
     {
       "speaker": "MAYA",
@@ -1029,7 +1177,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Witnessing the death of a world. Maya is devastated, close to tears; Lucian is hollow and grief-stricken. Sael's confirmation is sober, not victorious. Nysa calls intimately with aching recognition. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusDestruction",
       "source_line": 307,
-      "duration": 1.28
+      "duration": 1.1306666666666667,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.9
     },
     {
       "speaker": "MAYA",
@@ -1042,7 +1192,9 @@
       "direction": "A woman in her late twenties, grounded clear mid-low female voice, slightly husky, neutral American English. Brave frontline combat engineer. Alert, emotionally present, direct and human. Witnessing the death of a world. Maya is devastated, close to tears; Lucian is hollow and grief-stricken. Sael's confirmation is sober, not victorious. Nysa calls intimately with aching recognition. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusDestruction",
       "source_line": 308,
-      "duration": 1.76
+      "duration": 2.68,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.25
     },
     {
       "speaker": "LUCIAN",
@@ -1055,7 +1207,9 @@
       "direction": "A battle-worn man in his late thirties. Low masculine chest voice, dark slightly rough baritone, neutral American English. Restrained, exhausted military commander. Witnessing the death of a world. Maya is devastated, close to tears; Lucian is hollow and grief-stricken. Sael's confirmation is sober, not victorious. Nysa calls intimately with aching recognition. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusDestruction",
       "source_line": 309,
-      "duration": 0.96
+      "duration": 1.14,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.5
     },
     {
       "speaker": "SAEL",
@@ -1068,7 +1222,9 @@
       "direction": "A male admiral in his mid-fifties, deep resonant authoritative bass, precise educated British English. Calm authority with heavy controlled gravity and painful moral conviction. Witnessing the death of a world. Maya is devastated, close to tears; Lucian is hollow and grief-stricken. Sael's confirmation is sober, not victorious. Nysa calls intimately with aching recognition. Natural emotionally expressive dramatic acting. Speak only the supplied words, no added dialogue or singing.",
       "scene": "ErebusDestruction",
       "source_line": 310,
-      "duration": 4.08
+      "duration": 2.92,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 1.1
     },
     {
       "speaker": "NYSA",
@@ -1081,7 +1237,9 @@
       "direction": "A young adult woman with a soft breathy intimate mid-high voice, natural American English. An unknown voice reaching a loved one across an impossible distance. Whisper the name Loo-shun with aching recognition, warmth and sadness. Gentle emotionally expressive human voice, not singing.",
       "scene": "ErebusDestruction",
       "source_line": 311,
-      "duration": 0.88
+      "duration": 0.58,
+      "performed_by": "Chatterbox (MIT), acting in the voice above",
+      "force": 0.8
     }
   ]
 }

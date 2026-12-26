@@ -3,7 +3,7 @@
   speak_cast.py OUTPUT PART PARTS
 
 Chatterbox (MIT) keeps the voice it hears in the game's own recordings and exaggerates the acting. The user
-chose this way by ear on 2026-12-26; the takes in acting.json's "approved" are the ones he heard and are not
+chose this way by ear on 2026-12-26; the takes in acting.json's "approved" are the ones the user heard and are not
 made again. Runs on a plain processor. choose_cast.py picks the takes.
 """
 import json
