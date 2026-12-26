@@ -192,10 +192,10 @@ bool UAHHUDRootWidget::IsTitleShown() const
 		&& ChapterTitleWidget->GetVisibility() != ESlateVisibility::Hidden);
 }
 
-void UAHHUDRootWidget::SetGameplayPresentationVisible(bool bVisible)
+void UAHHUDRootWidget::SetGameplayPresentationVisible(bool bVisible, bool bCurtain)
 {
 	bGameplayPresentationVisible = bVisible;
-	ApplyVisibility(OpeningCurtain, !bVisible || OpeningRevealElapsed >= 0.0f);
+	ApplyVisibility(OpeningCurtain, bCurtain && (!bVisible || OpeningRevealElapsed >= 0.0f));
 	if (!bVisible && OpeningCurtain) OpeningCurtain->SetRenderOpacity(1.0f);
 
 	if (!bVisible)

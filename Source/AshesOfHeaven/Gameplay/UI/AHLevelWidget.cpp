@@ -26,11 +26,22 @@ void UAHLevelWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	LastWorldTime = Now;
 
 	const EAHChapterStage Stage = Chapter->GetStage();
-	const bool bPlaying = HUD->IsGameplayPresentationVisible() && !Controller->IsGameMenuOpen() && !Controller->IsOpeningStoryPlaying();
+	const bool bPlaying = HUD->IsGameplayPresentationVisible() && !Controller->IsGameMenuOpen() && !Controller->IsOpeningStoryPlaying() && !Controller->IsEndScenePlaying();
 	const bool bFree = bPlaying && !HUD->IsTitleShown();
 	const EAHLevelCard Before = Banner.Card;
 	const int32 LevelBefore = Banner.CardLevel;
 	Banner.Update(Seconds, Stage, bFree);
+	const bool bComplete = Banner.Card == EAHLevelCard::Complete;
+	const bool bNewCard = Banner.Card != EAHLevelCard::None && (Banner.Card != Before || Banner.CardLevel != LevelBefore);
+	if (bNewCard)
+	{
+		UE_LOG(LogTemp, Display, TEXT("[Levels] %s level=%d name=%s seconds=%.0f"), bComplete ? TEXT("complete") : TEXT("begin"),
+			Banner.CardLevel + 1, AHCampaignLevels::GetLevels()[Banner.CardLevel].Name, bComplete ? Banner.FinishedSeconds : 0.0f);
+	}
+	if (bComplete && Stage != EAHChapterStage::ChapterComplete && Controller->HasShownLevelEnd(Banner.CardLevel))
+	{
+		Banner.DropCard();
+	}
 
 	View = FAHLevelView();
 	View.bChapterOver = Stage == EAHChapterStage::ChapterComplete && !Controller->IsGameMenuOpen();
@@ -47,11 +58,8 @@ void UAHLevelWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		View.FinishedSeconds = Banner.FinishedSeconds;
 	}
 
-	if (Banner.Card != EAHLevelCard::None && (Banner.Card != Before || Banner.CardLevel != LevelBefore))
+	if (bNewCard && Banner.Card != EAHLevelCard::None)
 	{
-		const bool bComplete = Banner.Card == EAHLevelCard::Complete;
-		UE_LOG(LogTemp, Display, TEXT("[Levels] %s level=%d name=%s seconds=%.0f"), bComplete ? TEXT("complete") : TEXT("begin"),
-			Banner.CardLevel + 1, AHCampaignLevels::GetLevels()[Banner.CardLevel].Name, bComplete ? Banner.FinishedSeconds : 0.0f);
 		if (UAHAudioSubsystem* Audio = World->GetSubsystem<UAHAudioSubsystem>())
 		{
 			// A finished level arrives together with the sound of the next objective; a fifth above fits it.

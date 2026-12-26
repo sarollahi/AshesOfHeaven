@@ -4,6 +4,7 @@
 #include "Gameplay/Characters/AHCombatPlayerCharacter.h"
 #include "Gameplay/Characters/AHVeilPilgrimCharacter.h"
 #include "Gameplay/Checkpoints/AHCheckpointSubsystem.h"
+#include "Gameplay/Chapter/AHCampaignLevels.h"
 #include "Gameplay/Chapter/AHChapterSubsystem.h"
 #include "Gameplay/Combat/AHInventoryComponent.h"
 #include "Gameplay/Combat/AHCombatComponent.h"
@@ -13,7 +14,9 @@
 #include "Gameplay/Level/AHChapterOneDirector.h"
 #include "Gameplay/Objectives/AHObjectiveSubsystem.h"
 #include "Gameplay/UI/AHCombatHUD.h"
+#include "Gameplay/UI/AHEndSceneWidget.h"
 #include "Gameplay/UI/AHHUDRootWidget.h"
+#include "Gameplay/UI/AHLevelWidget.h"
 #include "Gameplay/UI/AHOpeningStoryWidget.h"
 #include "Gameplay/Audio/AHAudioSubsystem.h"
 #include "Gameplay/Chapter/AHDialogueSubsystem.h"
@@ -37,8 +40,21 @@
 
 namespace
 {
-	// Suppresses the boot front end for the in-session reload triggered by "NEW EXPEDITION".
-	bool GAHSkipFrontEndOnce = false;
+	/** What the level shows first when it has been opened again within the same session. */
+	enum class EAHAfterReload : uint8
+	{
+		FrontEnd,
+		/** "NEW EXPEDITION" begins with the story. */
+		Story,
+		/** A checkpoint goes on where it was taken. */
+		Game
+	};
+	EAHAfterReload GAHAfterReload = EAHAfterReload::FrontEnd;
+}
+
+void AAHCombatPlayerController::ContinueAfterReload()
+{
+	GAHAfterReload = EAHAfterReload::Game;
 }
 
 AAHCombatPlayerController::AAHCombatPlayerController()
@@ -57,6 +73,11 @@ void AAHCombatPlayerController::BeginPlay()
 	if (UAHObjectiveSubsystem* Objectives = GetWorld()->GetSubsystem<UAHObjectiveSubsystem>())
 	{
 		BindObjectiveEvents(Objectives);
+	}
+	if (UAHChapterSubsystem* Chapter = GetGameInstance() ? GetGameInstance()->GetSubsystem<UAHChapterSubsystem>() : nullptr)
+	{
+		LastStage = Chapter->GetStage();
+		Chapter->OnStageChanged.AddUniqueDynamic(this, &AAHCombatPlayerController::HandleChapterStageChanged);
 	}
 	MaybeOpenFrontEndMenu();
 }
@@ -85,6 +106,16 @@ void AAHCombatPlayerController::MaybeOpenFrontEndMenu()
 	{
 		return;
 	}
+	const EAHAfterReload After = GAHAfterReload;
+	GAHAfterReload = EAHAfterReload::FrontEnd;
+	if (After == EAHAfterReload::Game)
+	{
+		// The viewport outlives the level and would go on ignoring the keys, as the last scene had it.
+		SetShowMouseCursor(false);
+		SetInputMode(FInputModeGameOnly());
+		UE_LOG(LogAshesOfHeaven, Display, TEXT("[Story] back in the level after a reload"));
+		return;
+	}
 	// -LevelOneAutoplay implies -NoFrontEnd. The front end opens paused and waits for input,
 	// and an unattended run has none, so leaving it up parks the world paused forever: no
 	// timers, no dialogue, no autoplay, and a packaged E2E that looks like a hang.
@@ -94,10 +125,8 @@ void AAHCombatPlayerController::MaybeOpenFrontEndMenu()
 	{
 		return;
 	}
-	if (GAHSkipFrontEndOnce)
+	if (After == EAHAfterReload::Story)
 	{
-		// Only a new game reloads the level this way.
-		GAHSkipFrontEndOnce = false;
 		PlayOpeningStory();
 		return;
 	}
@@ -107,6 +136,11 @@ void AAHCombatPlayerController::MaybeOpenFrontEndMenu()
 	if (bHasCapture && MenuCapture.Equals(TEXT("Opening"), ESearchCase::IgnoreCase))
 	{
 		PlayOpeningStory();
+		return;
+	}
+	if (bHasCapture && MenuCapture.Equals(TEXT("Endings"), ESearchCase::IgnoreCase))
+	{
+		CapturedEnd = 0;
 		return;
 	}
 	if (bHasCapture && MenuCapture.Equals(TEXT("Pause"), ESearchCase::IgnoreCase))
@@ -137,7 +171,7 @@ void AAHCombatPlayerController::ToggleFieldMap()
 	}
 	AAHCombatHUD* HUD = GetCombatHUD();
 	const UAHTacticalMapSubsystem* Map = GetWorld()->GetSubsystem<UAHTacticalMapSubsystem>();
-	if (IsGameMenuOpen() || !HUD || !HUD->IsGameplayPresentationVisible() || !Map || !Map->IsMapReady())
+	if (IsGameMenuOpen() || EndScene || !HUD || !HUD->IsGameplayPresentationVisible() || !Map || !Map->IsMapReady())
 	{
 		return;
 	}
@@ -181,6 +215,7 @@ void AAHCombatPlayerController::PlayOpeningStory()
 		return;
 	}
 	CloseFieldMap();
+	CloseEndScene();
 	OpeningStory = CreateWidget<UAHOpeningStoryWidget>(this, UAHOpeningStoryWidget::StaticClass());
 	if (!OpeningStory)
 	{
@@ -191,19 +226,8 @@ void AAHCombatPlayerController::PlayOpeningStory()
 	StoryPhotographs = 0;
 
 	// The world runs on, so that fire and smoke move in the filmed scenes. Only the dialogue waits.
-	if (UAHDialogueSubsystem* Dialogue = GetWorld()->GetSubsystem<UAHDialogueSubsystem>())
-	{
-		Dialogue->SetHeld(true);
-	}
-	FActorSpawnParameters Parameters;
-	Parameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	Parameters.ObjectFlags |= RF_Transient;
-	StoryCamera = GetWorld()->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), FTransform::Identity, Parameters);
-	if (StoryCamera)
-	{
-		StoryCamera->GetCameraComponent()->SetConstraintAspectRatio(false);
-		StoryCamera->GetCameraComponent()->SetFieldOfView(74.0f);
-	}
+	HoldDialogue(true);
+	SpawnStoryCamera(FVector::ZeroVector, FRotator::ZeroRotator, 74.0f);
 	SetShowMouseCursor(false);
 	FInputModeUIOnly InputMode;
 	InputMode.SetWidgetToFocus(OpeningStory->TakeWidget());
@@ -211,6 +235,30 @@ void AAHCombatPlayerController::PlayOpeningStory()
 	SetInputMode(InputMode);
 	TickOpeningStory(0.0f);
 	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Story] opening started scenes=%d seconds=%.1f"), AHOpeningStory::GetScenes().Num(), AHOpeningStory::GetLength());
+}
+
+void AAHCombatPlayerController::SpawnStoryCamera(const FVector& Location, const FRotator& Rotation, float FieldOfView)
+{
+	if (!StoryCamera)
+	{
+		FActorSpawnParameters Parameters;
+		Parameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		Parameters.ObjectFlags |= RF_Transient;
+		StoryCamera = GetWorld()->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), FTransform(Rotation, Location), Parameters);
+	}
+	if (StoryCamera)
+	{
+		StoryCamera->GetCameraComponent()->SetConstraintAspectRatio(false);
+		StoryCamera->GetCameraComponent()->SetFieldOfView(FieldOfView);
+	}
+}
+
+void AAHCombatPlayerController::HoldDialogue(bool bHeld) const
+{
+	if (UAHDialogueSubsystem* Dialogue = GetWorld() ? GetWorld()->GetSubsystem<UAHDialogueSubsystem>() : nullptr)
+	{
+		Dialogue->SetHeld(bHeld);
+	}
 }
 
 void AAHCombatPlayerController::SetLevelDrawn(bool bDrawn) const
@@ -224,9 +272,13 @@ void AAHCombatPlayerController::SetLevelDrawn(bool bDrawn) const
 void AAHCombatPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	// The viewport outlives the level, so it must not stay switched off.
-	if (OpeningStory)
+	if (OpeningStory || EndScene || Backdrop)
 	{
 		SetLevelDrawn(true);
+	}
+	if (UAHChapterSubsystem* Chapter = GetGameInstance() ? GetGameInstance()->GetSubsystem<UAHChapterSubsystem>() : nullptr)
+	{
+		Chapter->OnStageChanged.RemoveDynamic(this, &AAHCombatPlayerController::HandleChapterStageChanged);
 	}
 	Super::EndPlay(EndPlayReason);
 }
@@ -336,14 +388,412 @@ void AAHCombatPlayerController::CloseOpeningStory()
 	{
 		Audio->PlayStageEnvironment();
 	}
-	if (UAHDialogueSubsystem* Dialogue = GetWorld()->GetSubsystem<UAHDialogueSubsystem>())
+	HoldDialogue(false);
+}
+
+bool AAHCombatPlayerController::AreEndScenesWanted() const
+{
+	if (GIsAutomationTesting || IsRunningCommandlet() || !IsLocalPlayerController()
+		|| FParse::Param(FCommandLine::Get(), TEXT("LevelOneAutoplay"))
+		|| FCString::Strifind(FCommandLine::Get(), TEXT("-ArtTarget=")) != nullptr)
 	{
-		Dialogue->SetHeld(false);
+		return false;
 	}
+	return !FParse::Param(FCommandLine::Get(), TEXT("NoFrontEnd")) || FParse::Param(FCommandLine::Get(), TEXT("EndScenes"));
+}
+
+void AAHCombatPlayerController::HandleChapterStageChanged(EAHChapterStage Stage)
+{
+	const int32 Ended = AHCampaignLevels::FindEnded(LastStage, Stage);
+	LastStage = Stage;
+	if (Backdrop && Stage == EAHChapterStage::ChapterComplete && MobileControlsWidget)
+	{
+		MobileControlsWidget->SetRenderOpacity(1.0f);
+	}
+	const AAHCombatHUD* HUD = GetCombatHUD();
+	const UAHLevelWidget* Shown = HUD ? HUD->GetLevelWidget() : nullptr;
+	if (Ended == INDEX_NONE || !Shown || IsEndScenePlaying() || Backdrop || OpeningStory || IsGameMenuOpen() || !AreEndScenesWanted())
+	{
+		return;
+	}
+	// A checkpoint that is being loaded also moves the stage on, but nobody has played that level here.
+	const FAHLevelBanner& Banner = Shown->GetBanner();
+	if (Banner.GetLevel() != Ended || Banner.GetLevelSeconds() < AHEndScenes::PlayedSeconds)
+	{
+		return;
+	}
+	const UAHChapterSubsystem* Chapter = GetGameInstance()->GetSubsystem<UAHChapterSubsystem>();
+	PendingEnd = Ended;
+	PendingEndSeconds = AHEndScenes::WaitSeconds;
+	PendingFinished = Banner.GetWholeSeconds();
+	PendingCountdown = Chapter && Chapter->GetCountdownSeconds() > 0.0f ? Chapter->GetCountdownSeconds() : -1.0f;
+	ShownEnds |= 1u << Ended;
+	// What is said in the next level is said when it is there.
+	HoldDialogue(true);
+}
+
+void AAHCombatPlayerController::PlayLevelEnd(int32 Level, float FinishedSeconds, float CountdownSeconds)
+{
+	const TConstArrayView<FAHEndScene> Scenes = AHEndScenes::GetLevelScenes();
+	if (!Scenes.IsValidIndex(Level))
+	{
+		return;
+	}
+	FAHEndView View;
+	View.Picture = Scenes[Level].Picture;
+	View.Level = Level;
+	View.Length = Scenes[Level].Length;
+	View.Time = -AHEndScenes::LeadSeconds;
+	View.FinishedSeconds = FinishedSeconds;
+	View.CountdownSeconds = CountdownSeconds;
+	if (!StartEndScene(View))
+	{
+		HoldDialogue(false);
+		return;
+	}
+	// Nothing in the next level moves, shoots or counts down until the player is back.
+	SetPause(true);
+	if (UAHAudioSubsystem* Audio = GetWorld()->GetSubsystem<UAHAudioSubsystem>())
+	{
+		Audio->PlayUICue(EAHAudioCue::Objective, 0.7f, 1.5f);
+	}
+	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Story] level end started level=%d"), Level + 1);
+}
+
+bool AAHCombatPlayerController::StartEndScene(const FAHEndView& View)
+{
+	EndScene = CreateWidget<UAHEndSceneWidget>(this, UAHEndSceneWidget::StaticClass());
+	if (!EndScene)
+	{
+		return false;
+	}
+	EndScene->Begin(View);
+	EndScene->AddToViewport(115);
+	if (AAHCombatHUD* HUD = GetCombatHUD())
+	{
+		HUD->SetHiddenForMenu(true);
+	}
+	if (MobileControlsWidget)
+	{
+		MobileControlsWidget->SetRenderOpacity(0.0f);
+	}
+	// A trigger that is let go during the scene is never heard of here.
+	FlushPressedKeys();
+	if (AAHCombatPlayerCharacter* Player = Cast<AAHCombatPlayerCharacter>(GetPawn()))
+	{
+		Player->StopFire();
+		Player->StopADS();
+		Player->StopSprint();
+	}
+	SetShowMouseCursor(false);
+	FInputModeUIOnly InputMode;
+	InputMode.SetWidgetToFocus(EndScene->TakeWidget());
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	SetInputMode(InputMode);
+	return true;
+}
+
+void AAHCombatPlayerController::TickEndScene(float DeltaSeconds)
+{
+	if (const UAHChapterSubsystem* Chapter = GetGameInstance() ? GetGameInstance()->GetSubsystem<UAHChapterSubsystem>() : nullptr)
+	{
+		// A save can put the chapter somewhere else without a word.
+		LastStage = Chapter->GetStage();
+	}
+	if (IsGameMenuOpen() || FieldMap)
+	{
+		return;
+	}
+	// A frame spent loading must not swallow a sentence.
+	const float Step = FMath::Clamp(DeltaSeconds, 0.0f, 0.5f);
+	if (Backdrop)
+	{
+		Backdrop->Advance(Step);
+		if (LastStage == EAHChapterStage::ChapterComplete && Backdrop->GetView().Picture == EAHEndPicture::LastLight && !ShouldUseTouchControls())
+		{
+			Backdrop->SetHint(TEXT("ESC   MENU"));
+		}
+	}
+	if (PendingEnd != INDEX_NONE)
+	{
+		PendingEndSeconds -= Step;
+		if (PendingEndSeconds > 0.0f)
+		{
+			return;
+		}
+		const int32 Level = PendingEnd;
+		PendingEnd = INDEX_NONE;
+		PlayLevelEnd(Level, PendingFinished, PendingCountdown);
+		return;
+	}
+	if (!EndScene)
+	{
+		return;
+	}
+
+	const float Before = EndScene->GetView().Time;
+	const bool bWasOver = EndScene->IsOver();
+	EndScene->Advance(Step);
+	const FAHEndView View = EndScene->GetView();
+	const auto Passes = [Before, &View](float Moment) { return Before < Moment && View.Time >= Moment; };
+	UAHAudioSubsystem* Audio = GetWorld()->GetSubsystem<UAHAudioSubsystem>();
+	if (View.Picture == EAHEndPicture::Fallen)
+	{
+		TickFall();
+		if (Audio && Passes(0.95f))
+		{
+			Audio->PlayUICue(EAHAudioCue::Impact, 0.9f, 0.6f);
+		}
+		if (EndScene->IsOver() && !bReloading)
+		{
+			// The scene stays, black, until the level is gone.
+			bReloading = true;
+			FinishDeathRestart();
+		}
+		return;
+	}
+
+	if (Passes(0.0f))
+	{
+		SetLevelDrawn(false);
+	}
+	const TConstArrayView<FAHEndScene> Scenes = AHEndScenes::GetLevelScenes();
+	const float LoudAt = Scenes.IsValidIndex(View.Level) ? Scenes[View.Level].LoudAt : 0.0f;
+	if (Audio && LoudAt > 0.0f && Passes(LoudAt) && !EndScene->IsOver())
+	{
+		Audio->PlayUICue(EAHAudioCue::Grenade, 0.8f, 0.62f);
+	}
+	if (EndScene->IsOver() && !bWasOver)
+	{
+		if (View.Level == Scenes.Num() - 1)
+		{
+			// The planet is seen from the fleet from here on; the level does not come back.
+			CloseEndScene();
+			ShowBackdrop(EAHEndPicture::LastLight);
+			return;
+		}
+		SetLevelDrawn(true);
+		if (PlayerCameraManager)
+		{
+			PlayerCameraManager->SetGameCameraCutThisFrame();
+		}
+	}
+	if (EndScene->IsGone())
+	{
+		CloseEndScene();
+	}
+}
+
+void AAHCombatPlayerController::CloseEndScene()
+{
+	const bool bWaited = PendingEnd != INDEX_NONE;
+	PendingEnd = INDEX_NONE;
+	if (EndScene)
+	{
+		UE_LOG(LogAshesOfHeaven, Display, TEXT("[Story] level end finished level=%d"), EndScene->GetView().Level + 1);
+		EndScene->RemoveFromParent();
+		EndScene = nullptr;
+		SetLevelDrawn(!Backdrop);
+		if (AAHCombatHUD* HUD = GetCombatHUD())
+		{
+			HUD->SetHiddenForMenu(false);
+		}
+		if (MobileControlsWidget)
+		{
+			MobileControlsWidget->SetRenderOpacity(1.0f);
+		}
+		SetPause(false);
+		SetShowMouseCursor(false);
+		SetInputMode(FInputModeGameOnly());
+		HoldDialogue(false);
+	}
+	else if (bWaited)
+	{
+		HoldDialogue(false);
+	}
+}
+
+void AAHCombatPlayerController::ShowBackdrop(EAHEndPicture Picture)
+{
+	if (Backdrop)
+	{
+		Backdrop->RemoveFromParent();
+	}
+	Backdrop = CreateWidget<UAHEndSceneWidget>(this, UAHEndSceneWidget::StaticClass());
+	if (!Backdrop)
+	{
+		return;
+	}
+	FAHEndView View;
+	View.Picture = Picture;
+	// It stays until the level is opened again.
+	View.Length = 86400.0f;
+	Backdrop->Begin(View);
+	// Under the subtitles, the title and the last card.
+	Backdrop->AddToViewport(97);
+	SetLevelDrawn(false);
+	if (AAHCombatHUD* HUD = GetCombatHUD(); HUD && HUD->GetRootWidget())
+	{
+		HUD->GetRootWidget()->SetGameplayPresentationVisible(false, false);
+	}
+	if (MobileControlsWidget)
+	{
+		MobileControlsWidget->SetRenderOpacity(0.0f);
+	}
+	if (APawn* Seen = GetPawn())
+	{
+		// Nobody walks or shoots around unseen behind the picture.
+		Seen->DisableInput(this);
+		Seen->SetCanBeDamaged(false);
+	}
+	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Story] backdrop=%s"), Picture == EAHEndPicture::LastLight ? TEXT("LastLight") : TEXT("Transmission"));
+}
+
+void AAHCombatPlayerController::ShowTransmission()
+{
+	if (AreEndScenesWanted() && !EndScene && !Backdrop)
+	{
+		CloseEndScene();
+		ShowBackdrop(EAHEndPicture::Transmission);
+	}
+}
+
+bool AAHCombatPlayerController::PlayFall()
+{
+	// Whoever dies in a vehicle, or while the chapter ends, only gets the reload.
+	AAHCombatPlayerCharacter* Player = Cast<AAHCombatPlayerCharacter>(GetPawn());
+	if (!Player || !PlayerCameraManager || EndScene || Backdrop || OpeningStory || !AreEndScenesWanted())
+	{
+		return false;
+	}
+	CloseFieldMap();
+	PendingEnd = INDEX_NONE;
+	FallFrom = PlayerCameraManager->GetCameraLocation();
+	FallView = PlayerCameraManager->GetCameraRotation();
+
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(AHPlayerFall), false, Player);
+	FHitResult Ground;
+	const bool bGround = GetWorld()->LineTraceSingleByChannel(Ground, FallFrom, FallFrom - FVector(0.0, 0.0, 400.0), ECC_Visibility, Query);
+	// The head comes to rest on the ground, not in it.
+	constexpr float Head = 20.0f;
+	FallDrop = FMath::Max(0.0f, (bGround ? static_cast<float>(Ground.Distance) : 165.0f) - Head);
+	const FVector Right = FRotationMatrix(FRotator(0.0, FallView.Yaw, 0.0)).GetUnitAxis(EAxis::Y);
+	const FVector Low = FallFrom - FVector(0.0, 0.0, static_cast<double>(FallDrop) * 0.8);
+	const auto RoomTo = [&](float Side)
+	{
+		FHitResult Wall;
+		return GetWorld()->LineTraceSingleByChannel(Wall, Low, Low + Right * static_cast<double>(Side) * 70.0, ECC_Visibility, Query)
+			? static_cast<float>(Wall.Distance) : 70.0f;
+	};
+	const float RoomRight = RoomTo(1.0f);
+	const float RoomLeft = RoomTo(-1.0f);
+	FallSide = FMath::IsNearlyEqual(RoomRight, RoomLeft, 1.0f) ? (FMath::RandBool() ? 1.0f : -1.0f) : (RoomRight > RoomLeft ? 1.0f : -1.0f);
+	FallRoom = FMath::Clamp((FMath::Max(RoomRight, RoomLeft) - 18.0f) / 34.0f, 0.0f, 1.0f);
+
+	const UAHChapterSubsystem* Chapter = GetGameInstance() ? GetGameInstance()->GetSubsystem<UAHChapterSubsystem>() : nullptr;
+	FAHEndView View;
+	View.Picture = EAHEndPicture::Fallen;
+	View.Level = Chapter ? AHCampaignLevels::FindLevel(Chapter->GetStage()) : INDEX_NONE;
+	View.Length = AHEndScenes::FallenSeconds;
+	if (!StartEndScene(View))
+	{
+		return false;
+	}
+	HoldDialogue(true);
+	SpawnStoryCamera(FallFrom, FallView, PlayerCameraManager->GetFOVAngle());
+	// The world runs on. The own body and the weapon were made to be seen from inside only.
+	TArray<AActor*> Carried;
+	Player->GetAttachedActors(Carried, true, true);
+	Carried.Add(Player);
+	for (AActor* Part : Carried)
+	{
+		Part->SetActorHiddenInGame(true);
+	}
+	TickFall();
+	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Story] fall started level=%d drop=%.0f side=%.0f room=%.2f"), View.Level + 1, FallDrop, FallSide, FallRoom);
+	return true;
+}
+
+void AAHCombatPlayerController::TickFall()
+{
+	if (!StoryCamera || !EndScene)
+	{
+		return;
+	}
+	const float Local = FMath::Min(EndScene->GetView().Time, AHEndScenes::FallenSeconds);
+	FVector Offset = FVector::ZeroVector;
+	FRotator Turn = FRotator::ZeroRotator;
+	AHEndScenes::GetFall(Local, FallSide, FallDrop, Offset, Turn);
+	Offset.Y *= static_cast<double>(FallRoom);
+	const FRotator Heading(0.0, FallView.Yaw, 0.0);
+	// Whatever the player was looking up or down at is out of sight once the head is on the ground.
+	const float Level = 1.0f - FMath::SmoothStep(0.0f, 1.0f, Local);
+	const double Pitch = FRotator::NormalizeAxis(FallView.Pitch) * static_cast<double>(Level);
+	StoryCamera->SetActorLocationAndRotation(FallFrom + Heading.RotateVector(Offset),
+		FRotator(Pitch + Turn.Pitch, FallView.Yaw + Turn.Yaw, Turn.Roll));
+	if (GetViewTarget() != StoryCamera.Get())
+	{
+		SetViewTarget(StoryCamera.Get());
+	}
+}
+
+void AAHCombatPlayerController::TickEndingsCapture()
+{
+#if !UE_BUILD_SHIPPING
+	const int32 Levels = AHEndScenes::GetLevelScenes().Num();
+	if (CapturedEnd == INDEX_NONE || CapturedEnd > Levels + 1 || !GetCombatHUD())
+	{
+		return;
+	}
+	if (!EndScene && !Backdrop)
+	{
+		PlayLevelEnd(CapturedEnd, 254.0f, 187.0f);
+		bEndPhotographed = false;
+		return;
+	}
+	if (!EndScene && CapturedEnd < Levels)
+	{
+		// The last level's scene has already made way for the picture behind the last words.
+		CapturedEnd = Levels;
+		bEndPhotographed = false;
+	}
+	const UAHEndSceneWidget* Shown = EndScene ? EndScene.Get() : Backdrop.Get();
+	const FAHEndView& View = Shown->GetView();
+	const float Moment = View.Picture == EAHEndPicture::LastLight ? 6.5f : View.Picture == EAHEndPicture::Transmission ? 2.6f : View.Length * 0.68f;
+	if (!bEndPhotographed && View.Time >= Moment && !Shown->IsOver())
+	{
+		bEndPhotographed = true;
+		FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(), FString::Printf(TEXT("Ending_%d.png"), CapturedEnd + 1)), true, false);
+		return;
+	}
+	if (!bEndPhotographed || (EndScene ? !EndScene->IsOver() : View.Time < Moment + 1.0f))
+	{
+		return;
+	}
+	bEndPhotographed = false;
+	++CapturedEnd;
+	if (EndScene)
+	{
+		CloseEndScene();
+	}
+	else if (CapturedEnd == Levels + 1)
+	{
+		ShowBackdrop(EAHEndPicture::Transmission);
+	}
+	else
+	{
+		UE_LOG(LogAshesOfHeaven, Display, TEXT("[Story] endings finished"));
+	}
+#endif
 }
 
 void AAHCombatPlayerController::OpenGameMenu(EAHMenuMode MenuMode)
 {
+	if (EndScene)
+	{
+		// Any key ends the scene, and the menu is there again a moment later.
+		return;
+	}
 	CloseOpeningStory();
 	CloseFieldMap();
 	if (GameMenu)
@@ -416,7 +866,7 @@ void AAHCombatPlayerController::MenuStartNewGame()
 	if (bHadSave)
 	{
 		Save->ResetProgress();
-		GAHSkipFrontEndOnce = true;
+		GAHAfterReload = EAHAfterReload::Story;
 		CloseGameMenu();
 		UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this)));
 		return;
@@ -453,6 +903,8 @@ void AAHCombatPlayerController::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	TickOpeningStory(DeltaSeconds);
+	TickEndScene(DeltaSeconds);
+	TickEndingsCapture();
 	UpdatePresentationState();
 }
 
@@ -606,7 +1058,10 @@ void AAHCombatPlayerController::HandlePlayerDeath()
 	#if !UE_BUILD_SHIPPING
 	UE_LOG(LogAshesOfHeaven, Warning, TEXT("[Phase3.2][Player] death restart_scheduled=true"));
 	#endif
-	GetWorldTimerManager().SetTimer(DeathRestartTimer, this, &AAHCombatPlayerController::FinishDeathRestart, 1.35f, false);
+	if (!PlayFall())
+	{
+		GetWorldTimerManager().SetTimer(DeathRestartTimer, this, &AAHCombatPlayerController::FinishDeathRestart, 1.35f, false);
+	}
 }
 
 void AAHCombatPlayerController::FinishDeathRestart()
@@ -721,6 +1176,14 @@ void AAHCombatPlayerController::ReloadCheckpoint()
 void AAHCombatPlayerController::RestartEncounter()
 {
 	ReloadCheckpoint();
+}
+
+void AAHCombatPlayerController::ChapterKillPlayer()
+{
+	if (GetPawn())
+	{
+		UGameplayStatics::ApplyDamage(GetPawn(), 99999.0f, this, this, nullptr);
+	}
 }
 
 void AAHCombatPlayerController::KillAllEnemies()

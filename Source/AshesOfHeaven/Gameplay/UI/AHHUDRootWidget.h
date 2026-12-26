@@ -42,7 +42,8 @@ public:
 
 	void SetPossessedPawn(APawn* NewPawn);
 	/** Switches the authored root between the opening cinematic and normal gameplay presentation. */
-	void SetGameplayPresentationVisible(bool bVisible);
+	/** Without the curtain the subtitles and the title stay, over whatever picture lies behind them. */
+	void SetGameplayPresentationVisible(bool bVisible, bool bCurtain = true);
 	void SetObjective(const FText& Objective, int32 Index, int32 Count);
 	void ShowHitMarker(bool bHeadshot, bool bKill = false);
 	bool IsHitMarkerVisible() const;

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "AshesOfHeavenPlayerController.h"
 #include "Gameplay/Chapter/AHChapterTypes.h"
+#include "Gameplay/Story/AHEndScenePainter.h"
 #include "Platform/AHPlatformTypes.h"
 #include "AHCombatPlayerController.generated.h"
 
@@ -16,6 +17,7 @@ class UAHObjectiveHUDDelegateTestReceiver;
 class UAHGameMenuWidget;
 class UAHFieldMapWidget;
 class UAHOpeningStoryWidget;
+class UAHEndSceneWidget;
 class ACameraActor;
 enum class EAHMenuMode : uint8;
 enum class EAHMobileTouchAction : uint8;
@@ -56,6 +58,15 @@ public:
 	void CloseOpeningStory();
 	bool IsOpeningStoryPlaying() const { return OpeningStory != nullptr; }
 	UAHOpeningStoryWidget* GetOpeningStory() const { return OpeningStory; }
+
+	/** A finished level shows its goal being reached, and a dying player falls. Both have the screen. */
+	bool IsEndScenePlaying() const { return PendingEnd != INDEX_NONE || EndScene != nullptr; }
+	/** This level has had its scene, so no card has to say again that it is over. */
+	bool HasShownLevelEnd(int32 Level) const { return Level >= 0 && (ShownEnds & (1u << Level)) != 0; }
+	/** The countdown ran out: behind the headline the signal leaves the planet, until the reload. */
+	void ShowTransmission();
+	/** A level opened again for a checkpoint goes straight on, without the front end. */
+	static void ContinueAfterReload();
 
 	/** Console/test entry into the same menu handlers (Primary/Continue/Restart/Controls/Options/Back/Exit). */
 	UFUNCTION(Exec)
@@ -103,6 +114,10 @@ public:
 	UFUNCTION(Exec)
 	void ChapterSetCountdown(float Seconds = 522.0f);
 
+	/** Dies through the same damage as in a fight. */
+	UFUNCTION(Exec)
+	void ChapterKillPlayer();
+
 	UFUNCTION(Exec)
 	void ChapterSpawnManticore();
 
@@ -132,6 +147,9 @@ protected:
 	void HandlePlayerDeath();
 
 	UFUNCTION()
+	void HandleChapterStageChanged(EAHChapterStage Stage);
+
+	UFUNCTION()
 	void HandleDamageFeedback(float Damage, bool bHeadshot, bool bArmorHit, bool bArmorBroken, float DirectionAngle);
 
 	void HandleWeaponShot(const FHitResult& Hit, EAHShotResult Result);
@@ -145,6 +163,20 @@ protected:
 
 	void MaybeOpenFrontEndMenu();
 	void TickOpeningStory(float DeltaSeconds);
+	/** Never in a test, an unattended run or an art capture; -EndScenes asks for them without the front end. */
+	bool AreEndScenesWanted() const;
+	void PlayLevelEnd(int32 Level, float FinishedSeconds, float CountdownSeconds);
+	/** The camera falls with the player. False when there is nothing to show, and only the reload is left. */
+	bool PlayFall();
+	bool StartEndScene(const FAHEndView& View);
+	void TickEndScene(float DeltaSeconds);
+	void TickFall();
+	void CloseEndScene();
+	void ShowBackdrop(EAHEndPicture Picture);
+	/** -MenuCapture=Endings: plays one after another and photographs each. */
+	void TickEndingsCapture();
+	void HoldDialogue(bool bHeld) const;
+	void SpawnStoryCamera(const FVector& Location, const FRotator& Rotation, float FieldOfView);
 	/** The drawn scenes hide the level completely; a slow graphics chip need not draw it behind them. */
 	void SetLevelDrawn(bool bDrawn) const;
 
@@ -170,4 +202,31 @@ protected:
 	int32 StoryScene = INDEX_NONE;
 	/** Scenes already photographed by -MenuCapture=Opening. */
 	int32 StoryPhotographs = 0;
+
+	/** The end of a level, or of the player. Has the screen and the keys. */
+	UPROPERTY(Transient)
+	TObjectPtr<UAHEndSceneWidget> EndScene;
+
+	/** The end of the planet, behind the last words of the chapter or the headline of a defeat. */
+	UPROPERTY(Transient)
+	TObjectPtr<UAHEndSceneWidget> Backdrop;
+
+	EAHChapterStage LastStage = EAHChapterStage::OpeningBlack;
+	/** The level that has just ended, while its last moment is still seen. */
+	int32 PendingEnd = INDEX_NONE;
+	float PendingEndSeconds = 0.0f;
+	float PendingFinished = -1.0f;
+	float PendingCountdown = -1.0f;
+	uint32 ShownEnds = 0;
+	bool bReloading = false;
+
+	FVector FallFrom = FVector::ZeroVector;
+	FRotator FallView = FRotator::ZeroRotator;
+	float FallSide = 1.0f;
+	float FallDrop = 150.0f;
+	/** The part of the way to the side that no wall is in. */
+	float FallRoom = 1.0f;
+
+	int32 CapturedEnd = INDEX_NONE;
+	bool bEndPhotographed = false;
 };

@@ -97,8 +97,15 @@ fi
 finish
 cp "$SAVED"/Opening_*.png "$OUTPUT/" 2>/dev/null || echo "::warning::The opening story left no pictures."
 
-# F9 stands in for beating the first attack, which would take a player here.
-start field 0 960 540 -NoFrontEnd "-ExecCmds=setbind F9 ChapterSkipStage 3"
+# The scenes that end the six levels and the chapter: the game plays them one after another and
+# photographs each itself.
+start endings 1 960 540 -MenuCapture=Endings -benchmark -fps=5
+wait_log 260 "endings finished" || true
+finish
+cp "$SAVED"/Ending_*.png "$OUTPUT/" 2>/dev/null || echo "::warning::The endings left no pictures."
+
+# F9 stands in for beating the first attack, which would take a player here, and F10 for losing.
+start field 0 960 540 -NoFrontEnd -EndScenes "-ExecCmds=setbind F9 ChapterSkipStage 3, setbind F10 ChapterKillPlayer"
 wait_log 110 "[Levels] begin level=1" && { sleep 3; photograph level; }
 sleep 12
 if alive; then
@@ -111,8 +118,13 @@ if alive; then
   xdotool keydown m sleep 1 keyup m
   sleep 5
   xdotool keydown F9 sleep 1 keyup F9
-  wait_log 40 "[Levels] complete level=1" && { sleep 2; photograph level-done; }
-  wait_log 40 "[Levels] begin level=2" && { sleep 3; photograph level-next; }
+  wait_log 40 "level end started level=1" && { sleep 4; photograph level-done; }
+  wait_log 60 "[Levels] begin level=2" && { sleep 3; photograph level-next; }
+  sleep 6
+  xdotool keydown F10 sleep 1 keyup F10
+  wait_log 40 "fall started level=2" && { sleep 1; photograph fall-1; sleep 2; photograph fall-2; }
+  # Afterwards the game goes on at the checkpoint, not in the main menu.
+  wait_log 90 "back in the level after a reload" && { sleep 20; photograph after-fall; }
 fi
 finish
 

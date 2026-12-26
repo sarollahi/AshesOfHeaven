@@ -1060,6 +1060,10 @@ void AAHChapterOneDirector::BeginFailsafeExpiryFailure()
 	UE_LOG(LogAshesOfHeaven, Warning, TEXT("[Chapter][Failsafe] mission_failed reason=transmission_complete stage=%s"), *UEnum::GetValueAsString(GetCurrentStage()));
 	if (APlayerController* Controller = UGameplayStatics::GetPlayerController(GetWorld(), 0))
 	{
+		if (AAHCombatPlayerController* Player = Cast<AAHCombatPlayerController>(Controller))
+		{
+			Player->ShowTransmission();
+		}
 		if (AAHCombatHUD* HUD = Cast<AAHCombatHUD>(Controller->GetHUD()))
 		{
 			HUD->ShowMissionFailed(FText::FromString(TEXT("SIGNAL TRANSMISSION COMPLETE")));

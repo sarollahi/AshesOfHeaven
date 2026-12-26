@@ -58,6 +58,29 @@ where the one before it ended.
   each end can be walked to, and when the cards appear. The game logs `[Levels] begin` and
   `[Levels] complete`.
 
+## Endings
+
+Reaching the goal of a level is followed by a scene of about six seconds that shows it: the survivors
+leave behind the line, the survivor's eye changes, the Manticore drives off, the Cathedral opens, the
+failsafe is armed and the countdown stands still, Lucian and Maya reach the shelter. Dying has its own
+scene.
+
+- `Gameplay/Story/AHEndScenes` holds the scenes, their one sentence and the fall; `AHEndScenePainter`
+  draws them; `UAHEndSceneWidget` puts them on the screen; the player controller decides when.
+- A level's scene starts 0.8 s after its last objective. The world is paused and the dialogue held
+  meanwhile, so nothing shoots, counts down or speaks until the player is back. Space, Enter, Escape,
+  click, tap or gamepad A goes on at once. The next level's card follows it.
+- The last scene plays when Lucian is in the shelter. The finale is then spoken over Erebus burning,
+  seen from the fleet. If the countdown runs out, the signal leaves the planet behind the headline.
+- When the player dies, the camera falls to the free side and stays on the ground while the level goes
+  on. After 5.2 s, or a key, the last checkpoint is opened, and the game goes on there directly
+  instead of in the main menu.
+- The sentences repeat what the goal, the briefing or the dialogue already said; they add no canon.
+- They never play in automation, autoplay or art captures, for a level that was only loaded or jumped
+  into, or with `-NoFrontEnd` unless `-EndScenes` is given. There the reload comes after 1.35 s.
+- `-MenuCapture=Endings` plays all of them and saves `Ending_N.png`. `ChapterKillPlayer` dies.
+  `AshesOfHeaven.Story.Ending*` and `AshesOfHeaven.Story.DyingFallsToTheGround` check them.
+
 ## Runtime progression
 
 1. `OpeningBlack` — black-screen cold open: CHILD `Did we win?` / LUCIAN `For a while.`

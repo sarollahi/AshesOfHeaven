@@ -15,6 +15,7 @@ public:
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 	const FAHLevelView& GetView() const { return View; }
+	const FAHLevelBanner& GetBanner() const { return Banner; }
 
 protected:
 	virtual void DrawFrame(FAHStoryFrame& Frame) const override;

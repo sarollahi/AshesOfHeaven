@@ -8,6 +8,7 @@
 #include "Gameplay/Chapter/AHChapterSubsystem.h"
 #include "Gameplay/Chapter/AHChapterTypes.h"
 #include "Gameplay/Encounters/AHEncounterDirectorSubsystem.h"
+#include "Gameplay/Game/AHCombatPlayerController.h"
 #include "Gameplay/Objectives/AHObjectiveSubsystem.h"
 #include "Gameplay/Pooling/AHObjectPoolSubsystem.h"
 #include "Gameplay/Vehicles/AHManticoreVehicle.h"
@@ -280,6 +281,7 @@ void UAHCheckpointSubsystem::ReloadLatestCheckpoint()
 	#if !UE_BUILD_SHIPPING
 	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Phase3.2][Checkpoint] reload_requested id=%s valid=%s"), *RuntimeState.CheckpointId.ToString(), HasCheckpoint() ? TEXT("true") : TEXT("false"));
 	#endif
+	AAHCombatPlayerController::ContinueAfterReload();
 	if (!HasCheckpoint())
 	{
 		UGameplayStatics::OpenLevel(GetWorld(), FName(*GetWorld()->GetName()));

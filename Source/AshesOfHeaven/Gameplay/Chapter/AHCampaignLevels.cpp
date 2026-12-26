@@ -37,6 +37,17 @@ namespace AHCampaignLevels
 		return INDEX_NONE;
 	}
 
+	int32 FindEnded(EAHChapterStage Before, EAHChapterStage Now)
+	{
+		const int32 Level = FindLevel(Before);
+		if (Level == INDEX_NONE || Before == Now)
+		{
+			return INDEX_NONE;
+		}
+		const bool bLast = Level == GetLevels().Num() - 1;
+		return (bLast ? Now == GetLevels()[Level].Last : FindLevel(Now) == Level + 1) ? Level : INDEX_NONE;
+	}
+
 	FVector GetStart(int32 Level)
 	{
 		return Level > 0 ? GetEnd(Level - 1) : AHChapterSpatial::GetStageDefinition(EAHChapterStage::OpeningBlack).SafePlayerLocation;

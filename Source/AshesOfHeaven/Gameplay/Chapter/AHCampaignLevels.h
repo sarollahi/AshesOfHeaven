@@ -26,6 +26,12 @@ namespace AHCampaignLevels
 	TConstArrayView<FAHCampaignLevel> GetLevels();
 	/** INDEX_NONE for stages that belong to no level: the finished chapter and the retired epilogue. */
 	int32 FindLevel(EAHChapterStage Stage);
+	/**
+	 * The level whose goal was reached by going from one stage to the other, or INDEX_NONE. The last
+	 * one is over when its player is safe and only the closing words are left. A jump over a level,
+	 * or back, finishes none.
+	 */
+	int32 FindEnded(EAHChapterStage Before, EAHChapterStage Now);
 	/** Where the level begins: the first one where the player wakes up, any other where the one before it ended. */
 	FVector GetStart(int32 Level);
 	FVector GetEnd(int32 Level);
@@ -58,6 +64,12 @@ struct ASHESOFHEAVEN_API FAHLevelBanner
 	/** How long the finished level took, or negative when only a part of it was played since the game was started. */
 	float FinishedSeconds = -1.0f;
 	int32 GetLevel() const { return Level; }
+	/** Seconds played in the current level since it began or since the game was started. */
+	float GetLevelSeconds() const { return LevelSeconds; }
+	/** The same, or negative unless the level was played from its start. */
+	float GetWholeSeconds() const { return bPlayedWhole ? LevelSeconds : -1.0f; }
+	/** A film has already said it. */
+	void DropCard() { Card = EAHLevelCard::None; }
 
 private:
 	int32 Level = INDEX_NONE;
