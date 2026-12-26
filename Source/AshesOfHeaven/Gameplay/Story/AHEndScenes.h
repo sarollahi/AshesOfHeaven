@@ -2,12 +2,15 @@
 
 #include "CoreMinimal.h"
 
-/** The pictures that close a level, and the two the chapter itself can end with. */
+/**
+ * What closes a level, and the two pictures the chapter itself can end with. The six levels end with
+ * a scene filmed in the level (AHStoryShots); the planet seen from orbit is drawn.
+ */
 enum class EAHEndPicture : uint8
 {
 	/** Level 1: the line stands and the survivors walk out behind it. */
 	Line,
-	/** Level 2: the eye of the survivor on Platform 02. */
+	/** Level 2: the face of the survivor on Platform 02. */
 	Survivor,
 	/** Level 3: the Manticore on its way to the Cathedral. */
 	Manticore,
@@ -43,6 +46,8 @@ namespace AHEndScenes
 {
 	/** One for each of AHCampaignLevels::GetLevels(), in the same order. */
 	TConstArrayView<FAHEndScene> GetLevelScenes();
+	/** The scene of AHStoryShots that is filmed for it, or empty where nothing is. */
+	const TCHAR* GetShot(EAHEndPicture Picture);
 	/** What stays undone when the player dies in this level. */
 	const TCHAR* GetFallenLine(int32 Level);
 

@@ -91,6 +91,18 @@ namespace AHOpeningStory
 		return false;
 	}
 
+	const TCHAR* GetShot(EAHStoryPicture Picture)
+	{
+		switch (Picture)
+		{
+		case EAHStoryPicture::Lucian: return TEXT("Lucian");
+		case EAHStoryPicture::Maya: return TEXT("Maya");
+		case EAHStoryPicture::Sael: return TEXT("Sael");
+		case EAHStoryPicture::Ivo: return TEXT("Ivo");
+		default: return TEXT("");
+		}
+	}
+
 	void GetCamera(EAHStoryPicture Picture, float Local, float Length, FVector& OutLocation, FRotator& OutRotation)
 	{
 		static const FStoryMove StreetMove = {FVector(-1500.0, -180.0, 364.0), FVector(-950.0, -120.0, 214.0), FRotator(-9.0, 6.0, 0.0), FRotator(-1.0, 2.0, 0.0)};

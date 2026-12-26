@@ -112,7 +112,8 @@ bool FAHOpeningStoryPicturesTest::RunTest(const FString& Parameters)
 				TestTrue(FString::Printf(TEXT("A click on a hint does what it says in %s"), *Where), bHints);
 				TestTrue(FString::Printf(TEXT("All words start on the screen in %s"), *Where), bInside);
 			}
-			if (AHOpeningStory::IsFilmed(Scenes[Scene].Picture))
+			// The people have scenes of their own, AHStoryShotTests.cpp looks at those.
+			if (AHOpeningStory::IsFilmed(Scenes[Scene].Picture) && FString(AHOpeningStory::GetShot(Scenes[Scene].Picture)).IsEmpty())
 			{
 				for (int32 Step = 0; Step <= 20; ++Step)
 				{

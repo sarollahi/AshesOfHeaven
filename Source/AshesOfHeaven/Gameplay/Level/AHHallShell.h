@@ -28,6 +28,11 @@ public:
 
 	virtual void Tick(float DeltaSeconds) override;
 
+	/** Lights the halls for somebody other than the player: the camera of a filmed scene. */
+	void Watch(const FVector& Location);
+	/** The player's place counts again, at once. */
+	void StopWatching();
+
 	/** Spawns the shell and puts everything up. Returns the number of pieces, 0 when this build has none. */
 	static int32 Build(UWorld* World);
 
@@ -44,6 +49,8 @@ public:
 	static const FName MapRoadTag;
 
 private:
+	/** Change is the largest part of the way between outdoor and indoor light that may be gone. */
+	void LightFor(const FVector& Location, float Change);
 	int32 BuildStreet();
 	int32 BuildField();
 	int32 BuildCathedral();
@@ -77,4 +84,5 @@ private:
 
 	float OutdoorSkyIntensity = 0.0f;
 	float IndoorAlpha = 0.0f;
+	bool bWatched = false;
 };

@@ -18,6 +18,8 @@ class UAHGameMenuWidget;
 class UAHFieldMapWidget;
 class UAHOpeningStoryWidget;
 class UAHEndSceneWidget;
+class AAHStoryStage;
+struct FStreamableHandle;
 class ACameraActor;
 enum class EAHMenuMode : uint8;
 enum class EAHMobileTouchAction : uint8;
@@ -177,6 +179,15 @@ protected:
 	void TickEndingsCapture();
 	void HoldDialogue(bool bHeld) const;
 	void SpawnStoryCamera(const FVector& Location, const FRotator& Rotation, float FieldOfView);
+	/** Loads the people of the filmed scenes while the game still runs. */
+	void PrepareStage();
+	/** Films a scene of AHStoryShots in the level. Without one the level is not drawn at all. */
+	void OpenStage(const TCHAR* Shot, float Length);
+	void TickStage(float Time, float DeltaSeconds);
+	/** Everything the scene has put into the level goes, and the camera is an ordinary one again. */
+	void CloseStage();
+	/** Back from the scene to what the player sees. */
+	void LeaveStage();
 	/** The drawn scenes hide the level completely; a slow graphics chip need not draw it behind them. */
 	void SetLevelDrawn(bool bDrawn) const;
 
@@ -198,6 +209,13 @@ protected:
 	UPROPERTY(Transient)
 	TObjectPtr<ACameraActor> StoryCamera;
 
+	/** The scene that is being filmed. */
+	UPROPERTY(Transient)
+	TObjectPtr<AAHStoryStage> StoryStage;
+
+	/** Keeps the people of the scenes loaded as long as one may still come. */
+	TSharedPtr<FStreamableHandle> StageAssets;
+
 	/** The scene whose sound and camera are set up. */
 	int32 StoryScene = INDEX_NONE;
 	/** Scenes already photographed by -MenuCapture=Opening. */
@@ -218,6 +236,8 @@ protected:
 	float PendingFinished = -1.0f;
 	float PendingCountdown = -1.0f;
 	uint32 ShownEnds = 0;
+	/** The scene is over and the camera is back in the game. */
+	bool bEndLeft = false;
 	bool bReloading = false;
 
 	FVector FallFrom = FVector::ZeroVector;
@@ -228,5 +248,6 @@ protected:
 	float FallRoom = 1.0f;
 
 	int32 CapturedEnd = INDEX_NONE;
-	bool bEndPhotographed = false;
+	int32 LastCapturedEnd = INDEX_NONE;
+	int32 EndPhotographs = 0;
 };

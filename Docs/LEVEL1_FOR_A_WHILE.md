@@ -3,8 +3,9 @@
 `FOR A WHILE` is the first campaign level of *Ashes of Heaven*. Its narrative and progression
 contract is complete and covered end to end by automation; its presentation is authored for the
 Erebus, Transit and Cathedral sections and still on the runtime primitive fallback for the
-present-day epilogue, and the characters are still mannequin proxies with no final facial
-animation, voice, music or production sound. "Complete" here means the level can **progress
+present-day epilogue. Lucian, Maya, Sael, Ivo, the survivor on Platform 02 and the people who are led
+out have a face, hair and clothes of their own (`Scripts/people`); their faces blink, look and speak,
+but nobody was filmed for them, and the music and production sound are not final. "Complete" here means the level can **progress
 through the automated campaign contract** from the cold open to `ChapterComplete`, and still
 report complete after a relaunch. It does not mean the level plays well, or that a human has
 played it: movement, aiming, combat survivability, difficulty and controller feel are
@@ -65,8 +66,13 @@ leave behind the line, the survivor's eye changes, the Manticore drives off, the
 failsafe is armed and the countdown stands still, Lucian and Maya reach the shelter. Dying has its own
 scene.
 
-- `Gameplay/Story/AHEndScenes` holds the scenes, their one sentence and the fall; `AHEndScenePainter`
-  draws them; `UAHEndSceneWidget` puts them on the screen; the player controller decides when.
+- The six scenes are filmed in the level itself. `AHStoryShotScript.inl` says who stands where, how
+  they move and look, how it is lit and what the camera does; `AAHStoryStage` puts it on, hides the
+  fight and the player meanwhile, and gives everything back afterwards. The four people of the opening
+  story are filmed the same way.
+- `Gameplay/Story/AHEndScenes` holds their length, their one sentence and the fall; `AHEndScenePainter`
+  draws the words and the two pictures of the planet; `UAHEndSceneWidget` puts them on the screen; the
+  player controller decides when.
 - A level's scene starts 0.8 s after its last objective. The world is paused and the dialogue held
   meanwhile, so nothing shoots, counts down or speaks until the player is back. Space, Enter, Escape,
   click, tap or gamepad A goes on at once. The next level's card follows it.
@@ -78,8 +84,14 @@ scene.
 - The sentences repeat what the goal, the briefing or the dialogue already said; they add no canon.
 - They never play in automation, autoplay or art captures, for a level that was only loaded or jumped
   into, or with `-NoFrontEnd` unless `-EndScenes` is given. There the reload comes after 1.35 s.
-- `-MenuCapture=Endings` plays all of them and saves `Ending_N.png`. `ChapterKillPlayer` dies.
-  `AshesOfHeaven.Story.Ending*` and `AshesOfHeaven.Story.DyingFallsToTheGround` check them.
+- `-MenuCapture=Endings` plays all of them and saves `Ending_<level>_<number>.png`; `-EndingOnly=3`
+  takes one level and `-EndingAt=0.2,0.5,0.8` other moments. `-MenuCapture=Opening -OpeningScene=5`
+  does so for the opening. With `-StageFile=<file>` a finished game reads a changed copy of
+  `AHStoryShotScript.inl`, so a scene can be set up without building again. The log says who stands
+  behind something. `ChapterKillPlayer` dies.
+- `AshesOfHeaven.Story.Ending*`, `AshesOfHeaven.Story.FilmedScenes`,
+  `AshesOfHeaven.Story.ScenesAreFilmedInTheLevel` and `AshesOfHeaven.Story.DyingFallsToTheGround`
+  check them.
 
 ## Runtime progression
 
@@ -201,7 +213,7 @@ A Level One implementation is not considered complete unless all of these hold i
 
 ## Known gaps (decided, not defects)
 
-- **Characters are Manny/Quinn mannequin proxies.** Lucian and the Other Lucian use `SKM_Manny_Simple`; Maya uses `SKM_Quinn_Simple`. No final facial or cinematic animation. There is no character art to replace them with; this is an art-production gap, not a code one.
+- **The cast has faces.** `AHStoryPeople::Become` turns the mannequin bodies of Lucian, the Other Lucian and Maya into people with the armour on and the helmet off; Sael, Ivo and the civilians exist too. They are made with MakeHuman (CC0 assets) by `Scripts/people` and `Scripts/AuthorPeople.py`, on the mannequin's skeleton, so every animation of the game fits them. Where a build has no people, the helmeted soldier stands in. The motion is the game's own; there is no motion capture.
 - **No voice, music or production sound.** The audio layer is an authored integration palette, not a final mix.
 - **The present-day epilogue has no authored zone.** It is retained for save compatibility and is not a Level One objective, so its section still renders from the runtime primitive fallback.
 

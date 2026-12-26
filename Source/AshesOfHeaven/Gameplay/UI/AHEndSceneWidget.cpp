@@ -18,8 +18,8 @@ void UAHEndSceneWidget::Begin(const FAHEndView& InView)
 void UAHEndSceneWidget::Advance(float Seconds)
 {
 	View.Time += FMath::Max(0.0f, Seconds);
-	// The fades and a dying player let the level show through; a drawn picture never does.
-	bCoversLevel = View.Time >= 0.0f && !IsOver() && View.Picture != EAHEndPicture::Fallen;
+	// The two drawn pictures hide the level; everything else is filmed in it.
+	bCoversLevel = AHEndScenes::IsBackdrop(View.Picture) && View.Time >= 0.0f && !IsOver();
 }
 
 void UAHEndSceneWidget::NativeConstruct()

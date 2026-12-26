@@ -123,6 +123,23 @@ void AAHCombatHUD::SetHiddenForMenu(bool bHidden)
 	}
 }
 
+void AAHCombatHUD::HideFieldInstruments()
+{
+	// The end of a dialogue turns the instruments on again, so this is asked for all the time.
+	if (RootWidget && RootWidget->IsGameplayPresentationVisible())
+	{
+		RootWidget->SetGameplayPresentationVisible(false, false);
+	}
+	if (NavigationWidget)
+	{
+		NavigationWidget->SetRenderOpacity(0.0f);
+	}
+	if (LevelWidget)
+	{
+		LevelWidget->SetRenderOpacity(0.0f);
+	}
+}
+
 void AAHCombatHUD::ShowDamageFeedback(bool bArmorBreakIn, float DirectionAngle)
 {
 	if (RootWidget)

@@ -14,6 +14,7 @@
 #include "Gameplay/Vehicles/AHManticoreVehicle.h"
 #include "Platform/AHPlatformSaveSubsystem.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -90,9 +91,14 @@ bool UAHCheckpointSubsystem::CaptureCheckpoint(FName CheckpointId)
 	{
 		RuntimeState.ChapterState.CountdownSeconds = AHChapterStateConstants::FailsafeCountdownSeconds;
 	}
-	if (AAHManticoreVehicle* Manticore = Cast<AAHManticoreVehicle>(UGameplayStatics::GetActorOfClass(GetWorld(), AAHManticoreVehicle::StaticClass())))
+	for (TActorIterator<AAHManticoreVehicle> It(GetWorld()); It; ++It)
 	{
-		RuntimeState.ChapterState.Vehicle = Manticore->GetVehicleState();
+		// One that a filmed scene has put up is not the player's.
+		if (!It->ActorHasTag(FName(TEXT("StoryStage"))))
+		{
+			RuntimeState.ChapterState.Vehicle = It->GetVehicleState();
+			break;
+		}
 	}
 	RuntimeState.ChapterState.CheckpointId = CheckpointId;
 	RuntimeState.ChapterState.ObjectiveIndex = RuntimeState.ObjectiveIndex;

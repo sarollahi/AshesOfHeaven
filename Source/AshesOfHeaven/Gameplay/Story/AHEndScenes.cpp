@@ -8,7 +8,7 @@ namespace AHEndScenes
 			{EAHEndPicture::Line, TEXT("The line held. The survivors are on their way out."), 6.2f, 0.0f},
 			{EAHEndPicture::Survivor, TEXT("They are not invading. They are converting us."), 6.2f, 0.0f},
 			{EAHEndPicture::Manticore, TEXT("You are across. Ivo has the Manticore moving."), 6.0f, 0.0f},
-			{EAHEndPicture::Doors, TEXT("The Cathedral is open. You are inside."), 6.0f, 0.7f},
+			{EAHEndPicture::Doors, TEXT("The Cathedral is open. You are inside."), 6.0f, 2.6f},
 			{EAHEndPicture::Failsafe, TEXT("The failsafe is armed. The countdown has stopped."), 6.6f, 3.4f},
 			{EAHEndPicture::Shelter, TEXT("You reached the shelter. Maya is with you."), 6.4f, 1.9f}};
 
@@ -24,6 +24,20 @@ namespace AHEndScenes
 	TConstArrayView<FAHEndScene> GetLevelScenes()
 	{
 		return LevelScenes;
+	}
+
+	const TCHAR* GetShot(EAHEndPicture Picture)
+	{
+		switch (Picture)
+		{
+		case EAHEndPicture::Line: return TEXT("Line");
+		case EAHEndPicture::Survivor: return TEXT("Survivor");
+		case EAHEndPicture::Manticore: return TEXT("Manticore");
+		case EAHEndPicture::Doors: return TEXT("Doors");
+		case EAHEndPicture::Failsafe: return TEXT("Failsafe");
+		case EAHEndPicture::Shelter: return TEXT("Shelter");
+		default: return TEXT("");
+		}
 	}
 
 	const TCHAR* GetFallenLine(int32 Level)

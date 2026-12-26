@@ -557,12 +557,29 @@ void AAHHallShell::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	const APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0);
-	if (!Player)
+	if (Player && !bWatched)
 	{
-		return;
+		LightFor(Player->GetActorLocation(), DeltaSeconds * 0.8f);
 	}
-	const FVector Location = Player->GetActorLocation();
+}
 
+void AAHHallShell::Watch(const FVector& Location)
+{
+	bWatched = true;
+	LightFor(Location, 1.0f);
+}
+
+void AAHHallShell::StopWatching()
+{
+	bWatched = false;
+	if (const APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0))
+	{
+		LightFor(Player->GetActorLocation(), 1.0f);
+	}
+}
+
+void AAHHallShell::LightFor(const FVector& Location, float Change)
+{
 	// Lights are only worth their cost where they can be seen.
 	const auto Switch = [&Location](TArray<TObjectPtr<ULightComponent>>& Group, float From, float To)
 	{
@@ -596,7 +613,7 @@ void AAHHallShell::Tick(float DeltaSeconds)
 	const float Target = IsUnderRoof(Location) ? 1.0f : 0.0f;
 	if (!FMath::IsNearlyEqual(IndoorAlpha, Target, 0.001f))
 	{
-		IndoorAlpha = FMath::FInterpConstantTo(IndoorAlpha, Target, DeltaSeconds, 0.8f);
+		IndoorAlpha = FMath::FInterpConstantTo(IndoorAlpha, Target, 1.0f, Change);
 		SkyLight->SetIntensity(OutdoorSkyIntensity * FMath::Lerp(1.0f, AHHallLayout::IndoorSky, IndoorAlpha));
 	}
 }

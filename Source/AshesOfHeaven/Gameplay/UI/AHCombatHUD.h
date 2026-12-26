@@ -25,6 +25,8 @@ public:
 	void ShowHitMarker(bool bHeadshot, bool bKill = false);
 	/** The menu draws over the live level, so the HUD (and its black opening curtain) steps aside. */
 	void SetHiddenForMenu(bool bHidden);
+	/** Takes away everything that belongs to walking and shooting; subtitles and titles stay. */
+	void HideFieldInstruments();
 	void ShowDamageFeedback(bool bArmorBreak, float DirectionAngle);
 	void SetObjective(const FText& NewObjective, int32 NewIndex, int32 Count);
 	void ShowMissionComplete();

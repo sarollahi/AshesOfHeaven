@@ -264,195 +264,6 @@ namespace
 	}
 
 	// ---------------------------------------------------------------------------------------------
-	// The squad
-	// ---------------------------------------------------------------------------------------------
-
-	void PaintLucian(FAHStoryFrame& Frame, float Local)
-	{
-		const FLinearColor Fire = StoryTone(0xD0, 0x72, 0x30);
-		PaintRuins(Frame, Local, StoryTone(0x1C, 0x20, 0x22), Fire, 0.40f);
-		const FStoryBody Body = MakeBody(Frame, Local, StoryTone(0xF2, 0xA8, 0x5E));
-		const auto P = [&Body](float X, float Y) { return Body.Origin + FVector2f(X, Y) * Body.Scale; };
-		PaintShoulders(Frame, Body, 1.0f);
-		PaintPad(Frame, Body, -1.0f, 1.0f);
-		PaintPad(Frame, Body, 1.0f, 1.0f);
-		PaintRig(Frame, Body, Amber());
-		// Collar, helmet, jaw guard, visor.
-		const FVector2f Collar[] = {{-0.30f, 0.30f}, {0.30f, 0.30f}, {0.42f, 0.56f}, {0.22f, 0.70f}, {-0.22f, 0.70f}, {-0.42f, 0.56f}};
-		PaintBody(Frame, Body, Collar, FVector2f(0.0f, 0.50f));
-		const FVector2f Shell[] = {{-0.02f, -0.62f}, {-0.30f, -0.54f}, {-0.46f, -0.28f}, {-0.48f, 0.04f}, {-0.42f, 0.26f}, {-0.22f, 0.40f}, {0.06f, 0.44f}, {0.30f, 0.38f}, {0.44f, 0.22f}, {0.49f, 0.02f}, {0.46f, -0.28f}, {0.28f, -0.54f}};
-		PaintBody(Frame, Body, Shell, FVector2f(0.0f, -0.08f));
-		const FVector2f Crest[] = {{-0.10f, -0.63f}, {0.14f, -0.63f}, {0.17f, -0.30f}, {-0.09f, -0.30f}};
-		PaintBody(Frame, Body, Crest, FVector2f(0.03f, -0.48f), false);
-		const FVector2f Visor[] = {{-0.36f, -0.16f}, {0.05f, -0.22f}, {0.44f, -0.15f}, {0.42f, 0.02f}, {0.30f, 0.10f}, {0.06f, 0.06f}, {-0.20f, 0.10f}, {-0.35f, 0.02f}};
-		FStoryBody Glass = Body;
-		Glass.Top = StoryTone(0x7A, 0x44, 0x1C);
-		Glass.Bottom = StoryTone(0x1A, 0x10, 0x0A);
-		Glass.RimWidth = 0.05f;
-		PaintBody(Frame, Glass, Visor, FVector2f(0.04f, -0.05f), false);
-		// The fire moves across the glass.
-		const float Slide = 0.10f * FMath::Sin(Local * 0.7f);
-		Frame.Quad(P(0.10f + Slide, -0.17f), P(0.26f + Slide, -0.16f), P(0.20f + Slide, 0.02f), P(0.08f + Slide, 0.02f), StoryTone(0xFF, 0xC8, 0x86, 0.75f), StoryTone(0xFF, 0xC8, 0x86, 0.55f), StoryTone(0xD0, 0x72, 0x30, 0.0f), StoryTone(0xD0, 0x72, 0x30, 0.0f));
-		const FVector2f Jaw[] = {{-0.24f, 0.16f}, {0.06f, 0.12f}, {0.32f, 0.16f}, {0.26f, 0.36f}, {0.06f, 0.44f}, {-0.16f, 0.38f}};
-		PaintBody(Frame, Body, Jaw, FVector2f(0.05f, 0.27f), false);
-		for (int32 Slot = 0; Slot < 3; ++Slot)
-		{
-			const float X = -0.05f + 0.08f * static_cast<float>(Slot);
-			Frame.Line(P(X, 0.21f), P(X, 0.33f), 0.018f * Body.Scale, StoryTone(0x04, 0x05, 0x06));
-		}
-		PaintAsh(Frame, Local, 70, StoryTone(0xF0, 0xA0, 0x58, 0.75f));
-	}
-
-	void PaintMaya(FAHStoryFrame& Frame, float Local)
-	{
-		PaintRuins(Frame, Local + 20.0f, StoryTone(0x1A, 0x24, 0x29), StoryTone(0x5C, 0x92, 0xA2), 0.44f);
-		const FStoryBody Body = MakeBody(Frame, Local, StoryTone(0xA9, 0xDC, 0xE8));
-		const auto P = [&Body](float X, float Y) { return Body.Origin + FVector2f(X, Y) * Body.Scale; };
-		// The relay set she carries: aerial and pack behind the shoulder.
-		FStoryBody Pack = Body;
-		Pack.RimWidth = 0.05f;
-		const FVector2f Case[] = {{-0.98f, 0.30f}, {-0.58f, 0.24f}, {-0.52f, 1.20f}, {-0.98f, 1.20f}};
-		PaintBody(Frame, Pack, Case, FVector2f(-0.76f, 0.74f), false);
-		Frame.Line(P(-0.86f, 0.30f), P(-0.95f, -0.86f), 0.020f * Body.Scale, StoryTone(0x12, 0x17, 0x1A));
-		Frame.Line(P(-0.85f, 0.30f), P(-0.94f, -0.86f), 0.006f * Body.Scale, Faded(Body.RimColor, 0.8f));
-		const float Blink = FMath::Frac(Local * 0.8f) < 0.5f ? 1.0f : 0.15f;
-		Frame.Glow(P(-0.95f, -0.87f), 0.16f * Body.Scale, Alarm(0.55f * Blink));
-		Frame.Glow(P(-0.95f, -0.87f), 0.035f * Body.Scale, StoryTone(0xFF, 0x9A, 0x86, Blink));
-		PaintShoulders(Frame, Body, 0.86f);
-		PaintPad(Frame, Body, 1.0f, 0.84f);
-		PaintRig(Frame, Body, Signal());
-		// Hair tied back, neck, face turned three quarters to the light.
-		const FVector2f Knot[] = {{-0.44f, -0.44f}, {-0.62f, -0.34f}, {-0.64f, -0.12f}, {-0.50f, 0.00f}, {-0.36f, -0.12f}};
-		PaintBody(Frame, Body, Knot, FVector2f(-0.51f, -0.24f));
-		const FVector2f Neck[] = {{-0.18f, 0.16f}, {0.17f, 0.18f}, {0.20f, 0.52f}, {0.02f, 0.66f}, {-0.22f, 0.52f}};
-		PaintBody(Frame, Body, Neck, FVector2f(0.0f, 0.42f));
-		const FVector2f Face[] = {{-0.02f, -0.58f}, {-0.26f, -0.48f}, {-0.36f, -0.20f}, {-0.30f, 0.06f}, {-0.14f, 0.26f}, {0.06f, 0.36f}, {0.20f, 0.32f}, {0.28f, 0.16f}, {0.335f, 0.04f}, {0.31f, -0.05f}, {0.34f, -0.18f}, {0.28f, -0.42f}, {0.16f, -0.54f}};
-		PaintBody(Frame, Body, Face, FVector2f(-0.02f, -0.10f));
-		FStoryBody Hair = Body;
-		Hair.Top = StoryTone(0x10, 0x15, 0x18);
-		Hair.Bottom = StoryTone(0x06, 0x08, 0x0A);
-		const FVector2f Crown[] = {{0.30f, -0.36f}, {0.20f, -0.58f}, {-0.04f, -0.66f}, {-0.30f, -0.58f}, {-0.45f, -0.34f}, {-0.45f, -0.08f}, {-0.33f, 0.08f}, {-0.25f, -0.10f}, {-0.16f, -0.32f}, {0.08f, -0.44f}};
-		PaintBody(Frame, Hair, Crown, FVector2f(-0.24f, -0.40f));
-		// Headset.
-		const FVector2f Cup[] = {{-0.30f, -0.16f}, {-0.15f, -0.18f}, {-0.12f, 0.02f}, {-0.22f, 0.10f}, {-0.33f, 0.02f}};
-		PaintBody(Frame, Body, Cup, FVector2f(-0.22f, -0.04f));
-		Frame.Line(P(-0.20f, 0.04f), P(-0.02f, 0.24f), 0.020f * Body.Scale, StoryTone(0x20, 0x28, 0x2C));
-		Frame.Line(P(-0.02f, 0.24f), P(0.17f, 0.22f), 0.020f * Body.Scale, StoryTone(0x20, 0x28, 0x2C));
-		Frame.Glow(P(-0.22f, -0.04f), 0.055f * Body.Scale, Signal(0.9f));
-		PaintAsh(Frame, Local + 9.0f, 55, StoryTone(0xB8, 0xD8, 0xE0, 0.55f));
-	}
-
-	void PaintSael(FAHStoryFrame& Frame, float Local)
-	{
-		const float Unit = Frame.Size.Y / 1080.0f;
-		Frame.Fade(FVector2f(0.0f, 0.0f), Frame.Size, StoryTone(0x06, 0x08, 0x0C), StoryTone(0x10, 0x18, 0x1F));
-		PaintStars(Frame, Local + 30.0f, 200, Frame.Size.Y, 0.0015f);
-		// Erebus below the window of the bridge.
-		const FVector2f Below(Frame.Size.X * 0.42f, Frame.Size.Y * 2.32f);
-		for (int32 Index = 0; Index < 72; ++Index)
-		{
-			const auto Limb = [&](int32 Step, float Out) { const float Angle = StoryTau * FMath::Lerp(0.62f, 0.90f, static_cast<float>(Step) / 72.0f); return Below + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Frame.Size.Y * 1.62f * Out; };
-			const auto Sunlit = [](int32 Step) { return Rise(0.15f, 1.0f, static_cast<float>(Step) / 72.0f); };
-			const FLinearColor AirA = StoryTone(0xC8, 0xB8, 0x98, 0.15f + 0.75f * Sunlit(Index));
-			const FLinearColor AirB = StoryTone(0xC8, 0xB8, 0x98, 0.15f + 0.75f * Sunlit(Index + 1));
-			Frame.Quad(Limb(Index, 1.0f), Limb(Index + 1, 1.0f), Limb(Index + 1, 1.035f), Limb(Index, 1.035f), AirA, AirB, Faded(AirB, 0.0f), Faded(AirA, 0.0f));
-			const FLinearColor SoilA = Blend(StoryTone(0x12, 0x17, 0x1A), StoryTone(0x7A, 0x66, 0x4C), Sunlit(Index));
-			const FLinearColor SoilB = Blend(StoryTone(0x12, 0x17, 0x1A), StoryTone(0x7A, 0x66, 0x4C), Sunlit(Index + 1));
-			Frame.Quad(Limb(Index, 1.0f), Limb(Index + 1, 1.0f), Limb(Index + 1, 0.72f), Limb(Index, 0.72f), SoilA, SoilB, StoryTone(0x0A, 0x0E, 0x11), StoryTone(0x0A, 0x0E, 0x11));
-		}
-		struct FBerth { float X; float Y; float Length; };
-		const FBerth Berths[] = {{0.52f, 0.16f, 110.0f}, {0.09f, 0.22f, 170.0f}, {0.50f, 0.34f, 250.0f}};
-		for (int32 Index = 0; Index < 3; ++Index)
-		{
-			PaintShip(Frame, FVector2f(Frame.Size.X * Berths[Index].X - Local * Berths[Index].Length * 0.045f * Unit, Frame.Size.Y * Berths[Index].Y), Berths[Index].Length * Unit,
-				StoryTone(0x30, 0x3A, 0x42), StoryTone(0xD8, 0xD0, 0xBC), 0.9f, 1.0f);
-		}
-		const FStoryBody Body = MakeBody(Frame, Local, StoryTone(0xF0, 0xDC, 0xB4));
-		const auto P = [&Body](float X, float Y) { return Body.Origin + FVector2f(X, Y) * Body.Scale; };
-		PaintShoulders(Frame, Body, 0.96f);
-		// Dress coat: high collar, boards, a row of ribbons.
-		FStoryBody Board = Body;
-		Board.RimWidth = 0.04f;
-		for (const float Side : {-1.0f, 1.0f})
-		{
-			const FVector2f Plank[] = {{Side * 0.46f, 0.52f}, {Side * 0.90f, 0.66f}, {Side * 0.94f, 0.76f}, {Side * 0.50f, 0.64f}};
-			PaintBody(Frame, Board, Plank, FVector2f(Side * 0.70f, 0.645f), false);
-			for (int32 Bar = 0; Bar < 3; ++Bar)
-			{
-				const float X = Side * (0.62f + 0.09f * static_cast<float>(Bar));
-				Frame.Line(P(X, 0.590f + 0.028f * static_cast<float>(Bar)), P(X + Side * 0.012f, 0.660f + 0.028f * static_cast<float>(Bar)), 0.026f * Body.Scale, Amber());
-			}
-		}
-		Frame.Line(P(0.0f, 0.72f), P(0.0f, 1.80f), 0.012f * Body.Scale, StoryTone(0x04, 0x05, 0x06));
-		for (int32 Ribbon = 0; Ribbon < 6; ++Ribbon)
-		{
-			const float X = 0.34f + 0.115f * static_cast<float>(Ribbon % 3);
-			const float Y = 0.98f + 0.075f * static_cast<float>(Ribbon / 3);
-			const FLinearColor Tones[] = {Alarm(0.85f), Steel(0.85f), Amber(0.85f), Bone(0.8f), Signal(0.8f), Alarm(0.7f)};
-			Frame.Box(P(X, Y), P(X + 0.100f, Y + 0.050f), Tones[Ribbon]);
-		}
-		const FVector2f Neck[] = {{-0.20f, 0.10f}, {0.20f, 0.10f}, {0.24f, 0.50f}, {-0.24f, 0.50f}};
-		PaintBody(Frame, Body, Neck, FVector2f(0.0f, 0.32f), false);
-		const FVector2f Collar[] = {{-0.31f, 0.30f}, {-0.05f, 0.44f}, {0.05f, 0.44f}, {0.31f, 0.30f}, {0.38f, 0.56f}, {0.10f, 0.80f}, {-0.10f, 0.80f}, {-0.38f, 0.56f}};
-		PaintBody(Frame, Body, Collar, FVector2f(0.0f, 0.58f), false);
-		const FVector2f Face[] = {{-0.30f, -0.34f}, {-0.35f, -0.12f}, {-0.31f, 0.10f}, {-0.20f, 0.27f}, {-0.04f, 0.37f}, {0.12f, 0.36f}, {0.25f, 0.24f}, {0.32f, 0.08f}, {0.355f, -0.02f}, {0.33f, -0.12f}, {0.34f, -0.34f}};
-		PaintBody(Frame, Body, Face, FVector2f(0.0f, -0.02f));
-		// Peaked cap.
-		const FVector2f Cap[] = {{-0.40f, -0.44f}, {-0.47f, -0.55f}, {-0.32f, -0.66f}, {0.04f, -0.70f}, {0.36f, -0.65f}, {0.50f, -0.55f}, {0.42f, -0.42f}, {0.36f, -0.32f}, {-0.36f, -0.32f}};
-		FStoryBody Crown = Body;
-		Crown.Top = StoryTone(0x9C, 0x98, 0x8C);
-		Crown.Bottom = StoryTone(0x46, 0x47, 0x45);
-		PaintBody(Frame, Crown, Cap, FVector2f(0.0f, -0.50f));
-		FStoryBody Band = Body;
-		Band.Top = StoryTone(0x06, 0x08, 0x0A);
-		const FVector2f Strip[] = {{-0.37f, -0.42f}, {0.40f, -0.42f}, {0.37f, -0.27f}, {-0.35f, -0.27f}};
-		PaintBody(Frame, Band, Strip, FVector2f(0.0f, -0.34f), false);
-		const FVector2f Peak[] = {{-0.24f, -0.28f}, {0.38f, -0.29f}, {0.50f, -0.18f}, {0.30f, -0.155f}, {-0.02f, -0.17f}};
-		PaintBody(Frame, Board, Peak, FVector2f(0.18f, -0.23f), false);
-		const FVector2f Badge = P(0.06f, -0.36f);
-		const float Pin = 0.045f * Body.Scale;
-		Frame.Quad(Badge + FVector2f(0.0f, -Pin), Badge + FVector2f(Pin * 0.75f, 0.0f), Badge + FVector2f(0.0f, Pin), Badge + FVector2f(-Pin * 0.75f, 0.0f), Amber());
-	}
-
-	void PaintIvo(FAHStoryFrame& Frame, float Local)
-	{
-		const float Unit = Frame.Size.Y / 1080.0f;
-		PaintRuins(Frame, Local + 44.0f, StoryTone(0x20, 0x20, 0x1E), StoryTone(0xB8, 0x7C, 0x40), 0.62f);
-		PaintManticore(Frame, FVector2f(Frame.Size.X * 0.73f - Rise(0.0f, 7.0f, Local) * 60.0f * Unit, Frame.Size.Y * 0.815f + FMath::Sin(Local * 7.0f) * 1.2f * Unit), Frame.Size.Y * 0.27f, Local);
-		const FStoryBody Body = MakeBody(Frame, Local, StoryTone(0xF0, 0xBE, 0x80));
-		const auto P = [&Body](float X, float Y) { return Body.Origin + FVector2f(X, Y) * Body.Scale; };
-		PaintShoulders(Frame, Body, 0.98f);
-		const auto Strap = [&](float Side)
-		{
-			Frame.Quad(P(Side * 0.34f, 0.56f), P(Side * 0.50f, 0.60f), P(Side * 0.20f, 1.40f), P(Side * 0.05f, 1.40f), StoryTone(0x05, 0x07, 0x08));
-			Frame.Line(P(Side * 0.50f, 0.60f), P(Side * 0.20f, 1.40f), 1.6f, Faded(Body.RimColor, 0.35f));
-		};
-		Strap(-1.0f);
-		Strap(1.0f);
-		const FVector2f Buckle = P(0.0f, 1.42f);
-		Frame.Glow(Buckle, 0.13f * Body.Scale, StoryTone(0x5A, 0x60, 0x62));
-		const FVector2f Neck[] = {{-0.20f, 0.14f}, {0.20f, 0.14f}, {0.28f, 0.54f}, {0.0f, 0.68f}, {-0.28f, 0.54f}};
-		PaintBody(Frame, Body, Neck, FVector2f(0.0f, 0.38f));
-		const FVector2f Face[] = {{-0.28f, -0.30f}, {-0.31f, 0.06f}, {-0.20f, 0.27f}, {-0.02f, 0.37f}, {0.14f, 0.35f}, {0.26f, 0.23f}, {0.315f, 0.06f}, {0.345f, -0.04f}, {0.31f, -0.13f}, {0.31f, -0.30f}};
-		PaintBody(Frame, Body, Face, FVector2f(0.0f, 0.0f));
-		// Crew helmet with ear shells, goggles pushed up on it, and a boom microphone.
-		const FVector2f Dome[] = {{0.38f, -0.20f}, {0.36f, -0.46f}, {0.18f, -0.64f}, {-0.06f, -0.68f}, {-0.30f, -0.58f}, {-0.44f, -0.34f}, {-0.45f, -0.06f}, {-0.30f, -0.12f}, {-0.16f, -0.22f}, {0.12f, -0.24f}};
-		PaintBody(Frame, Body, Dome, FVector2f(-0.04f, -0.40f));
-		const FVector2f Shell[] = {{-0.38f, -0.24f}, {-0.16f, -0.24f}, {-0.10f, -0.04f}, {-0.16f, 0.16f}, {-0.34f, 0.18f}, {-0.42f, 0.00f}};
-		PaintBody(Frame, Body, Shell, FVector2f(-0.26f, -0.03f));
-		FStoryBody Glass = Body;
-		Glass.Top = StoryTone(0x6E, 0x52, 0x30);
-		Glass.Bottom = StoryTone(0x1C, 0x16, 0x10);
-		Glass.RimWidth = 0.04f;
-		const FVector2f Goggles[] = {{-0.12f, -0.50f}, {0.33f, -0.48f}, {0.37f, -0.32f}, {0.20f, -0.27f}, {-0.08f, -0.30f}};
-		PaintBody(Frame, Glass, Goggles, FVector2f(0.13f, -0.38f), false);
-		Frame.Line(P(-0.24f, 0.10f), P(-0.04f, 0.26f), 0.022f * Body.Scale, StoryTone(0x1C, 0x20, 0x22));
-		Frame.Line(P(-0.04f, 0.26f), P(0.16f, 0.245f), 0.022f * Body.Scale, StoryTone(0x1C, 0x20, 0x22));
-		Frame.Glow(P(0.17f, 0.245f), 0.040f * Body.Scale, StoryTone(0x40, 0x46, 0x48));
-		PaintAsh(Frame, Local + 17.0f, 80, StoryTone(0xE0, 0xB8, 0x88, 0.55f));
-	}
-
-	// ---------------------------------------------------------------------------------------------
 	// What lies over the level in the last scene: the blast, then eyes that close
 	// ---------------------------------------------------------------------------------------------
 
@@ -483,8 +294,8 @@ namespace
 		const float Left = Frame.Size.X * 0.565f;
 		// The words need a quiet ground whatever burns behind them.
 		Frame.Quad(FVector2f(Frame.Size.X * 0.40f, 0.0f), FVector2f(Frame.Size.X * 0.66f, 0.0f), FVector2f(Frame.Size.X * 0.66f, Frame.Size.Y), FVector2f(Frame.Size.X * 0.40f, Frame.Size.Y),
-			StoryNone, FLinearColor(0.0f, 0.0f, 0.0f, 0.62f), FLinearColor(0.0f, 0.0f, 0.0f, 0.62f), StoryNone);
-		Frame.Box(FVector2f(Frame.Size.X * 0.66f, 0.0f), Frame.Size, FLinearColor(0.0f, 0.0f, 0.0f, 0.62f));
+			StoryNone, FLinearColor(0.0f, 0.0f, 0.0f, 0.50f), FLinearColor(0.0f, 0.0f, 0.0f, 0.50f), StoryNone);
+		Frame.Box(FVector2f(Frame.Size.X * 0.66f, 0.0f), Frame.Size, FLinearColor(0.0f, 0.0f, 0.0f, 0.50f));
 
 		const float Name = Rise(0.35f, 1.0f, Local);
 		const float Note = Rise(Scene.SecondAt, Scene.SecondAt + 0.8f, Local);
@@ -540,10 +351,10 @@ void PaintPicture(FAHStoryFrame& Frame, int32 Scene, float Local, const FString&
 	{
 	case EAHStoryPicture::Colony: PaintColony(Frame, Local); break;
 	case EAHStoryPicture::Network: PaintNetwork(Frame, Local); break;
-	case EAHStoryPicture::Lucian: PaintLucian(Frame, Local); bSquad = true; break;
-	case EAHStoryPicture::Maya: PaintMaya(Frame, Local); bSquad = true; break;
-	case EAHStoryPicture::Sael: PaintSael(Frame, Local); bSquad = true; break;
-	case EAHStoryPicture::Ivo: PaintIvo(Frame, Local); bSquad = true; break;
+	case EAHStoryPicture::Lucian:
+	case EAHStoryPicture::Maya:
+	case EAHStoryPicture::Sael:
+	case EAHStoryPicture::Ivo: bSquad = true; break;
 	case EAHStoryPicture::Fall: PaintFall(Frame, Local); break;
 	default: break;
 	}

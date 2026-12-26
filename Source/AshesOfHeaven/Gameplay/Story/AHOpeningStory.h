@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-/** What a scene of the opening shows. The last three are filmed in the level, the others are drawn. */
+/** What a scene of the opening shows. The first two are drawn, the others are filmed in the level. */
 enum class EAHStoryPicture : uint8
 {
 	Colony,
@@ -42,7 +42,9 @@ namespace AHOpeningStory
 	/** False once the story is over. */
 	bool FindScene(float Time, int32& OutScene, float& OutLocal);
 
-	inline bool IsFilmed(EAHStoryPicture Picture) { return Picture >= EAHStoryPicture::Street; }
-	/** Where the camera stands in a filmed scene. */
+	inline bool IsFilmed(EAHStoryPicture Picture) { return Picture >= EAHStoryPicture::Lucian; }
+	/** The scene of AHStoryShots that shows this member of the squad, or empty. */
+	const TCHAR* GetShot(EAHStoryPicture Picture);
+	/** Where the camera stands in the filmed scenes that need nobody in front of it. */
 	void GetCamera(EAHStoryPicture Picture, float Local, float Length, FVector& OutLocation, FRotator& OutRotation);
 }

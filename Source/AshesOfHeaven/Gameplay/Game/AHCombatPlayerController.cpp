@@ -21,6 +21,7 @@
 #include "Gameplay/Audio/AHAudioSubsystem.h"
 #include "Gameplay/Chapter/AHDialogueSubsystem.h"
 #include "Gameplay/Story/AHOpeningStory.h"
+#include "Gameplay/Story/AHStoryStage.h"
 #include "Gameplay/Weapons/AHWeaponBase.h"
 #include "Gameplay/Vehicles/AHManticoreVehicle.h"
 #include "Gameplay/Map/AHTacticalMapSubsystem.h"
@@ -32,7 +33,9 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Engine/AssetManager.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/StreamableManager.h"
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
 #include "Kismet/GameplayStatics.h"
@@ -140,7 +143,15 @@ void AAHCombatPlayerController::MaybeOpenFrontEndMenu()
 	}
 	if (bHasCapture && MenuCapture.Equals(TEXT("Endings"), ESearchCase::IgnoreCase))
 	{
+		// -EndingOnly=<level> plays that one alone.
 		CapturedEnd = 0;
+		LastCapturedEnd = AHEndScenes::GetLevelScenes().Num() + 1;
+		int32 Only = 0;
+		if (FParse::Value(FCommandLine::Get(), TEXT("EndingOnly="), Only) && Only > 0)
+		{
+			CapturedEnd = LastCapturedEnd = Only - 1;
+		}
+		PrepareStage();
 		return;
 	}
 	if (bHasCapture && MenuCapture.Equals(TEXT("Pause"), ESearchCase::IgnoreCase))
@@ -224,6 +235,18 @@ void AAHCombatPlayerController::PlayOpeningStory()
 	OpeningStory->AddToViewport(115);
 	StoryScene = INDEX_NONE;
 	StoryPhotographs = 0;
+	PrepareStage();
+#if !UE_BUILD_SHIPPING
+	// -OpeningScene=<number> begins with that one, to look at it without waiting for the others.
+	int32 First = 0;
+	if (FParse::Value(FCommandLine::Get(), TEXT("OpeningScene="), First))
+	{
+		for (StoryPhotographs = 0; StoryPhotographs < First - 1; ++StoryPhotographs)
+		{
+			OpeningStory->NextScene();
+		}
+	}
+#endif
 
 	// The world runs on, so that fire and smoke move in the filmed scenes. Only the dialogue waits.
 	HoldDialogue(true);
@@ -250,6 +273,63 @@ void AAHCombatPlayerController::SpawnStoryCamera(const FVector& Location, const 
 	{
 		StoryCamera->GetCameraComponent()->SetConstraintAspectRatio(false);
 		StoryCamera->GetCameraComponent()->SetFieldOfView(FieldOfView);
+	}
+}
+
+void AAHCombatPlayerController::PrepareStage()
+{
+	if (!StageAssets.IsValid())
+	{
+		StageAssets = UAssetManager::GetStreamableManager().RequestAsyncLoad(AHStoryShots::GetAssetPaths());
+	}
+}
+
+void AAHCombatPlayerController::OpenStage(const TCHAR* Shot, float Length)
+{
+	CloseStage();
+	StoryStage = AAHStoryStage::Open(*GetWorld(), Shot, Length);
+	SetLevelDrawn(StoryStage != nullptr);
+	if (!StoryStage)
+	{
+		return;
+	}
+	SpawnStoryCamera(FVector::ZeroVector, FRotator::ZeroRotator, 40.0f);
+	TickStage(0.0f, 0.0f);
+	if (PlayerCameraManager)
+	{
+		PlayerCameraManager->SetGameCameraCutThisFrame();
+	}
+}
+
+void AAHCombatPlayerController::TickStage(float Time, float DeltaSeconds)
+{
+	if (!StoryStage || !StoryCamera)
+	{
+		return;
+	}
+	StoryStage->Advance(Time, DeltaSeconds);
+	StoryStage->Film(*StoryCamera);
+	if (GetViewTarget() != StoryCamera.Get())
+	{
+		SetViewTarget(StoryCamera.Get());
+	}
+	if (PlayerCameraManager && GetWorld()->IsPaused())
+	{
+		// Nobody else moves the camera in the pause.
+		PlayerCameraManager->UpdateCamera(DeltaSeconds);
+	}
+}
+
+void AAHCombatPlayerController::CloseStage()
+{
+	if (StoryStage)
+	{
+		StoryStage->Destroy();
+		StoryStage = nullptr;
+	}
+	if (StoryCamera)
+	{
+		StoryCamera->GetCameraComponent()->PostProcessSettings = FPostProcessSettings();
 	}
 }
 
@@ -309,12 +389,23 @@ void AAHCombatPlayerController::TickOpeningStory(float DeltaSeconds)
 	const int32 Scene = OpeningStory->GetScene();
 	const FAHStoryScene& Now = AHOpeningStory::GetScenes()[Scene];
 	const bool bNewScene = Scene != StoryScene;
-	if (StoryCamera && AHOpeningStory::IsFilmed(Now.Picture))
+	const TCHAR* const Shot = AHOpeningStory::GetShot(Now.Picture);
+	const bool bStaged = Shot[0] != 0;
+	if (bNewScene && StoryStage)
+	{
+		CloseStage();
+	}
+	if (bStaged && !bNewScene)
+	{
+		TickStage(OpeningStory->GetSceneTime(), FMath::Min(DeltaSeconds, 0.5f));
+	}
+	else if (StoryCamera && !bStaged && AHOpeningStory::IsFilmed(Now.Picture))
 	{
 		FVector Location;
 		FRotator Rotation;
 		AHOpeningStory::GetCamera(Now.Picture, OpeningStory->GetSceneTime(), Now.Length, Location, Rotation);
 		StoryCamera->SetActorLocationAndRotation(Location, Rotation);
+		StoryCamera->GetCameraComponent()->SetFieldOfView(74.0f);
 	}
 	if (StoryCamera && GetViewTarget() != StoryCamera.Get())
 	{
@@ -324,7 +415,14 @@ void AAHCombatPlayerController::TickOpeningStory(float DeltaSeconds)
 	if (bNewScene)
 	{
 		StoryScene = Scene;
-		SetLevelDrawn(AHOpeningStory::IsFilmed(Now.Picture));
+		if (bStaged)
+		{
+			OpenStage(Shot, Now.Length);
+		}
+		else
+		{
+			SetLevelDrawn(AHOpeningStory::IsFilmed(Now.Picture));
+		}
 		if (PlayerCameraManager)
 		{
 			PlayerCameraManager->SetGameCameraCutThisFrame();
@@ -360,6 +458,8 @@ void AAHCombatPlayerController::CloseOpeningStory()
 	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Story] opening finished skipped=%s"), OpeningStory->WasSkipped() ? TEXT("true") : TEXT("false"));
 	OpeningStory->RemoveFromParent();
 	OpeningStory = nullptr;
+	CloseStage();
+	StageAssets.Reset();
 	SetLevelDrawn(true);
 	if (GetPawn())
 	{
@@ -428,6 +528,7 @@ void AAHCombatPlayerController::HandleChapterStageChanged(EAHChapterStage Stage)
 	PendingFinished = Banner.GetWholeSeconds();
 	PendingCountdown = Chapter && Chapter->GetCountdownSeconds() > 0.0f ? Chapter->GetCountdownSeconds() : -1.0f;
 	ShownEnds |= 1u << Ended;
+	PrepareStage();
 	// What is said in the next level is said when it is there.
 	HoldDialogue(true);
 }
@@ -468,6 +569,7 @@ bool AAHCombatPlayerController::StartEndScene(const FAHEndView& View)
 		return false;
 	}
 	EndScene->Begin(View);
+	bEndLeft = false;
 	EndScene->AddToViewport(115);
 	if (AAHCombatHUD* HUD = GetCombatHUD())
 	{
@@ -509,6 +611,10 @@ void AAHCombatPlayerController::TickEndScene(float DeltaSeconds)
 	if (Backdrop)
 	{
 		Backdrop->Advance(Step);
+		if (AAHCombatHUD* HUD = GetCombatHUD())
+		{
+			HUD->HideFieldInstruments();
+		}
 		if (LastStage == EAHChapterStage::ChapterComplete && Backdrop->GetView().Picture == EAHEndPicture::LastLight && !ShouldUseTouchControls())
 		{
 			Backdrop->SetHint(TEXT("ESC   MENU"));
@@ -532,7 +638,6 @@ void AAHCombatPlayerController::TickEndScene(float DeltaSeconds)
 	}
 
 	const float Before = EndScene->GetView().Time;
-	const bool bWasOver = EndScene->IsOver();
 	EndScene->Advance(Step);
 	const FAHEndView View = EndScene->GetView();
 	const auto Passes = [Before, &View](float Moment) { return Before < Moment && View.Time >= Moment; };
@@ -544,6 +649,13 @@ void AAHCombatPlayerController::TickEndScene(float DeltaSeconds)
 		{
 			Audio->PlayUICue(EAHAudioCue::Impact, 0.9f, 0.6f);
 		}
+#if !UE_BUILD_SHIPPING
+		static const bool bPhotographFall = FParse::Param(FCommandLine::Get(), TEXT("PhotographFall"));
+		if (bPhotographFall && (Passes(0.55f) || Passes(2.6f)))
+		{
+			FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(), FString::Printf(TEXT("Fall_%d.png"), View.Time < 2.0f ? 1 : 2)), true, false);
+		}
+#endif
 		if (EndScene->IsOver() && !bReloading)
 		{
 			// The scene stays, black, until the level is gone.
@@ -555,7 +667,12 @@ void AAHCombatPlayerController::TickEndScene(float DeltaSeconds)
 
 	if (Passes(0.0f))
 	{
-		SetLevelDrawn(false);
+		// The game has faded to black; now the scene takes its place.
+		OpenStage(AHEndScenes::GetShot(View.Picture), View.Length);
+	}
+	else if (!EndScene->IsOver())
+	{
+		TickStage(View.Time, Step);
 	}
 	const TConstArrayView<FAHEndScene> Scenes = AHEndScenes::GetLevelScenes();
 	const float LoudAt = Scenes.IsValidIndex(View.Level) ? Scenes[View.Level].LoudAt : 0.0f;
@@ -563,8 +680,10 @@ void AAHCombatPlayerController::TickEndScene(float DeltaSeconds)
 	{
 		Audio->PlayUICue(EAHAudioCue::Grenade, 0.8f, 0.62f);
 	}
-	if (EndScene->IsOver() && !bWasOver)
+	if (EndScene->IsOver() && !bEndLeft)
 	{
+		// A key can end it between two frames, so what was so in the last one does not tell.
+		bEndLeft = true;
 		if (View.Level == Scenes.Num() - 1)
 		{
 			// The planet is seen from the fleet from here on; the level does not come back.
@@ -572,15 +691,38 @@ void AAHCombatPlayerController::TickEndScene(float DeltaSeconds)
 			ShowBackdrop(EAHEndPicture::LastLight);
 			return;
 		}
-		SetLevelDrawn(true);
-		if (PlayerCameraManager)
-		{
-			PlayerCameraManager->SetGameCameraCutThisFrame();
-		}
+		LeaveStage();
 	}
 	if (EndScene->IsGone())
 	{
 		CloseEndScene();
+	}
+}
+
+void AAHCombatPlayerController::LeaveStage()
+{
+	SetLevelDrawn(true);
+	if (!StoryStage)
+	{
+		return;
+	}
+	CloseStage();
+	if (GetPawn())
+	{
+		SetViewTarget(GetPawn());
+	}
+	if (StoryCamera)
+	{
+		StoryCamera->Destroy();
+		StoryCamera = nullptr;
+	}
+	if (PlayerCameraManager)
+	{
+		PlayerCameraManager->SetGameCameraCutThisFrame();
+		if (GetWorld()->IsPaused())
+		{
+			PlayerCameraManager->UpdateCamera(0.0f);
+		}
 	}
 }
 
@@ -593,6 +735,8 @@ void AAHCombatPlayerController::CloseEndScene()
 		UE_LOG(LogAshesOfHeaven, Display, TEXT("[Story] level end finished level=%d"), EndScene->GetView().Level + 1);
 		EndScene->RemoveFromParent();
 		EndScene = nullptr;
+		LeaveStage();
+		StageAssets.Reset();
 		SetLevelDrawn(!Backdrop);
 		if (AAHCombatHUD* HUD = GetCombatHUD())
 		{
@@ -741,48 +885,64 @@ void AAHCombatPlayerController::TickEndingsCapture()
 {
 #if !UE_BUILD_SHIPPING
 	const int32 Levels = AHEndScenes::GetLevelScenes().Num();
-	if (CapturedEnd == INDEX_NONE || CapturedEnd > Levels + 1 || !GetCombatHUD())
+	if (CapturedEnd == INDEX_NONE || CapturedEnd > LastCapturedEnd || !GetCombatHUD())
 	{
 		return;
 	}
 	if (!EndScene && !Backdrop)
 	{
 		PlayLevelEnd(CapturedEnd, 254.0f, 187.0f);
-		bEndPhotographed = false;
+		EndPhotographs = 0;
 		return;
 	}
 	if (!EndScene && CapturedEnd < Levels)
 	{
 		// The last level's scene has already made way for the picture behind the last words.
 		CapturedEnd = Levels;
-		bEndPhotographed = false;
+		EndPhotographs = 0;
 	}
+	// Parts of its length at which a scene is photographed; -EndingAt=0.2,0.5,0.8 asks for others.
+	static const TArray<float> Moments = []()
+	{
+		FString Asked = TEXT("0.30,0.74");
+		FParse::Value(FCommandLine::Get(), TEXT("EndingAt="), Asked, false);
+		TArray<FString> Parts;
+		Asked.ParseIntoArray(Parts, TEXT(","));
+		TArray<float> Result;
+		for (const FString& Part : Parts)
+		{
+			Result.Add(FMath::Clamp(FCString::Atof(*Part), 0.02f, 0.95f));
+		}
+		return Result;
+	}();
 	const UAHEndSceneWidget* Shown = EndScene ? EndScene.Get() : Backdrop.Get();
 	const FAHEndView& View = Shown->GetView();
-	const float Moment = View.Picture == EAHEndPicture::LastLight ? 6.5f : View.Picture == EAHEndPicture::Transmission ? 2.6f : View.Length * 0.68f;
-	if (!bEndPhotographed && View.Time >= Moment && !Shown->IsOver())
+	const int32 Wanted = EndScene ? Moments.Num() : 1;
+	const float Moment = View.Picture == EAHEndPicture::LastLight ? 6.5f : View.Picture == EAHEndPicture::Transmission ? 2.6f
+		: Moments.IsValidIndex(EndPhotographs) ? View.Length * Moments[EndPhotographs] : 0.0f;
+	if (EndPhotographs < Wanted && View.Time >= Moment && !Shown->IsOver())
 	{
-		bEndPhotographed = true;
-		FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(), FString::Printf(TEXT("Ending_%d.png"), CapturedEnd + 1)), true, false);
+		++EndPhotographs;
+		FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(), FString::Printf(TEXT("Ending_%d_%d.png"), CapturedEnd + 1, EndPhotographs)), true, false);
 		return;
 	}
-	if (!bEndPhotographed || (EndScene ? !EndScene->IsOver() : View.Time < Moment + 1.0f))
+	if (EndPhotographs < Wanted || (EndScene ? !EndScene->IsOver() : View.Time < Moment + 1.0f))
 	{
 		return;
 	}
-	bEndPhotographed = false;
+	EndPhotographs = 0;
 	++CapturedEnd;
 	if (EndScene)
 	{
 		CloseEndScene();
 	}
+	if (CapturedEnd > LastCapturedEnd)
+	{
+		UE_LOG(LogAshesOfHeaven, Display, TEXT("[Story] endings finished"));
+	}
 	else if (CapturedEnd == Levels + 1)
 	{
 		ShowBackdrop(EAHEndPicture::Transmission);
-	}
-	else
-	{
-		UE_LOG(LogAshesOfHeaven, Display, TEXT("[Story] endings finished"));
 	}
 #endif
 }

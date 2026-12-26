@@ -82,7 +82,7 @@ finish
 # The story a new game opens with: the game photographs every scene itself. Afterwards the first
 # spoken line of the game has to follow, or a player would be left in front of a black screen.
 start opening 1 960 540 -MenuCapture=Opening -benchmark -fps=3
-end=$((SECONDS + 260))
+end=$((SECONDS + 330))
 until (( SECONDS > end )) || { grep -q "opening finished" "$OUTPUT/opening.log" && grep -q "line sequence=Ch01_ErebusOpeningBriefing" "$OUTPUT/opening.log"; }; do
   kill -0 "$GAME" 2>/dev/null || break
   sleep 2
@@ -98,14 +98,14 @@ finish
 cp "$SAVED"/Opening_*.png "$OUTPUT/" 2>/dev/null || echo "::warning::The opening story left no pictures."
 
 # The scenes that end the six levels and the chapter: the game plays them one after another and
-# photographs each itself.
+# photographs each itself, those filmed in the level twice.
 start endings 1 960 540 -MenuCapture=Endings -benchmark -fps=5
-wait_log 260 "endings finished" || true
+wait_log 420 "endings finished" || true
 finish
 cp "$SAVED"/Ending_*.png "$OUTPUT/" 2>/dev/null || echo "::warning::The endings left no pictures."
 
 # F9 stands in for beating the first attack, which would take a player here, and F10 for losing.
-start field 0 960 540 -NoFrontEnd -EndScenes "-ExecCmds=setbind F9 ChapterSkipStage 3, setbind F10 ChapterKillPlayer"
+start field 0 960 540 -NoFrontEnd -EndScenes -PhotographFall "-ExecCmds=setbind F9 ChapterSkipStage 3, setbind F10 ChapterKillPlayer"
 wait_log 110 "[Levels] begin level=1" && { sleep 3; photograph level; }
 sleep 12
 if alive; then
@@ -122,7 +122,7 @@ if alive; then
   wait_log 60 "[Levels] begin level=2" && { sleep 3; photograph level-next; }
   sleep 6
   xdotool keydown F10 sleep 1 keyup F10
-  wait_log 40 "fall started level=2" && { sleep 1; photograph fall-1; sleep 2; photograph fall-2; }
+  wait_log 40 "fall started level=2"
   # Afterwards the game goes on at the checkpoint, not in the main menu.
   wait_log 90 "back in the level after a reload" && { sleep 20; photograph after-fall; }
 fi
@@ -156,6 +156,6 @@ place stair 1 130 Erebus -ArtCam=10800,0,170,6,0
 # The street as a real graphics card would show it.
 place street 3 330 Erebus
 
-cp "$SAVED"/EnemyLineup.png "$SAVED"/EnemyDeath_*.png "$OUTPUT/" 2>/dev/null || true
+cp "$SAVED"/EnemyLineup.png "$SAVED"/EnemyDeath_*.png "$SAVED"/Fall_*.png "$OUTPUT/" 2>/dev/null || true
 ls -la "$OUTPUT"
 exit "$status"
