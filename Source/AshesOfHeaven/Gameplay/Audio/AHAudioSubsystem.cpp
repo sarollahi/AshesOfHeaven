@@ -117,7 +117,7 @@ USoundBase* UAHAudioSubsystem::ResolveAuthoredCue(EAHAudioCue Cue)
 	{
 		// The recorded library is licensed and kept out of the repository, so a build made from a
 		// clean checkout does not have it. Those builds used to have a silent rifle.
-		if (Entry->Get() || FPackageName::DoesPackageExist(Entry->GetLongPackageName()))
+		if (IsRealSound(Entry->ToSoftObjectPath()) && (Entry->Get() || FPackageName::DoesPackageExist(Entry->GetLongPackageName())))
 		{
 			Sound = Entry->LoadSynchronous();
 		}
@@ -135,12 +135,19 @@ USoundBase* UAHAudioSubsystem::ResolveAuthoredCue(EAHAudioCue Cue)
 	return Sound;
 }
 
+bool UAHAudioSubsystem::IsRealSound(const FSoftObjectPath& Path)
+{
+	const FString Package = Path.GetLongPackageName();
+	return !Package.StartsWith(TEXT("/Game/Ashes/Audio/Weapons/M91/")) || Package.EndsWith(TEXT("/SC_M91_Fire"));
+}
+
 const TCHAR* UAHAudioSubsystem::GetBuiltInCuePath(EAHAudioCue Cue)
 {
 	switch (Cue)
 	{
 	case EAHAudioCue::Shot: return TEXT("/Game/Ashes/Audio/Cues/SC_M91_Fire.SC_M91_Fire");
 	case EAHAudioCue::Reload: return TEXT("/Game/Ashes/Audio/Cues/SC_M91_Reload.SC_M91_Reload");
+	case EAHAudioCue::Empty: return TEXT("/Game/Ashes/Audio/Cues/SC_M91_Empty.SC_M91_Empty");
 	case EAHAudioCue::Impact: return TEXT("/Game/Ashes/Audio/Cues/SC_M91_Impact.SC_M91_Impact");
 	case EAHAudioCue::Melee: return TEXT("/Game/Ashes/Audio/Cues/SC_Combat_Melee.SC_Combat_Melee");
 	case EAHAudioCue::Grenade: return TEXT("/Game/Ashes/Audio/Cues/SC_Combat_Grenade.SC_Combat_Grenade");

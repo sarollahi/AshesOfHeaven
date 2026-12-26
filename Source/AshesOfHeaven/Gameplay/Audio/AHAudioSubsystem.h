@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "UObject/SoftObjectPath.h"
 #include "AHAudioSubsystem.generated.h"
 
 class UAHAudioPaletteData;
@@ -62,6 +63,12 @@ public:
 	/** The authored sound itself, for callers that manage their own component - a loop
 	 *  cannot go through PlayWorldCue, which is fire-and-forget. */
 	USoundBase* GetAuthoredCueSound(EAHAudioCue Cue) { return ResolveAuthoredCue(Cue); }
+
+	/**
+	 * False for the first reload, empty and impact sounds of the M91: these three assets are copies of
+	 * its shot, so an empty rifle fired and every hit of an enemy was a second gunshot.
+	 */
+	static bool IsRealSound(const FSoftObjectPath& Path);
 
 private:
 	FName GetSemanticEventName(EAHAudioCue Cue) const;

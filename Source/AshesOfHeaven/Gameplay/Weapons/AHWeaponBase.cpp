@@ -148,9 +148,14 @@ void AAHWeaponBase::ApplyStreamedLoadout(const FAHEnemyLoadout& Loadout)
 		if (UMaterialInterface* Material = Loadout.CapacitorMaterial.Get()) CapacitorMesh->SetMaterial(0, Material);
 	}
 	ShotSound = Loadout.ShotSound.Get();
-	ReloadSound = Loadout.ReloadSound.Get();
-	EmptySound = Loadout.EmptySound.Get();
-	ImpactSound = Loadout.ImpactSound.Get();
+	// Without a sound of its own the weapon uses the palette's.
+	const auto OwnSound = [](const TSoftObjectPtr<USoundBase>& Sound) -> USoundBase*
+	{
+		return UAHAudioSubsystem::IsRealSound(Sound.ToSoftObjectPath()) ? Sound.Get() : nullptr;
+	};
+	ReloadSound = OwnSound(Loadout.ReloadSound);
+	EmptySound = OwnSound(Loadout.EmptySound);
+	ImpactSound = OwnSound(Loadout.ImpactSound);
 	// No authored loadout sets either effect yet. Assigning them unconditionally replaced the
 	// defaults with null and left every enemy rifle firing without a flash.
 	if (UNiagaraSystem* Flash = Loadout.MuzzleFlashEffect.Get())

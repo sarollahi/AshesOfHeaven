@@ -16,6 +16,11 @@ assets after normal-editor generation; SoundCues remain explicit graph-based com
 assets. Raw source WAVs are imported under `/Game/Ashes/Audio/Raw`, and every world/UI SoundCue
 is routed through project attenuation, concurrency, and submix assets.
 
+`Audio/Weapons/M91/SC_M91_Reload`, `_Empty` and `_Impact` and `Audio/Environment/SC_PresentDay_Ambience`
+are copies of a rifle shot of 1.7 seconds from the template. `UAHAudioSubsystem::IsRealSound` keeps the
+three weapon sounds out of the game and the cues of the same name play instead; do not use the fourth as
+a bed. `AshesOfHeaven.Audio.OnlyTheShotIsAShot` and `AshesOfHeaven.Story.OpeningScript` check this.
+
 The M91 no longer points at any engine template path. Its semantic source is the project-local
 `MS_M91_Fire` MetaSound, with `/Game/Ashes/Audio/Cues/SC_M91_Fire` as the explicit SoundCue route.
 
