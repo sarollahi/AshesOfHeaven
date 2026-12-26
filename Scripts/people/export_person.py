@@ -8,6 +8,8 @@ import os
 
 import bpy
 import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 from fit_pose import Fit, normals
 
@@ -31,6 +33,33 @@ RIGID = ("eyes", "teeth", "tongue", "hair", "eyebrows", "eyelashes", "beard")
 
 def pack(array, kind):
     return base64.b64encode(np.ascontiguousarray(array, dtype=kind).tobytes()).decode()
+
+
+def tuck(points, facing, triangles, frame):
+    """Draws a suit in where it would come out through the plates that are worn over it."""
+    worn = json.load(gzip.open(os.path.join(HERE, "worn_armor.json.gz")))["frames"][frame]
+    plates = BVHTree.FromPolygons(worn["v"], worn["t"])
+    low, high = np.min(worn["v"], 0) - 1, np.max(worn["v"], 0) + 1
+    depth = np.zeros(len(points))
+    for number in np.nonzero(((points > low) & (points < high)).all(1))[0]:
+        at, out = Vector(points[number].tolist()), Vector(facing[number].tolist())
+        under = plates.ray_cast(at + out * 0.05, -out, 5.0)
+        # Either it is above the plate, or so close below that a bent knee would push it through.
+        if under[0] is not None and plates.ray_cast(at + out * 0.05, out, 8.0)[0] is None:
+            depth[number] = under[3] + 1.5
+        else:
+            over = plates.ray_cast(at, out, 1.2)
+            if over[0] is not None:
+                depth[number] = 0.5
+    pairs = np.concatenate((triangles[:, [0, 1]], triangles[:, [1, 2]], triangles[:, [2, 0]]))
+    pairs = np.concatenate((pairs, pairs[:, ::-1]))
+    ways = np.bincount(pairs[:, 0], minlength=len(points))
+    needed = depth.copy()
+    for _ in range(6):
+        around = np.bincount(pairs[:, 0], weights=depth[pairs[:, 1]], minlength=len(points)) / np.maximum(ways, 1)
+        depth = np.maximum(needed, around * 0.92)
+    print("TUCK", int((needed > 0.6).sum()), "deepest", round(float(needed.max()), 1))
+    return points - facing * depth[:, None]
 
 
 def material_of(path):
@@ -220,6 +249,8 @@ class Exporter:
             loose = self.who.get("loose", {}).get(key, 0.0)
             if loose:
                 placed = placed + normals(placed, triangles[:, [0, 2, 1]]) * loose
+            if self.who.get("armored") and thing is not self.body and key not in RIGID:
+                placed = tuck(placed, normals(placed, triangles[:, [0, 2, 1]]), triangles, "SKM_" + self.who.get("frame", "Manny") + "_Simple")
             names, order, share = self.fit.engine_weights(placed, weights)
             for bone in names:
                 if bone not in bones:

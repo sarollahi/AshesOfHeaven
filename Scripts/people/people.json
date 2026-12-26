@@ -10,6 +10,7 @@
       "brows": "mindfront_eyebrows_04",
       "lashes": "eyelashes01",
       "clothes": ["matcreator_mc-bodysuit-2021"],
+      "armored": true,
       "tints": {"eyebrows": [[0.26, 0.22, 0.19], 0.8], "hair": [[0.27, 0.23, 0.21], 0.7]}
     },
     "Maya": {
@@ -21,6 +22,7 @@
       "brows": "eyebrow001",
       "lashes": "eyelashes01",
       "clothes": ["matcreator_mc-bodysuit-2021"],
+      "armored": true,
       "frame": "Quinn",
       "tints": {"eyebrows": [[0.2, 0.16, 0.14], 0.8], "hair": [[0.25, 0.2, 0.18], 0.8]}
     },
