@@ -22,6 +22,11 @@ ditto "$MOUNT/Ashes of Heaven.app" "$APP"
 hdiutil detach -quiet "$MOUNT"
 
 codesign --verify --deep --strict "$APP" || fail "The signature is broken."
+if codesign -dvv "$APP" 2>&1 | grep -q "^Authority=Developer ID Application"; then
+  # What macOS asks itself before the first start of a downloaded game.
+  spctl --assess --type execute -vv "$APP" 2>&1 | tee /dev/stderr | grep -q "source=Notarized Developer ID" || fail "macOS would not open the game."
+  xcrun stapler validate -q "$APP" || fail "The game does not carry Apple's proof with it."
+fi
 program="$APP/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$APP/Contents/Info.plist")"
 [[ -x "$program" ]] || fail "$program cannot be started."
 [[ -s "$APP/Contents/Resources/$(plutil -extract CFBundleIconFile raw "$APP/Contents/Info.plist")" ]] || fail "The icon is missing."

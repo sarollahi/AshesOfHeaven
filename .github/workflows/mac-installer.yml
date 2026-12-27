@@ -17,7 +17,9 @@ permissions:
 jobs:
   installer:
     runs-on: macos-15
-    timeout-minutes: 15
+    # Only these branches may use the certificate. The others try it without.
+    environment: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/windows-and-mac') && 'apple' || '' }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,8 +34,16 @@ jobs:
           echo "must stay out" | tee $app/UE/Manifest_NonUFSFiles_Mac.txt > $app/UE/AshesOfHeaven/Saved/old.txt
           plutil -create xml1 $app/Info.plist
           plutil -insert CFBundleExecutable -string AshesOfHeaven-Mac-Shipping $app/Info.plist
-          plutil -insert CFBundleIdentifier -string com.example.stand-in $app/Info.plist
+          plutil -insert CFBundleIdentifier -string com.ashesofheaven.stand-in $app/Info.plist
           plutil -insert CFBundlePackageType -string APPL $app/Info.plist
+      - name: Get ready to sign
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_NOTARY_KEY: ${{ secrets.APPLE_NOTARY_KEY }}
+          APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER: ${{ secrets.APPLE_NOTARY_ISSUER }}
+        run: Scripts/mac/signing-keychain.sh
       - name: Make the disk image
         run: |
           Scripts/mac/make-installer.sh package/AshesOfHeaven.app 0.1.0 installer
