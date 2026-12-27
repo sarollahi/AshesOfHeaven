@@ -8,6 +8,9 @@ name: Release
 # Started by hand from the Actions page it does everything except publish; the installer is then
 # among the run's artifacts.
 #
+# While this runs, push no change of a workflow file to main that skips the workflows: GitHub then
+# refuses to publish, because the version was built with other workflow files than those on main.
+#
 # Never add a pull_request trigger. The secret must stay out of reach of other people's code.
 on:
   push:
@@ -69,7 +72,7 @@ jobs:
           name: installer
           path: installer/*.deb
           compression-level: 0
-          retention-days: 14
+          retention-days: 3
           if-no-files-found: error
 
   publish:
