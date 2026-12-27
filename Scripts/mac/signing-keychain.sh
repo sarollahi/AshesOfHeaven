@@ -19,9 +19,10 @@ security unlock-keychain -p "$password" "$keychain"
 base64 --decode <<< "$APPLE_CERTIFICATE" > "$folder/signing.p12"
 security import "$folder/signing.p12" -k "$keychain" -P "$APPLE_CERTIFICATE_PASSWORD" -f pkcs12 -T /usr/bin/codesign >/dev/null
 rm "$folder/signing.p12"
-# Apple's own certificate between this one and the root.
+# Apple's own certificate between this one and the root. Many Macs have it already and refuse a second
+# one; whether the chain is whole shows below.
 curl -fsSL --retry 5 -o "$folder/between.cer" https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
-security import "$folder/between.cer" -k "$keychain" >/dev/null
+security import "$folder/between.cer" -k "$keychain" >/dev/null 2>&1 || true
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
 security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
 
