@@ -227,6 +227,7 @@ void AAHCombatPlayerController::CloseFieldMap()
 	SetPause(false);
 	SetShowMouseCursor(false);
 	SetInputMode(FInputModeGameOnly());
+	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Map] closed"));
 }
 
 void AAHCombatPlayerController::PlayOpeningStory()
