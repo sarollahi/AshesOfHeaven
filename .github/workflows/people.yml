@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - id: kept
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: tools
           key: people-tools-4-${{ env.BLENDER }}-${{ env.MPFB }}
@@ -59,11 +59,11 @@ jobs:
       matrix:
         what: [export Lucian, export Maya, export Sael, export Ivo, export Survivor, export WalkerMan WalkerWoman]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: |
             Scripts/people
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         with:
           path: tools
           key: people-tools-4-${{ env.BLENDER }}-${{ env.MPFB }}
@@ -83,7 +83,7 @@ jobs:
           mode=$1; shift
           "run/$BLENDER/blender" -b --python-exit-code 1 -P Scripts/people/make_people.py -- "$mode" people-out "$@" 2>&1 | grep -v "^Fra:\|^Saved\|^ Time" | tail -200
           exit "${PIPESTATUS[0]}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: people-${{ strategy.job-index }}

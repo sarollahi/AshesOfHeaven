@@ -45,9 +45,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fetch the game
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: AshesOfHeaven-Linux
       - name: Make the installer
@@ -61,13 +61,13 @@ jobs:
         run: bash Scripts/ci/try-installer.sh installer/*.deb installer-report
       - name: Upload the picture and the log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: installer-report
           path: installer-report
           if-no-files-found: warn
       - name: Upload the installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: installer
           path: installer/*.deb
@@ -86,7 +86,7 @@ jobs:
       contents: write
     steps:
       - name: Fetch the installer
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: installer
       - name: Publish it

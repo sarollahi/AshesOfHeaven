@@ -66,7 +66,7 @@ jobs:
     outputs:
       ready: ${{ steps.check.outputs.ready }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: Scripts
       - name: Look for the engine image
@@ -94,7 +94,7 @@ jobs:
     outputs:
       built: ${{ steps.package.outcome }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Free disk space
         run: bash Scripts/ci/free-runner-disk.sh
@@ -110,7 +110,7 @@ jobs:
       # Compiled shaders and cooked asset data, so a run that hits the time limit still makes the
       # next one shorter. The engine itself is licensed and must never be cached.
       - name: Restore derived data
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.config/Epic/UnrealEngine/Common
           key: linux-ddc-${{ github.run_id }}-${{ github.run_attempt }}
@@ -123,7 +123,7 @@ jobs:
 
       # Anything a script made because it was missing. Commit it and later builds skip that step.
       - name: Upload new assets
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: authored-assets
           path: |
@@ -144,7 +144,7 @@ jobs:
           tar --zstd -cf AshesOfHeaven-Linux.tar.zst -C "$PACKAGE" .
           ls -lh AshesOfHeaven-Linux.tar.zst
       - name: Upload the game
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: AshesOfHeaven-Linux
           path: AshesOfHeaven-Linux.tar.zst
@@ -176,7 +176,7 @@ jobs:
 
       - name: Upload pictures, test results and logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: linux-build-report
           path: |
@@ -191,7 +191,7 @@ jobs:
         run: pkill -INT zenserver && sleep 5 || true
       - name: Save derived data
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.config/Epic/UnrealEngine/Common
           key: linux-ddc-${{ github.run_id }}-${{ github.run_attempt }}

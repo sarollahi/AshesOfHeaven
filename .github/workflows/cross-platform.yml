@@ -21,7 +21,7 @@ jobs:
   source-validation:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validate shared source/configuration
         run: ./Scripts/Validate-CrossPlatform.sh
 
@@ -36,7 +36,7 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
@@ -52,7 +52,7 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && vars.UNREAL_ENGINE_WINDOWS_ROOT != '' }}
     runs-on: [self-hosted, Windows, UE5]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build Windows Shipping archive
         shell: pwsh
         env:
@@ -64,7 +64,7 @@ jobs:
     runs-on: [self-hosted, macOS, UE5]
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build macOS Shipping archive
         env:
           UE_ROOT: ${{ vars.UNREAL_ENGINE_MAC_ROOT }}
@@ -74,7 +74,7 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && vars.UNREAL_ENGINE_ANDROID_ROOT != '' }}
     runs-on: [self-hosted, macOS, UE5, Android]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build Android ARM64 test package
         env:
           UE_ROOT: ${{ vars.UNREAL_ENGINE_ANDROID_ROOT }}
@@ -84,7 +84,7 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && vars.UNREAL_ENGINE_IOS_ROOT != '' }}
     runs-on: [self-hosted, macOS, UE5, iOS]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build iOS/iPadOS package
         env:
           UE_ROOT: ${{ vars.UNREAL_ENGINE_IOS_ROOT }}
@@ -100,14 +100,14 @@ jobs:
     runs-on: [self-hosted, macOS, UE5]
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Packaged Level One end-to-end
         env:
           UE_ROOT: ${{ vars.UNREAL_ENGINE_MAC_ROOT }}
         run: ./Scripts/Run-LevelOneE2E.sh
       - name: Upload playthrough logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: level-one-e2e-logs
           path: Saved/Logs/LevelOneE2E-*.log

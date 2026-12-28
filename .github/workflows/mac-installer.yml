@@ -21,7 +21,7 @@ jobs:
     environment: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/windows-and-mac') && 'apple' || '' }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: Scripts
       - name: Make a stand-in for the game
