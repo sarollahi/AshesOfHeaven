@@ -23,8 +23,9 @@ on:
       built:
         description: "'success' when there is a game to download"
         value: ${{ jobs.build.outputs.built }}
+  # The check of a pull request (Scripts/ci/check-game-tests.sh) waits for the result of this.
   push:
-    branches: [feat/combat-feel-and-ui-pass]
+    branches: ['feat/**', 'fix/**']
     # Trying out voices or people changes nothing in the game, and a push would cancel a running build.
     paths-ignore:
       - Scripts/voices/**
@@ -35,6 +36,15 @@ on:
       - .github/workflows/release.yml
       - Scripts/linux/make-installer.sh
       - Scripts/ci/try-installer.sh
+      - .github/workflows/cross-platform.yml
+      - Scripts/ci/check-game-tests.sh
+      - .github/workflows/windows-installer.yml
+      - .github/workflows/mac-installer.yml
+      - Scripts/windows/**
+      - Scripts/mac/**
+      - Scripts/ci/Try-WindowsInstaller.ps1
+      - Scripts/ci/try-mac-installer.sh
+      - Docs/**
 
 permissions:
   contents: read
