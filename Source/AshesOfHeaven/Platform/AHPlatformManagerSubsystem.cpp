@@ -534,25 +534,9 @@ void UAHPlatformManagerSubsystem::ApplyCurrentQualitySettings()
 		MotionBlur->Set(GraphicsProfile.bMotionBlur ? GraphicsProfile.PostProcessQuality : 0, ECVF_SetByGameSetting);
 	}
 
-	const auto SetQualityCVar = [](const TCHAR* Name, int32 Value)
-	{
-		if (IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(Name))
-		{
-			CVar->Set(Value, ECVF_SetByGameSetting);
-		}
-	};
-	SetQualityCVar(TEXT("r.Nanite.ProjectEnabled"), GraphicsProfile.bUseNanite ? 1 : 0);
-	SetQualityCVar(TEXT("r.Shadow.Virtual.Enable"), GraphicsProfile.bUseVirtualShadowMaps ? 1 : 0);
-	SetQualityCVar(TEXT("r.DynamicGlobalIlluminationMethod"), GraphicsProfile.bUseLumen ? 1 : 0);
-	SetQualityCVar(TEXT("r.ReflectionMethod"), GraphicsProfile.bUseLumen ? 1 : 0);
-	// Apple Metal can expose Lumen without accepting every hardware ray-tracing
-	// vertex descriptor emitted by the cooked Shipping pipeline. Keep the
-	// high-end lighting path on Mac, but use the stable software fallback for
-	// ray-traced effects. Windows retains the full desktop profile.
-	const bool bUseHardwareRayTracing = GraphicsProfile.bUseLumen
-		&& !Capabilities.bIsMobile
-		&& Capabilities.PlatformFamily != EAHPlatformFamily::Mac;
-	SetQualityCVar(TEXT("r.RayTracing"), bUseHardwareRayTracing ? 1 : 0);
+	// Lumen, Nanite, virtual shadow maps and ray tracing are not set here. The project settings and the
+	// device profiles decide what a system uses and outrank a game setting, and the quality level
+	// applied above turns Lumen down and off (sg.GlobalIlluminationQuality, sg.ReflectionQuality).
 }
 
 void UAHPlatformManagerSubsystem::ApplyQualityPreset(EAHQualityPreset Preset)
