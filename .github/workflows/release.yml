@@ -36,6 +36,7 @@ jobs:
       config: Shipping
     secrets:
       EPIC_GHCR_TOKEN: ${{ secrets.EPIC_GHCR_TOKEN }}
+      STORE_TOKEN: ${{ secrets.STORE_TOKEN }}
 
   installer:
     name: Make and try the installer

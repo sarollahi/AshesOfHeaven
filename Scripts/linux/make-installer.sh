@@ -56,6 +56,8 @@ Ashes of Heaven uses Unreal(R) Engine. Unreal(R) is a trademark or registered tr
 Epic Games, Inc. in the United States of America and elsewhere.
 Unreal(R) Engine, Copyright 1998 - $(date +%Y), Epic Games, Inc. All rights reserved.
 
+$(cat "$HERE/../../Build/NOTICE.txt")
+
 $(cat "$PACKAGE/NOTICES.txt" 2>/dev/null || true)
 EOF
 

@@ -40,6 +40,7 @@ Type: filesandordirs; Name: "{app}\Engine"; Check: IsUpdate
 
 [Files]
 Source: "{#Package}\*"; DestDir: "{app}"; Excludes: "\Manifest_*.txt,*.pdb,\AshesOfHeaven\Saved"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "{#Notice}"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Ashes of Heaven"; Filename: "{app}\AshesOfHeaven.exe"; Comment: "Lead the survivors out of Erebus"

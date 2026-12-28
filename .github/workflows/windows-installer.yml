@@ -9,6 +9,7 @@ on:
       - Scripts/windows/**
       - Scripts/ci/Try-WindowsInstaller.ps1
       - Build/Windows/Application.ico
+      - Build/NOTICE.txt
       - .github/workflows/windows-installer.yml
 
 permissions:
@@ -23,7 +24,7 @@ jobs:
         with:
           sparse-checkout: |
             Scripts
-            Build/Windows
+            Build
       - name: Make a stand-in for the game
         run: |
           New-Item -ItemType Directory -Force package/AshesOfHeaven/Content/Paks, package/AshesOfHeaven/Saved, package/Engine | Out-Null

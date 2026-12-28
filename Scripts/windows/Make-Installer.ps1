@@ -15,6 +15,7 @@ if (-not (Test-Path $compiler)) { throw "Inno Setup 6 is not installed: https://
 $Package = (Resolve-Path $Package).Path
 $Output = (New-Item -ItemType Directory -Force $Output).FullName
 $icon = (Resolve-Path "$PSScriptRoot\..\..\Build\Windows\Application.ico").Path
-& $compiler /Qp "/DVersion=$Version" "/DPackage=$Package" "/DOutput=$Output" "/DIcon=$icon" "$PSScriptRoot\ashes-of-heaven.iss" | Out-Host
+$notice = (Resolve-Path "$PSScriptRoot\..\..\Build\NOTICE.txt").Path
+& $compiler /Qp "/DVersion=$Version" "/DPackage=$Package" "/DOutput=$Output" "/DIcon=$icon" "/DNotice=$notice" "$PSScriptRoot\ashes-of-heaven.iss" | Out-Host
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with code $LASTEXITCODE." }
 "$Output\AshesOfHeaven-$Version-Windows.exe"

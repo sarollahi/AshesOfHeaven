@@ -19,6 +19,8 @@ on:
     secrets:
       EPIC_GHCR_TOKEN:
         required: false
+      STORE_TOKEN:
+        required: false
     outputs:
       built:
         description: "'success' when there is a game to download"
@@ -106,6 +108,12 @@ jobs:
         run: |
           sudo install -d -o "$USER" /home/ue4
           python3 Scripts/ci/fetch-unreal-image.py
+
+      # A second secret, STORE_TOKEN, may only read the private store. Without it another enemy stands in.
+      - name: Fetch the Teuthisan
+        env:
+          GH_TOKEN: ${{ secrets.STORE_TOKEN }}
+        run: bash Scripts/ci/fetch-teuthisan.sh
 
       # Compiled shaders and cooked asset data, so a run that hits the time limit still makes the
       # next one shorter. The engine itself is licensed and must never be cached.

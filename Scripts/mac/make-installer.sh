@@ -40,6 +40,7 @@ mkdir -p "$GAME/Contents/Resources"
 iconutil -c icns "$icons" -o "$GAME/Contents/Resources/AshesOfHeaven.icns"
 rm -rf "$icons"
 set_key CFBundleIconFile AshesOfHeaven.icns
+cp "$HERE/../../Build/NOTICE.txt" "$GAME/Contents/Resources/NOTICE.txt"
 # This one would win over the file.
 plutil -remove CFBundleIconName "$plist" 2>/dev/null || true
 

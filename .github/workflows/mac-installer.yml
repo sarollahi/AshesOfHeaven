@@ -9,6 +9,7 @@ on:
       - Scripts/mac/**
       - Scripts/ci/try-mac-installer.sh
       - Scripts/linux/ashes-of-heaven.png
+      - Build/NOTICE.txt
       - .github/workflows/mac-installer.yml
 
 permissions:
@@ -23,7 +24,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: Scripts
+          sparse-checkout: |
+            Scripts
+            Build
       - name: Make a stand-in for the game
         run: |
           app=package/AshesOfHeaven.app/Contents
