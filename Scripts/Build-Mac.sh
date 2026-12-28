@@ -84,6 +84,7 @@ elif command -v lsof >/dev/null 2>&1 && lsof -nP -iTCP:8000 -sTCP:LISTEN -t >/de
   done
 fi
 "${UBT_BUILD[@]}" AshesOfHeavenEditor Mac Development "-project=$PROJECT_FILE" -WaitMutex -NoHotReload
+bash "$SCRIPT_DIR/ci/author-missing-assets.sh" "$ENGINE_ROOT"
 "${UBT_BUILD[@]}" AshesOfHeaven Mac "$CLIENT_CONFIG" "-project=$PROJECT_FILE" -WaitMutex -NoHotReload
 "$UAT" "${UAT_ARGS[@]}"
 

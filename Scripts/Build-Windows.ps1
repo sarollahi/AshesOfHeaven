@@ -52,9 +52,20 @@ Invoke-PsoValidator config --platform windows
 
 New-Item -ItemType Directory -Force -Path $OutputRoot | Out-Null
 Write-Host "Building AshesOfHeaven Windows x64 $ClientConfig package..."
+& (Join-Path $UnrealRoot "Engine\Build\BatchFiles\Build.bat") AshesOfHeavenEditor Win64 Development "-project=$ProjectFile" -WaitMutex -NoHotReload
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+# Some assets are not stored in the repository, the people for example. The script that makes them
+# needs the bash that comes with Git, not the one of the Linux subsystem.
+$Bash = Join-Path $env:ProgramFiles "Git\bin\bash.exe"
+if (Test-Path $Bash) {
+    & $Bash (Join-Path $PSScriptRoot "ci/author-missing-assets.sh").Replace("\", "/") $UnrealRoot.Replace("\", "/")
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+} else {
+    Write-Warning "Git is not installed, so assets that are missing stay missing."
+}
 & $Uat BuildCookRun `
-    "-project=$ProjectFile" -noP4 -platform=Win64 "-clientconfig=$ClientConfig" `
-    -build -cook -stage -pak -archive -prereqs "-archivedirectory=$OutputRoot"
+    "-project=$ProjectFile" -noP4 -unattended -utf8output -platform=Win64 "-clientconfig=$ClientConfig" `
+    -build -cook -stage -pak -archive -prereqs -nodebuginfo "-archivedirectory=$OutputRoot"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $PackageValidationArgs = @(
