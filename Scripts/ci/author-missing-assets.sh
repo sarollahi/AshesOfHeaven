@@ -13,10 +13,10 @@ case "$(uname -s)" in
   MINGW*)
     EDITOR="$1/Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
     PROJECT_ROOT="$(cygpath -m "$PROJECT_ROOT")"
+    python3() { python "$@" | tr -d '\r'; }
     ;;
   *) EDITOR="$1/Engine/Binaries/Linux/UnrealEditor-Cmd" ;;
 esac
-command -v python3 >/dev/null || python3() { python "$@"; }
 
 missing() {
   python3 - "$PROJECT_ROOT" <<'PY'
