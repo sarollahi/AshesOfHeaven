@@ -166,7 +166,7 @@ jobs:
         # A finished game does not take pictures of itself; the release workflow tries the installer.
         if: steps.package.outcome == 'success' && env.CLIENT_CONFIG != 'Shipping'
         continue-on-error: true
-        timeout-minutes: 26
+        timeout-minutes: 35
         run: bash Scripts/ci/capture-linux-build.sh "$PACKAGE" Saved/LinuxCapture
 
       - name: Run the automation tests
