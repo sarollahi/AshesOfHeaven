@@ -46,6 +46,8 @@ private:
 	FVector2f Stick = FVector2f::ZeroVector;
 	float StickZoom = 0.0f;
 	TSet<FKey> Held;
+	/** The key whose release closes the map. */
+	FKey ClosingKey;
 	bool bPlaced = false;
 	bool bDragging = false;
 	float Opening = 0.0f;

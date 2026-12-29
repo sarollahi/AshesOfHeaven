@@ -337,13 +337,11 @@ FReply UAHFieldMapWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKe
 	const FKey Key = InKeyEvent.GetKey();
 	if (Key == EKeys::M || Key == EKeys::Escape || Key == EKeys::Gamepad_Special_Left || Key == EKeys::Gamepad_FaceButton_Right)
 	{
-		// The press that opened the map can repeat into it while the key is still down.
+		// The press that opened the map can repeat into it while the key is still down, and one that
+		// closed it would repeat into the game and open it again. So the map closes on the release.
 		if (!InKeyEvent.IsRepeat())
 		{
-			if (AAHCombatPlayerController* Controller = Cast<AAHCombatPlayerController>(GetOwningPlayer()))
-			{
-				Controller->CloseFieldMap();
-			}
+			ClosingKey = Key;
 		}
 		return FReply::Handled();
 	}
@@ -353,7 +351,16 @@ FReply UAHFieldMapWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKe
 
 FReply UAHFieldMapWidget::NativeOnKeyUp(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
 {
-	Held.Remove(InKeyEvent.GetKey());
+	const FKey Key = InKeyEvent.GetKey();
+	Held.Remove(Key);
+	if (ClosingKey.IsValid() && Key == ClosingKey)
+	{
+		ClosingKey = EKeys::Invalid;
+		if (AAHCombatPlayerController* Controller = Cast<AAHCombatPlayerController>(GetOwningPlayer()))
+		{
+			Controller->CloseFieldMap();
+		}
+	}
 	return FReply::Handled();
 }
 

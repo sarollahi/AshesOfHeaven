@@ -641,8 +641,15 @@ bool UAHGameMenuWidget::ActivateAction(const FString& ActionName)
 
 FReply UAHGameMenuWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
 {
-	if (InKeyEvent.GetKey() == EKeys::Escape || InKeyEvent.GetKey() == EKeys::Gamepad_FaceButton_Right)
+	const FKey Key = InKeyEvent.GetKey();
+	if (Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right)
 	{
+		// Held down, the key that opened the menu repeats into it, and the one that closed it would
+		// repeat into the game and open it again. So the menu closes on the release.
+		if (InKeyEvent.IsRepeat())
+		{
+			return FReply::Handled();
+		}
 		if (CurrentPage != EAHMenuPage::Root)
 		{
 			HandleBack();
@@ -650,11 +657,22 @@ FReply UAHGameMenuWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKe
 		}
 		if (Mode == EAHMenuMode::Pause)
 		{
-			HandleContinue();
+			ClosingKey = Key;
 			return FReply::Handled();
 		}
 	}
 	return Super::NativeOnKeyDown(InGeometry, InKeyEvent);
+}
+
+FReply UAHGameMenuWidget::NativeOnKeyUp(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
+{
+	if (ClosingKey.IsValid() && InKeyEvent.GetKey() == ClosingKey)
+	{
+		ClosingKey = EKeys::Invalid;
+		HandleContinue();
+		return FReply::Handled();
+	}
+	return Super::NativeOnKeyUp(InGeometry, InKeyEvent);
 }
 
 namespace
