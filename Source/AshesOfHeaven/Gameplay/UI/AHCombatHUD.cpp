@@ -105,21 +105,21 @@ void AAHCombatHUD::ShowHitMarker(bool bHeadshot, bool bKill)
 	}
 }
 
-void AAHCombatHUD::SetHiddenForMenu(bool bHidden)
+void AAHCombatHUD::SetHiddenForMenu(bool bHide)
 {
 	// Opacity rather than visibility: a collapsed widget stops ticking, and the opening reveal
 	// and every element's own visibility have to be where they were when the menu closes.
 	if (RootWidget)
 	{
-		RootWidget->SetRenderOpacity(bHidden ? 0.0f : 1.0f);
+		RootWidget->SetRenderOpacity(bHide ? 0.0f : 1.0f);
 	}
 	if (NavigationWidget)
 	{
-		NavigationWidget->SetRenderOpacity(bHidden ? 0.0f : 1.0f);
+		NavigationWidget->SetRenderOpacity(bHide ? 0.0f : 1.0f);
 	}
 	if (LevelWidget)
 	{
-		LevelWidget->SetRenderOpacity(bHidden ? 0.0f : 1.0f);
+		LevelWidget->SetRenderOpacity(bHide ? 0.0f : 1.0f);
 	}
 }
 

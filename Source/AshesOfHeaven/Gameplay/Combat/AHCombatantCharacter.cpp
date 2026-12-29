@@ -262,7 +262,7 @@ void AAHCombatantCharacter::ApplyEnemyDefinition(UAHEnemyDefinition* Definition)
 	const FAHEnemyVisualPayload Visuals = Definition->ResolveVisuals(bMobile);
 	if (USkeletalMeshComponent* Body = GetMesh())
 	{
-		if (USkeletalMesh* Mesh = Visuals.SkeletalMesh.Get()) Body->SetSkeletalMesh(Mesh);
+		if (USkeletalMesh* NewMesh = Visuals.SkeletalMesh.Get()) Body->SetSkeletalMesh(NewMesh);
 		if (UClass* AnimClass = Visuals.AnimClass.Get())
 		{
 			Body->SetAnimInstanceClass(AnimClass);

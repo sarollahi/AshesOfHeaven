@@ -117,14 +117,14 @@ void AAHCombatAIController::AlertToLocation(const FVector& Location)
 	Awareness = FMath::Max(Awareness, MakeAwarenessTuning().SuspiciousThreshold);
 }
 
-void AAHCombatAIController::AlertToDamage(AActor* Instigator)
+void AAHCombatAIController::AlertToDamage(AActor* Attacker)
 {
 	// Taking a hit is not a sight event and must not be gated by one: being shot from a direction
 	// you cannot see is the exact case where staying unaware is wrong.
 	bForcedAlertPending = true;
-	if (Instigator)
+	if (Attacker)
 	{
-		LastKnownLocation = Instigator->GetActorLocation();
+		LastKnownLocation = Attacker->GetActorLocation();
 		bHasSeenTarget = true;
 		LastSeenTime = GetWorld() ? GetWorld()->GetTimeSeconds() : LastSeenTime;
 	}

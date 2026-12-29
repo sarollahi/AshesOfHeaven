@@ -112,7 +112,7 @@ public:
 	void ReactToGunshot(const FVector& ShotLocation, AActor* Shooter);
 
 	/** Forces Alert on the next awareness step. Called when this combatant takes damage. */
-	void AlertToDamage(AActor* Instigator);
+	void AlertToDamage(AActor* Attacker);
 
 	/** Seeds this AI as already suspicious of a location without handing it a target.
 	 *  A directed encounter is troops being sent somewhere: they should advance on where the

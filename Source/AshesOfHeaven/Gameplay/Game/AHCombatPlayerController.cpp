@@ -634,11 +634,11 @@ bool AAHCombatPlayerController::StartEndScene(const FAHEndView& View)
 	}
 	// A trigger that is let go during the scene is never heard of here.
 	FlushPressedKeys();
-	if (AAHCombatPlayerCharacter* Player = Cast<AAHCombatPlayerCharacter>(GetPawn()))
+	if (AAHCombatPlayerCharacter* Soldier = Cast<AAHCombatPlayerCharacter>(GetPawn()))
 	{
-		Player->StopFire();
-		Player->StopADS();
-		Player->StopSprint();
+		Soldier->StopFire();
+		Soldier->StopADS();
+		Soldier->StopSprint();
 	}
 	SetShowMouseCursor(false);
 	FInputModeUIOnly InputMode;
@@ -858,8 +858,8 @@ void AAHCombatPlayerController::ShowTransmission()
 bool AAHCombatPlayerController::PlayFall()
 {
 	// Whoever dies in a vehicle, or while the chapter ends, only gets the reload.
-	AAHCombatPlayerCharacter* Player = Cast<AAHCombatPlayerCharacter>(GetPawn());
-	if (!Player || !PlayerCameraManager || EndScene || Backdrop || OpeningStory || !AreEndScenesWanted())
+	AAHCombatPlayerCharacter* Soldier = Cast<AAHCombatPlayerCharacter>(GetPawn());
+	if (!Soldier || !PlayerCameraManager || EndScene || Backdrop || OpeningStory || !AreEndScenesWanted())
 	{
 		return false;
 	}
@@ -868,7 +868,7 @@ bool AAHCombatPlayerController::PlayFall()
 	FallFrom = PlayerCameraManager->GetCameraLocation();
 	FallView = PlayerCameraManager->GetCameraRotation();
 
-	FCollisionQueryParams Query(SCENE_QUERY_STAT(AHPlayerFall), false, Player);
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(AHPlayerFall), false, Soldier);
 	FHitResult Ground;
 	const bool bGround = GetWorld()->LineTraceSingleByChannel(Ground, FallFrom, FallFrom - FVector(0.0, 0.0, 400.0), ECC_Visibility, Query);
 	// The head comes to rest on the ground, not in it.
@@ -900,8 +900,8 @@ bool AAHCombatPlayerController::PlayFall()
 	SpawnStoryCamera(FallFrom, FallView, PlayerCameraManager->GetFOVAngle());
 	// The world runs on. The own body and the weapon were made to be seen from inside only.
 	TArray<AActor*> Carried;
-	Player->GetAttachedActors(Carried, true, true);
-	Carried.Add(Player);
+	Soldier->GetAttachedActors(Carried, true, true);
+	Carried.Add(Soldier);
 	for (AActor* Part : Carried)
 	{
 		Part->SetActorHiddenInGame(true);
@@ -1125,7 +1125,7 @@ void AAHCombatPlayerController::UpdatePresentationState()
 {
 	AAHCombatHUD* HUD = GetCombatHUD();
 	UAHHUDRootWidget* Root = HUD ? HUD->GetRootWidget() : nullptr;
-	AAHCombatPlayerCharacter* Player = Cast<AAHCombatPlayerCharacter>(GetPawn());
+	AAHCombatPlayerCharacter* Soldier = Cast<AAHCombatPlayerCharacter>(GetPawn());
 	AAHManticoreVehicle* Vehicle = Cast<AAHManticoreVehicle>(GetPawn());
 	AAHChapterOneDirector* Director = Cast<AAHChapterOneDirector>(UGameplayStatics::GetActorOfClass(GetWorld(), AAHChapterOneDirector::StaticClass()));
 	const bool bOpening = Director && Director->IsOpeningPresentationActive();
@@ -1134,9 +1134,9 @@ void AAHCombatPlayerController::UpdatePresentationState()
 		BoundPresentationRoot = Root;
 		bOpeningPresentationState = bOpening;
 		Root->SetGameplayPresentationVisible(!bOpening);
-		if (Player)
+		if (Soldier)
 		{
-			Player->SetFirstPersonPresentationVisible(!bOpening);
+			Soldier->SetFirstPersonPresentationVisible(!bOpening);
 		}
 		SetIgnoreMoveInput(bOpening);
 		SetIgnoreLookInput(bOpening);
@@ -1150,12 +1150,12 @@ void AAHCombatPlayerController::UpdatePresentationState()
 		Root->SetCrosshairState(false, 0.0f, false, false, false, true);
 		return;
 	}
-	if (Player)
+	if (Soldier)
 	{
-		AAHWeaponBase* Weapon = Player->GetInventoryComponent() ? Player->GetInventoryComponent()->GetCurrentWeapon() : nullptr;
-		const bool bADS = Player->IsAimingDownSights();
+		AAHWeaponBase* Weapon = Soldier->GetInventoryComponent() ? Soldier->GetInventoryComponent()->GetCurrentWeapon() : nullptr;
+		const bool bADS = Soldier->IsAimingDownSights();
 		const float Spread = Weapon ? (bADS ? Weapon->ADSSpreadDegrees : Weapon->HipSpreadDegrees) : 0.0f;
-		const bool bInteraction = Player->GetInteractionComponent() && Player->GetInteractionComponent()->GetCurrentTarget() != nullptr;
+		const bool bInteraction = Soldier->GetInteractionComponent() && Soldier->GetInteractionComponent()->GetCurrentTarget() != nullptr;
 		Root->SetCrosshairState(bADS, Spread, false, false, bInteraction, false);
 	}
 }
@@ -1178,12 +1178,12 @@ void AAHCombatPlayerController::OnPossess(APawn* InPawn)
 	{
 		HUD->SetPossessedPawn(InPawn);
 	}
-	if (AAHCombatPlayerCharacter* Player = Cast<AAHCombatPlayerCharacter>(InPawn))
+	if (AAHCombatPlayerCharacter* Soldier = Cast<AAHCombatPlayerCharacter>(InPawn))
 	{
-		Player->OnCombatantDeath.AddUniqueDynamic(this, &AAHCombatPlayerController::HandlePlayerDeath);
-		Player->OnDamageFeedback.AddUniqueDynamic(this, &AAHCombatPlayerController::HandleDamageFeedback);
-		Player->OnWeaponShot.RemoveAll(this);
-		Player->OnWeaponShot.AddUObject(this, &AAHCombatPlayerController::HandleWeaponShot);
+		Soldier->OnCombatantDeath.AddUniqueDynamic(this, &AAHCombatPlayerController::HandlePlayerDeath);
+		Soldier->OnDamageFeedback.AddUniqueDynamic(this, &AAHCombatPlayerController::HandleDamageFeedback);
+		Soldier->OnWeaponShot.RemoveAll(this);
+		Soldier->OnWeaponShot.AddUObject(this, &AAHCombatPlayerController::HandleWeaponShot);
 	}
 }
 
@@ -1208,24 +1208,24 @@ void AAHCombatPlayerController::HandleMobilePressed(EAHMobileTouchAction Action)
 		return;
 	}
 
-	AAHCombatPlayerCharacter* Player = Cast<AAHCombatPlayerCharacter>(GetPawn());
-	if (!Player)
+	AAHCombatPlayerCharacter* Soldier = Cast<AAHCombatPlayerCharacter>(GetPawn());
+	if (!Soldier)
 	{
 		return;
 	}
 	switch (Action)
 	{
-	case EAHMobileTouchAction::Fire: Player->StartFire(); break;
-	case EAHMobileTouchAction::ADS: Player->StartADS(); break;
-	case EAHMobileTouchAction::Jump: Player->DoJumpStart(); break;
-	case EAHMobileTouchAction::Crouch: Player->StartCrouch(); break;
-	case EAHMobileTouchAction::Reload: Player->Reload(); break;
-	case EAHMobileTouchAction::Interact: Player->Interact(); break;
-	case EAHMobileTouchAction::Grenade: Player->ThrowGrenade(); break;
-	case EAHMobileTouchAction::Melee: Player->Melee(); break;
-	case EAHMobileTouchAction::Sprint: Player->StartSprint(); break;
-	case EAHMobileTouchAction::WeaponNext: Player->NextWeapon(); break;
-	case EAHMobileTouchAction::WeaponPrevious: Player->PreviousWeapon(); break;
+	case EAHMobileTouchAction::Fire: Soldier->StartFire(); break;
+	case EAHMobileTouchAction::ADS: Soldier->StartADS(); break;
+	case EAHMobileTouchAction::Jump: Soldier->DoJumpStart(); break;
+	case EAHMobileTouchAction::Crouch: Soldier->StartCrouch(); break;
+	case EAHMobileTouchAction::Reload: Soldier->Reload(); break;
+	case EAHMobileTouchAction::Interact: Soldier->Interact(); break;
+	case EAHMobileTouchAction::Grenade: Soldier->ThrowGrenade(); break;
+	case EAHMobileTouchAction::Melee: Soldier->Melee(); break;
+	case EAHMobileTouchAction::Sprint: Soldier->StartSprint(); break;
+	case EAHMobileTouchAction::WeaponNext: Soldier->NextWeapon(); break;
+	case EAHMobileTouchAction::WeaponPrevious: Soldier->PreviousWeapon(); break;
 	default: break;
 	}
 }
@@ -1241,18 +1241,18 @@ void AAHCombatPlayerController::HandleMobileReleased(EAHMobileTouchAction Action
 		return;
 	}
 
-	AAHCombatPlayerCharacter* Player = Cast<AAHCombatPlayerCharacter>(GetPawn());
-	if (!Player)
+	AAHCombatPlayerCharacter* Soldier = Cast<AAHCombatPlayerCharacter>(GetPawn());
+	if (!Soldier)
 	{
 		return;
 	}
 	switch (Action)
 	{
-	case EAHMobileTouchAction::Fire: Player->StopFire(); break;
-	case EAHMobileTouchAction::ADS: Player->StopADS(); break;
-	case EAHMobileTouchAction::Jump: Player->DoJumpEnd(); break;
-	case EAHMobileTouchAction::Crouch: Player->StopCrouch(); break;
-	case EAHMobileTouchAction::Sprint: Player->StopSprint(); break;
+	case EAHMobileTouchAction::Fire: Soldier->StopFire(); break;
+	case EAHMobileTouchAction::ADS: Soldier->StopADS(); break;
+	case EAHMobileTouchAction::Jump: Soldier->DoJumpEnd(); break;
+	case EAHMobileTouchAction::Crouch: Soldier->StopCrouch(); break;
+	case EAHMobileTouchAction::Sprint: Soldier->StopSprint(); break;
 	default: break;
 	}
 }
@@ -1313,11 +1313,11 @@ void AAHCombatPlayerController::HandleWeaponShot(const FHitResult& Hit, EAHShotR
 	}
 	if (bInfiniteAmmo)
 	{
-		if (AAHCombatPlayerCharacter* Player = Cast<AAHCombatPlayerCharacter>(GetPawn()))
+		if (AAHCombatPlayerCharacter* Soldier = Cast<AAHCombatPlayerCharacter>(GetPawn()))
 		{
-			if (Player->GetInventoryComponent() && Player->GetInventoryComponent()->GetCurrentWeapon())
+			if (Soldier->GetInventoryComponent() && Soldier->GetInventoryComponent()->GetCurrentWeapon())
 			{
-				Player->GetInventoryComponent()->GetCurrentWeapon()->AddReserveAmmo(1);
+				Soldier->GetInventoryComponent()->GetCurrentWeapon()->AddReserveAmmo(1);
 			}
 		}
 	}
@@ -1367,9 +1367,9 @@ void AAHCombatPlayerController::HandleMissionComplete()
 void AAHCombatPlayerController::SetGodMode(bool bEnabled)
 {
 	bGodMode = bEnabled;
-	if (AAHCombatPlayerCharacter* Player = Cast<AAHCombatPlayerCharacter>(GetPawn()))
+	if (AAHCombatPlayerCharacter* Soldier = Cast<AAHCombatPlayerCharacter>(GetPawn()))
 	{
-		Player->SetGodMode(bEnabled);
+		Soldier->SetGodMode(bEnabled);
 	}
 }
 
@@ -1428,9 +1428,9 @@ void AAHCombatPlayerController::ObjectiveDebug()
 
 void AAHCombatPlayerController::SpawnPilgrim()
 {
-	if (AAHCombatPlayerCharacter* Player = Cast<AAHCombatPlayerCharacter>(GetPawn()))
+	if (AAHCombatPlayerCharacter* Soldier = Cast<AAHCombatPlayerCharacter>(GetPawn()))
 	{
-		GetWorld()->SpawnActor<AAHVeilPilgrimCharacter>(AAHVeilPilgrimCharacter::StaticClass(), Player->GetActorLocation() + Player->GetActorForwardVector() * 450.0f, Player->GetActorRotation());
+		GetWorld()->SpawnActor<AAHVeilPilgrimCharacter>(AAHVeilPilgrimCharacter::StaticClass(), Soldier->GetActorLocation() + Soldier->GetActorForwardVector() * 450.0f, Soldier->GetActorRotation());
 	}
 }
 
@@ -1440,9 +1440,9 @@ void AAHCombatPlayerController::TeleportToEncounter(int32 EncounterIndex)
 	UGameplayStatics::GetAllActorsOfClass(GetWorld(), AAHCombatEncounter::StaticClass(), Encounters);
 	if (Encounters.IsValidIndex(EncounterIndex - 1))
 	{
-		if (AAHCombatPlayerCharacter* Player = Cast<AAHCombatPlayerCharacter>(GetPawn()))
+		if (AAHCombatPlayerCharacter* Soldier = Cast<AAHCombatPlayerCharacter>(GetPawn()))
 		{
-			Player->SetActorLocation(Encounters[EncounterIndex - 1]->GetActorLocation());
+			Soldier->SetActorLocation(Encounters[EncounterIndex - 1]->GetActorLocation());
 		}
 	}
 }
