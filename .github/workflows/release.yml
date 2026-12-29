@@ -1,11 +1,11 @@
 name: Release
 
-# Every push to main becomes a release: this builds the finished game, runs all its tests, makes the
-# installer for Ubuntu, Kubuntu and Debian, tries that on a clean computer and publishes it under
-# Releases. When any of it fails, nothing is published and the last release stays the newest.
+# Every push to main becomes a release: this builds the finished game for Linux and Windows, runs all
+# its tests, makes the installers, tries each on a clean computer and publishes them under Releases.
+# When any of it fails, nothing is published and the last release stays the newest.
 #
 # A push that arrives while the one before is still being built takes its place.
-# Started by hand from the Actions page it does everything except publish; the installer is then
+# Started by hand from the Actions page it does everything except publish; the installers are then
 # among the run's artifacts.
 #
 # While this runs, push no change of a workflow file to main that skips the workflows: GitHub then
@@ -25,7 +25,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The last part of the version is the number of the run. Raise this for a bigger step.
+  # The last part of the version is the number of the run. Raise this for a bigger step, and the same
+  # number for Windows below, where a workflow cannot use this value.
   VERSION: 0.1.${{ github.run_number }}
 
 jobs:
@@ -76,9 +77,17 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
+  windows:
+    name: Windows
+    uses: ./.github/workflows/windows-build.yml
+    with:
+      version: 0.1.${{ github.run_number }}
+    secrets:
+      STORE_TOKEN: ${{ secrets.STORE_TOKEN }}
+
   publish:
     name: Publish the release
-    needs: installer
+    needs: [installer, windows]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -86,29 +95,44 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Fetch the installer
+      - name: Fetch the installer for Linux
         uses: actions/download-artifact@v8
         with:
           name: installer
-      - name: Publish it
+      - name: Fetch the installer for Windows
+        uses: actions/download-artifact@v8
+        with:
+          name: windows-installer
+      - name: Publish them
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          file="$(ls ./*.deb)"
-          file="${file#./}"
+          linux="ashes-of-heaven_${VERSION}_amd64.deb"
+          windows="AshesOfHeaven-$VERSION-Windows.exe"
+          ls -l "$linux" "$windows"
           cat > notes.md <<EOF
-          ## Install
+          ## Windows
+
+          For Windows 10 and 11, 64-bit, on a computer with a DirectX 12 graphics card.
+
+          1. Download \`$windows\` below and open it.
+          2. Windows may say that it protected your PC, because the installer is not signed. Choose **More info**, then **Run anyway**.
+          3. Start **Ashes of Heaven** from the start menu.
+
+          ## Linux
 
           For Ubuntu, Kubuntu, Debian and their relatives, on a computer with a Vulkan graphics card.
 
-          1. Download \`$file\` below.
-          2. Open it with your software centre and choose Install, or run \`sudo apt install ./$file\` in the folder it is in.
-          3. Start **Ashes of Heaven** from the games menu. **Ashes of Heaven (low graphics)** is for older computers and built-in graphics.
+          1. Download \`$linux\` below.
+          2. Open it with your software centre and choose Install, or run \`sudo apt install ./$linux\` in the folder it is in.
+          3. Start **Ashes of Heaven** from the games menu.
 
-          A newer installer replaces the older version and keeps your progress. \`sudo apt remove ashes-of-heaven\` removes the game.
+          ## On both
+
+          **Ashes of Heaven (low graphics)** in the same menu is for older computers and built-in graphics. A newer installer replaces the older version and keeps your progress.
 
           Ashes of Heaven uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
           EOF
-          gh release create "v$VERSION" "$file" --target "$GITHUB_SHA" --title "Ashes of Heaven $VERSION" \
+          gh release create "v$VERSION" "$windows" "$linux" --target "$GITHUB_SHA" --title "Ashes of Heaven $VERSION" \
             --notes-file notes.md --generate-notes --latest

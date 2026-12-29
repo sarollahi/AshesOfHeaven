@@ -11,7 +11,7 @@ $env:UE_ROOT = 'C:\Program Files\Epic Games\UE_5.8'
 & .\Scripts\Build-Windows.ps1
 ```
 
-The Shipping archive contains `AshesOfHeaven.exe` and its packaged files. Run the executable from the archived Windows directory; Unreal Editor is not required. An installer can wrap that archive using the studio's approved installer system without changing the game package.
+The Shipping archive contains `AshesOfHeaven.exe` and its packaged files. Run the executable from the archived Windows directory; Unreal Editor is not required. `Scripts/windows/Make-Installer.ps1 <package folder> 0.1.0 <output folder>` puts that directory into an installer; it needs Inno Setup 6.
 
 ## macOS Apple Silicon
 
@@ -44,11 +44,11 @@ mkdir -p ~/Games/AshesOfHeaven && tar --zstd -xf AshesOfHeaven-Linux.tar.zst -C 
 
 ### Releases
 
-`.github/workflows/release.yml` turns every push to `main` into a release. It builds the finished game (`Shipping`) with the steps above, runs all tests, puts the game into a `.deb` installer (`Scripts/linux/make-installer.sh`), installs that on a clean Ubuntu computer, starts it there, photographs it and removes it again (`Scripts/ci/try-installer.sh`). Only then does it publish `v0.1.<run number>` under Releases. When a step fails nothing is published. A push that arrives while the one before is being built takes its place.
+`.github/workflows/release.yml` turns every push to `main` into a release. It builds the finished game (`Shipping`) for Linux with the steps above, runs all tests, puts the game into a `.deb` installer (`Scripts/linux/make-installer.sh`), installs that on a clean Ubuntu computer, starts it there, photographs it and removes it again (`Scripts/ci/try-installer.sh`). At the same time `.github/workflows/windows-build.yml` builds the game for Windows, makes its installer and tries that on a clean Windows computer (`Scripts/ci/Try-WindowsInstaller.ps1`). Epic has no ready engine for that, so it comes from a private store, which the secret `STORE_TOKEN` may read. Only when both have passed does the workflow publish `v0.1.<run number>` with both installers under Releases. When a step fails nothing is published. A push that arrives while the one before is being built takes its place.
 
-Started by hand from the Actions page, the workflow does the same without publishing; the installer is then among the run's artifacts. To make one from a package on this computer: `Scripts/linux/make-installer.sh <package folder> 0.1.0 <output folder>`.
+Started by hand from the Actions page, the workflow does the same without publishing; the installers are then among the run's artifacts. To make one for Linux from a package on this computer: `Scripts/linux/make-installer.sh <package folder> 0.1.0 <output folder>`.
 
-The installer puts the game into `/opt/ashes-of-heaven` with two menu entries, the second for low graphics. Saves and settings are in `~/.config/Epic/AshesOfHeaven/Saved` and stay when the game is updated or removed. A Shipping build ignores the engine's `-dpcvars` switch, so the game reads it itself (`UAHPlatformManagerSubsystem::ApplyStartSettings`).
+The Linux installer puts the game into `/opt/ashes-of-heaven` with two menu entries, the second for low graphics. Saves and settings are in `~/.config/Epic/AshesOfHeaven/Saved` and stay when the game is updated or removed. A Shipping build ignores the engine's `-dpcvars` switch, so the game reads it itself (`UAHPlatformManagerSubsystem::ApplyStartSettings`).
 
 ## Android ARM64
 

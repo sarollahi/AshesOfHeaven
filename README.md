@@ -20,6 +20,8 @@ The current proving ground is Erebus, a compact combat vertical slice: first-per
 
 ## Install
 
+Windows 10 and 11: download the `.exe` file of the newest [release](https://github.com/sarollahi/AshesOfHeaven/releases) and open it. It is not signed, so Windows may warn first: choose "More info", then "Run anyway". The game needs a graphics card with DirectX 12.
+
 Ubuntu, Kubuntu and Debian: download the `.deb` file of the newest [release](https://github.com/sarollahi/AshesOfHeaven/releases) and open it with the software centre, or run `sudo apt install ./ashes-of-heaven_*_amd64.deb` next to it. The game needs a graphics card with Vulkan. Older computers start "Ashes of Heaven (low graphics)" from the menu.
 
 ## Build and validation
