@@ -8,7 +8,15 @@ set -euo pipefail
 # Usage: author-missing-assets.sh <engine root>
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-EDITOR="$1/Engine/Binaries/Linux/UnrealEditor-Cmd"
+case "$(uname -s)" in
+  Darwin) EDITOR="$1/Engine/Binaries/Mac/UnrealEditor-Cmd" ;;
+  MINGW*)
+    EDITOR="$1/Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
+    PROJECT_ROOT="$(cygpath -m "$PROJECT_ROOT")"
+    python3() { python "$@" | tr -d '\r'; }
+    ;;
+  *) EDITOR="$1/Engine/Binaries/Linux/UnrealEditor-Cmd" ;;
+esac
 
 missing() {
   python3 - "$PROJECT_ROOT" <<'PY'

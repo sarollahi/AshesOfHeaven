@@ -12,43 +12,47 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request takes the place of the one before.
+concurrency:
+  group: cross-platform-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   source-validation:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validate shared source/configuration
         run: ./Scripts/Validate-CrossPlatform.sh
 
-  # The merge gate for gameplay contracts. Every AshesOfHeaven.* automation test is
-  # EditorContext|CommandletContext, so only an editor/commandlet run executes them.
-  automation-tests:
-    if: ${{ vars.UNREAL_ENGINE_MAC_ROOT != '' }}
-    runs-on: [self-hosted, macOS, UE5]
-    # Without a timeout an unregistered self-hosted runner leaves the job queued rather than
-    # failing, which reads as "still running" instead of "the gate is not configured".
-    timeout-minutes: 90
+  # The merge gate for gameplay contracts. The tests need the editor of Unreal Engine, which only the
+  # Linux test build has. A push to a working branch starts it, and this waits for its result. On main
+  # the release workflow runs the same tests and publishes nothing when one fails.
+  game-tests:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    permissions:
+      contents: read
+      actions: read
     steps:
-      - uses: actions/checkout@v4
-      - name: Run Unreal automation suite
-        env:
-          UE_ROOT: ${{ vars.UNREAL_ENGINE_MAC_ROOT }}
-        run: ./Scripts/Run-AutomationTests.sh
-      - name: Upload automation report
-        if: always()
-        uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v7
         with:
-          name: automation-report
-          path: |
-            Saved/AutomationReport
-            Saved/Logs/AutomationRun.log
-          if-no-files-found: warn
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: Scripts/ci
+      - name: Was exactly this game built and tested?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash Scripts/ci/check-game-tests.sh "${{ github.event.pull_request.head.sha }}"
 
   windows-shipping:
     if: ${{ github.event_name == 'workflow_dispatch' && vars.UNREAL_ENGINE_WINDOWS_ROOT != '' }}
     runs-on: [self-hosted, Windows, UE5]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build Windows Shipping archive
         shell: pwsh
         env:
@@ -56,11 +60,11 @@ jobs:
         run: ./Scripts/Build-Windows.ps1
 
   macos-shipping:
-    if: ${{ vars.UNREAL_ENGINE_MAC_ROOT != '' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && vars.UNREAL_ENGINE_MAC_ROOT != '' }}
     runs-on: [self-hosted, macOS, UE5]
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build macOS Shipping archive
         env:
           UE_ROOT: ${{ vars.UNREAL_ENGINE_MAC_ROOT }}
@@ -70,7 +74,7 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && vars.UNREAL_ENGINE_ANDROID_ROOT != '' }}
     runs-on: [self-hosted, macOS, UE5, Android]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build Android ARM64 test package
         env:
           UE_ROOT: ${{ vars.UNREAL_ENGINE_ANDROID_ROOT }}
@@ -80,7 +84,7 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && vars.UNREAL_ENGINE_IOS_ROOT != '' }}
     runs-on: [self-hosted, macOS, UE5, iOS]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build iOS/iPadOS package
         env:
           UE_ROOT: ${{ vars.UNREAL_ENGINE_IOS_ROOT }}
@@ -96,14 +100,14 @@ jobs:
     runs-on: [self-hosted, macOS, UE5]
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Packaged Level One end-to-end
         env:
           UE_ROOT: ${{ vars.UNREAL_ENGINE_MAC_ROOT }}
         run: ./Scripts/Run-LevelOneE2E.sh
       - name: Upload playthrough logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: level-one-e2e-logs
           path: Saved/Logs/LevelOneE2E-*.log
@@ -111,60 +115,22 @@ jobs:
 
   # THE required check. Mark exactly this job as required in branch protection.
   #
-  # automation-tests and macos-shipping are gated on vars.UNREAL_ENGINE_MAC_ROOT and are
-  # SKIPPED whenever no self-hosted UE5/macOS runner is configured. This repository is public,
-  # and a self-hosted runner on a public repository executes fork-authored code on the machine
-  # it is registered to, so running one is a real risk rather than an oversight - and a laptop
-  # that is not always online would turn every gated job into a timeout instead of a result.
-  #
-  # So a skip is tolerated here, and the claim it would have made is checked a different way:
-  # source-validation (hosted, always runs) verifies Docs/automation-evidence.json against a
-  # hash of Source, Config, Content, Scripts and the .uproject. Edit gameplay code without
-  # re-running the suite and that check fails. What is NOT tolerated is a gated job that ran
-  # and failed, or a skipped job whose absence is not covered by evidence.
+  # It stands for two real results: the checks of the source, and the tests of the game in the Linux
+  # test build. It says nothing about the other systems. Their builds above need computers with Unreal
+  # Engine that belong to the project; this repository is public, and such a computer would run other
+  # people's code, so they are only ever started by hand.
   required-checks:
     if: always()
-    needs: [source-validation, automation-tests, macos-shipping]
+    needs: [source-validation, game-tests]
     runs-on: ubuntu-latest
     steps:
       - name: Assert the merge gate actually reached a verdict
         env:
+          EVENT: ${{ github.event_name }}
           SOURCE_VALIDATION: ${{ needs.source-validation.result }}
-          AUTOMATION_TESTS: ${{ needs.automation-tests.result }}
-          MACOS_SHIPPING: ${{ needs.macos-shipping.result }}
+          GAME_TESTS: ${{ needs.game-tests.result }}
         run: |
-          set -euo pipefail
-          status=0
-
-          # source-validation is unconditional and carries the automation-evidence check.
-          echo "SOURCE_VALIDATION = $SOURCE_VALIDATION"
-          if [ "$SOURCE_VALIDATION" != "success" ]; then
-            status=1
-            echo "::error::source-validation did not succeed (result=$SOURCE_VALIDATION). It is unconditional, so this is a real failure."
-          fi
-
-          # A runner-gated job may be skipped, but must never be red - and each job is covered
-          # by its OWN evidence file, verified by source-validation above. The automation
-          # evidence does NOT cover Shipping: Run-AutomationTests.sh only builds
-          # AshesOfHeavenEditor Mac Development, so without a separate record a change that
-          # breaks Mac Shipping alone would merge on a green gate.
-          covers_AUTOMATION_TESTS="Docs/automation-evidence.json"
-          covers_MACOS_SHIPPING="Docs/shipping-evidence.json"
-          for job in AUTOMATION_TESTS MACOS_SHIPPING; do
-            result="${!job}"
-            evidence_var="covers_$job"
-            evidence="${!evidence_var}"
-            echo "$job = $result"
-            case "$result" in
-              success) ;;
-              skipped)
-                echo "::notice::$job was skipped (no self-hosted UE5/macOS runner configured). Its claim is covered by $evidence, which source-validation verified against this tree."
-                ;;
-              *)
-                status=1
-                echo "::error::$job ran and did not succeed (result=$result)."
-                ;;
-            esac
-          done
-
-          exit "$status"
+          echo "source-validation: $SOURCE_VALIDATION"
+          echo "game-tests: $GAME_TESTS"
+          [ "$SOURCE_VALIDATION" = success ] || { echo "::error::The source has a mistake, see source-validation."; exit 1; }
+          [ "$GAME_TESTS" = success ] || [ "$EVENT" != pull_request ] || { echo "::error::The game is not tested, see game-tests."; exit 1; }

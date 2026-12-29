@@ -53,6 +53,7 @@ public:
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual FReply NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;
+	virtual FReply NativeOnKeyUp(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;
 	virtual FReply NativeOnFocusReceived(const FGeometry& InGeometry, const FFocusEvent& InFocusEvent) override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
@@ -101,6 +102,8 @@ protected:
 
 	EAHMenuMode Mode = EAHMenuMode::FrontEnd;
 	EAHMenuPage CurrentPage = EAHMenuPage::Root;
+	/** The key whose release closes the pause menu. */
+	FKey ClosingKey;
 
 	UPROPERTY(Transient) TObjectPtr<UWidgetSwitcher> PageSwitcher;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> WindowModeValue;

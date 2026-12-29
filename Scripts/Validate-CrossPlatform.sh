@@ -82,58 +82,21 @@ for test in Scripts/tests/test_*.py; do
   echo "== $test"
   python3 "$test"
 done
-# The gameplay automation suite needs an Unreal editor/commandlet, which no hosted runner has,
-# and this repository is public so a self-hosted runner is not an option (fork code would
-# execute on the runner's machine). The suite therefore runs on a developer machine and records
-# its result against a hash of the inputs; this is where that claim is checked. Without it,
-# "automated tests pass before merge" is exactly the unverified claim it was before.
-echo "== recorded evidence"
-expected_hash="$(ah_inputs_hash)"
-python3 - "$expected_hash" "$AH_EVIDENCE_FILE" "$AH_SHIPPING_EVIDENCE_FILE" <<'PYEVIDENCE'
+# The tests of the game need the editor of Unreal Engine. The Linux test build runs them on GitHub, and
+# Scripts/ci/check-game-tests.sh is where a pull request asks for their result. What a developer's
+# computer recorded in Docs/ is only mentioned here: it proves something about the code it was made
+# with, and nothing about newer code.
+echo "== recorded results"
+python3 - "$(ah_inputs_hash)" "$AH_EVIDENCE_FILE" "$AH_SHIPPING_EVIDENCE_FILE" <<'PYEVIDENCE'
 import json, pathlib, sys
 
-expected_hash = sys.argv[1]
-automation_path, shipping_path = pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])
-
-
-def load(path, required_keys):
+for path in map(pathlib.Path, sys.argv[2:]):
     try:
-        evidence = json.loads(path.read_text())
-    except (OSError, ValueError) as error:
+        record = json.loads(path.read_text())
+        current = record["inputs_hash"] == sys.argv[1]
+    except (OSError, ValueError, KeyError) as error:
         sys.exit(f"ERROR: cannot read {path}: {error}")
-    for key in required_keys:
-        if key not in evidence:
-            sys.exit(f"ERROR: {path} is missing '{key}'.")
-    if evidence["inputs_hash"] != expected_hash:
-        sys.exit(
-            f"ERROR: {path} describes a different tree.\n"
-            f"  recorded: {evidence['inputs_hash']}\n"
-            f"  this PR:  {expected_hash}\n"
-            "  Source, Config, Content, Scripts or the .uproject changed since it was written."
-        )
-    return evidence
-
-
-# macos-shipping is a SEPARATE claim: Run-AutomationTests.sh only builds
-# AshesOfHeavenEditor Mac Development, so the automation evidence says nothing about whether
-# the Shipping configuration still compiles, cooks and archives. Re-run
-# `CLIENT_CONFIG=Shipping ./Scripts/Build-Mac.sh` and commit the refreshed file.
-shipping = load(shipping_path, ("inputs_hash", "config", "platform"))
-if shipping["config"] != "Shipping" or shipping["platform"] != "Mac":
-    sys.exit(f"ERROR: {shipping_path} is not a Mac Shipping record "
-             f"(config={shipping.get('config')}, platform={shipping.get('platform')}).")
-print(f"Mac Shipping evidence matches this tree "
-      f"({shipping.get('engine', 'unknown engine')} on {shipping.get('host', 'unknown host')})")
-
-evidence_path, expected_hash = automation_path, expected_hash
-evidence = load(evidence_path, ("inputs_hash", "tests", "failed", "level_one"))
-
-if evidence["failed"] != len(evidence.get("known_failures", [])):
-    sys.exit(f"ERROR: {evidence_path} records {evidence['failed']} unsuccessful test(s).")
-
-print(f"automation evidence matches this tree: {evidence['tests']} tests, "
-      f"{evidence['level_one']} Level One, {evidence['failed']} not successful "
-      f"({evidence.get('engine', 'unknown engine')} on {evidence.get('host', 'unknown host')})")
+    print(f"{path} ({record.get('host', 'unknown host')}) is about {'this' if current else 'an older'} version of the game.")
 PYEVIDENCE
 
 echo "Cross-platform source/config validation passed. Platform binaries remain evidence-gated in Docs/PLATFORM_MATRIX.md."

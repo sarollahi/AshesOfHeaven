@@ -31,12 +31,12 @@ jobs:
       matrix:
         part: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: |
             Scripts/voices
             Docs
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: Install the two voice programs
@@ -53,7 +53,7 @@ jobs:
         run: design/bin/python Scripts/voices/speak_cast.py takes ${{ matrix.part }} 8
       - name: Measure the takes and keep the characters' voices
         run: judge/bin/python Scripts/voices/judge_cast.py takes chosen ${{ matrix.part }} 8
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && hashFiles('takes/**') != ''
         with:
           name: takes-${{ matrix.part }}

@@ -18,7 +18,8 @@ GAME=""
 stop() {
   [[ -z "$GAME" ]] || kill -- "-$GAME" 2>/dev/null || true
 }
-trap 'stop; kill "$XVFB" 2>/dev/null || true' EXIT
+# The game first and then its screen: without one it reports a crash that never happened.
+trap 'finish; kill "$XVFB" 2>/dev/null || true' EXIT
 export DISPLAY=:99
 sleep 2
 
@@ -29,9 +30,10 @@ start() {
   scene="$1"
   local quality="$2" width="$3" height="$4"
   shift 4
-  # Its own process group, so the game goes down with the script that started it.
+  # Its own process group, so the game goes down with the script that started it. Line by line,
+  # because the game leaves the last lines of its log in memory until there are enough of them.
   AH_SOFTWARE_VULKAN=1 AH_QUALITY="$quality" AH_WIDTH="$width" AH_HEIGHT="$height" \
-    setsid "$PACKAGE/play-low-spec.sh" -nosound "$@" >"$OUTPUT/$scene.log" 2>&1 &
+    setsid stdbuf -oL "$PACKAGE/play-low-spec.sh" -nosound "$@" >"$OUTPUT/$scene.log" 2>&1 &
   GAME=$!
 }
 
@@ -112,17 +114,18 @@ if alive; then
   photograph 1
   # Without a window manager nothing has the keyboard until it is told to.
   xdotool search --onlyvisible --name Ashes windowfocus --sync 2>/dev/null || true
-  xdotool keydown m sleep 2 keyup m
-  sleep 15
-  photograph map
-  xdotool keydown m sleep 1 keyup m
-  sleep 5
+  # The key does nothing until the map is drawn, and while the map is open the other keys do nothing.
+  if wait_log 90 "[Map] ready"; then
+    xdotool keydown m sleep 1 keyup m
+    wait_log 30 "[Map] opened" && { sleep 6; photograph map; xdotool keydown m sleep 1 keyup m; wait_log 30 "[Map] closed" || true; }
+  fi
+  sleep 2
   xdotool keydown F9 sleep 1 keyup F9
   wait_log 40 "level end started level=1" && { sleep 4; photograph level-done; }
   wait_log 60 "[Levels] begin level=2" && { sleep 3; photograph level-next; }
   sleep 6
   xdotool keydown F10 sleep 1 keyup F10
-  wait_log 40 "fall started level=2"
+  wait_log 40 "fall started level=2" || true
   # Afterwards the game goes on at the checkpoint, not in the main menu.
   wait_log 90 "back in the level after a reload" && { sleep 20; photograph after-fall; }
 fi

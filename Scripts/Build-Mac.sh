@@ -84,6 +84,7 @@ elif command -v lsof >/dev/null 2>&1 && lsof -nP -iTCP:8000 -sTCP:LISTEN -t >/de
   done
 fi
 "${UBT_BUILD[@]}" AshesOfHeavenEditor Mac Development "-project=$PROJECT_FILE" -WaitMutex -NoHotReload
+bash "$SCRIPT_DIR/ci/author-missing-assets.sh" "$ENGINE_ROOT"
 "${UBT_BUILD[@]}" AshesOfHeaven Mac "$CLIENT_CONFIG" "-project=$PROJECT_FILE" -WaitMutex -NoHotReload
 "$UAT" "${UAT_ARGS[@]}"
 
@@ -168,6 +169,5 @@ pathlib.Path(evidence_path).write_text(json.dumps({
     "host": subprocess.run(["uname", "-sm"], capture_output=True, text=True).stdout.strip(),
 }, indent=2, sort_keys=True) + "\n")
 print(f"Recorded Mac Shipping evidence in {evidence_path} (inputs_hash={inputs_hash[:12]}...).")
-print("Commit it with the change it describes, or source-validation will reject the pull request.")
 PYSHIPPING
 fi

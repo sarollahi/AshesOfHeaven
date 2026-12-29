@@ -1,0 +1,55 @@
+name: Try the Mac installer
+
+# Makes the disk image around a small stand-in program, copies that into Applications on a clean Mac,
+# starts it and removes it again. No game and no engine are needed, so a mistake shows quickly.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - Scripts/mac/**
+      - Scripts/ci/try-mac-installer.sh
+      - Scripts/linux/ashes-of-heaven.png
+      - Build/NOTICE.txt
+      - .github/workflows/mac-installer.yml
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: macos-15
+    # Only these branches may use the certificate. The others try it without.
+    environment: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/windows-and-mac') && 'apple' || '' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            Scripts
+            Build
+      - name: Make a stand-in for the game
+        run: |
+          app=package/AshesOfHeaven.app/Contents
+          mkdir -p $app/MacOS $app/UE/AshesOfHeaven/Content/Paks $app/UE/AshesOfHeaven/Saved
+          printf '#include <stdio.h>\nint main(void) { puts("I am a stand-in."); }\n' > stand-in.c
+          clang -arch arm64 -o $app/MacOS/AshesOfHeaven-Mac-Shipping stand-in.c
+          echo content > $app/UE/AshesOfHeaven/Content/Paks/game.pak
+          echo "must stay out" | tee $app/UE/Manifest_NonUFSFiles_Mac.txt > $app/UE/AshesOfHeaven/Saved/old.txt
+          plutil -create xml1 $app/Info.plist
+          plutil -insert CFBundleExecutable -string AshesOfHeaven-Mac-Shipping $app/Info.plist
+          plutil -insert CFBundleIdentifier -string com.ashesofheaven.stand-in $app/Info.plist
+          plutil -insert CFBundlePackageType -string APPL $app/Info.plist
+      - name: Get ready to sign
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_NOTARY_KEY: ${{ secrets.APPLE_NOTARY_KEY }}
+          APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER: ${{ secrets.APPLE_NOTARY_ISSUER }}
+        run: Scripts/mac/signing-keychain.sh
+      - name: Make the disk image
+        run: |
+          Scripts/mac/make-installer.sh package/AshesOfHeaven.app 0.1.0 installer
+          ls -lh installer
+      - name: Copy the game out of it, start it and remove it
+        run: Scripts/ci/try-mac-installer.sh installer/AshesOfHeaven-0.1.0-Mac.dmg report --stand-in

@@ -19,12 +19,15 @@ on:
     secrets:
       EPIC_GHCR_TOKEN:
         required: false
+      STORE_TOKEN:
+        required: false
     outputs:
       built:
         description: "'success' when there is a game to download"
         value: ${{ jobs.build.outputs.built }}
+  # The check of a pull request (Scripts/ci/check-game-tests.sh) waits for the result of this.
   push:
-    branches: [feat/combat-feel-and-ui-pass]
+    branches: ['feat/**', 'fix/**']
     # Trying out voices or people changes nothing in the game, and a push would cancel a running build.
     paths-ignore:
       - Scripts/voices/**
@@ -35,6 +38,15 @@ on:
       - .github/workflows/release.yml
       - Scripts/linux/make-installer.sh
       - Scripts/ci/try-installer.sh
+      - .github/workflows/cross-platform.yml
+      - Scripts/ci/check-game-tests.sh
+      - .github/workflows/windows-installer.yml
+      - .github/workflows/mac-installer.yml
+      - Scripts/windows/**
+      - Scripts/mac/**
+      - Scripts/ci/Try-WindowsInstaller.ps1
+      - Scripts/ci/try-mac-installer.sh
+      - Docs/**
 
 permissions:
   contents: read
@@ -56,7 +68,7 @@ jobs:
     outputs:
       ready: ${{ steps.check.outputs.ready }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: Scripts
       - name: Look for the engine image
@@ -84,7 +96,7 @@ jobs:
     outputs:
       built: ${{ steps.package.outcome }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Free disk space
         run: bash Scripts/ci/free-runner-disk.sh
@@ -97,10 +109,16 @@ jobs:
           sudo install -d -o "$USER" /home/ue4
           python3 Scripts/ci/fetch-unreal-image.py
 
+      # A second secret, STORE_TOKEN, may only read the private store. Without it another enemy stands in.
+      - name: Fetch the Teuthisan
+        env:
+          GH_TOKEN: ${{ secrets.STORE_TOKEN }}
+        run: bash Scripts/ci/fetch-teuthisan.sh
+
       # Compiled shaders and cooked asset data, so a run that hits the time limit still makes the
       # next one shorter. The engine itself is licensed and must never be cached.
       - name: Restore derived data
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.config/Epic/UnrealEngine/Common
           key: linux-ddc-${{ github.run_id }}-${{ github.run_attempt }}
@@ -113,7 +131,7 @@ jobs:
 
       # Anything a script made because it was missing. Commit it and later builds skip that step.
       - name: Upload new assets
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: authored-assets
           path: |
@@ -134,7 +152,7 @@ jobs:
           tar --zstd -cf AshesOfHeaven-Linux.tar.zst -C "$PACKAGE" .
           ls -lh AshesOfHeaven-Linux.tar.zst
       - name: Upload the game
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: AshesOfHeaven-Linux
           path: AshesOfHeaven-Linux.tar.zst
@@ -148,7 +166,7 @@ jobs:
         # A finished game does not take pictures of itself; the release workflow tries the installer.
         if: steps.package.outcome == 'success' && env.CLIENT_CONFIG != 'Shipping'
         continue-on-error: true
-        timeout-minutes: 26
+        timeout-minutes: 35
         run: bash Scripts/ci/capture-linux-build.sh "$PACKAGE" Saved/LinuxCapture
 
       - name: Run the automation tests
@@ -166,7 +184,7 @@ jobs:
 
       - name: Upload pictures, test results and logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: linux-build-report
           path: |
@@ -181,7 +199,7 @@ jobs:
         run: pkill -INT zenserver && sleep 5 || true
       - name: Save derived data
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.config/Epic/UnrealEngine/Common
           key: linux-ddc-${{ github.run_id }}-${{ github.run_attempt }}

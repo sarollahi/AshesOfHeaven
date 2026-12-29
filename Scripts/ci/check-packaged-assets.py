@@ -50,6 +50,11 @@ def main():
     present = packaged(sys.argv[1])
     used = named_in_code()
     expected = sorted(in_repository() & set(used))
+    # Not in the repository, see fetch-teuthisan.sh. The game finds it through the definition of the enemy.
+    alien = "Characters/Teuthisan/Rig/SKM_Teuthisan_rig_v001"
+    if os.path.exists(os.path.join(ROOT, "Content", alien + ".uasset")):
+        used[alien] = "DA_Enemy_Teuthisan"
+        expected.append(alien)
     missing = [p for p in expected if p.lower() not in present]
     for path in missing:
         print("::error::Not in the packaged game: /Game/%s (%s). List it in Config/DefaultGame.ini." % (path, used[path]))

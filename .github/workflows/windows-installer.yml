@@ -1,0 +1,47 @@
+name: Try the Windows installer
+
+# Makes the installer around a small stand-in program, installs it on a clean computer, starts it and
+# removes it again. No game and no engine are needed, so a mistake shows within two minutes.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - Scripts/windows/**
+      - Scripts/ci/Try-WindowsInstaller.ps1
+      - Build/Windows/Application.ico
+      - Build/NOTICE.txt
+      - .github/workflows/windows-installer.yml
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            Scripts
+            Build
+      - name: Make a stand-in for the game
+        run: |
+          New-Item -ItemType Directory -Force package/AshesOfHeaven/Content/Paks, package/AshesOfHeaven/Saved, package/Engine | Out-Null
+          Copy-Item C:\Windows\System32\whoami.exe package/AshesOfHeaven.exe
+          Set-Content package/AshesOfHeaven/Content/Paks/game.pak 'content'
+          Set-Content package/AshesOfHeaven/Saved/old.txt 'must stay out'
+          Set-Content package/AshesOfHeaven/game.pdb 'must stay out'
+          Set-Content package/Manifest_NonUFSFiles_Win64.txt 'must stay out'
+      - name: Make the installer
+        run: Scripts/windows/Make-Installer.ps1 package 0.1.0 installer
+      - name: Install it twice, start it and remove it
+        run: Scripts/ci/Try-WindowsInstaller.ps1 installer/AshesOfHeaven-0.1.0-Windows.exe report -StandIn
+      - name: Upload the log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer-report
+          path: report
+          retention-days: 3
+          if-no-files-found: warn

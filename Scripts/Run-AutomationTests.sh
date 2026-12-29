@@ -139,5 +139,4 @@ evidence = {
 }
 pathlib.Path(evidence_path).write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n")
 print(f"Recorded automation evidence in {evidence_path} (inputs_hash={inputs_hash[:12]}...).")
-print("Commit it with the change it describes, or source-validation will reject the pull request.")
 PYEVIDENCE
