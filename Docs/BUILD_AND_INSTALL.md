@@ -22,14 +22,7 @@ export UE_ROOT='/Users/Shared/Epic Games/UE_5.8'
 ./Scripts/Build-Mac.sh
 ```
 
-The archive contains `AshesOfHeaven.app`. For distribution, sign and notarize outside source control, for example:
-
-```bash
-codesign --deep --force --options runtime --sign "$MAC_CODESIGN_IDENTITY" Builds/macOS/AshesOfHeaven.app
-xcrun notarytool submit Builds/macOS/AshesOfHeaven.app.zip --keychain-profile "$MAC_NOTARY_PROFILE" --wait
-```
-
-Create a DMG only after signing/notarization succeeds. Never put certificates, private keys, or notarization credentials in this repository.
+The archive contains `AshesOfHeaven.app`. `Scripts/mac/make-installer.sh Builds/macOS/AshesOfHeaven.app 0.1.0 <output folder>` puts it into a disk image. With `AH_SIGN_IDENTITY`, `AH_NOTARY_KEY`, `AH_NOTARY_KEY_ID` and `AH_NOTARY_ISSUER` set it also signs the game and has Apple check it; without them the player has to allow the game once. Never put certificates, private keys, or notarization credentials in this repository.
 
 ## Linux x86_64
 
@@ -44,7 +37,7 @@ mkdir -p ~/Games/AshesOfHeaven && tar --zstd -xf AshesOfHeaven-Linux.tar.zst -C 
 
 ### Releases
 
-`.github/workflows/release.yml` turns every push to `main` into a release. It builds the finished game (`Shipping`) for Linux with the steps above, runs all tests, puts the game into a `.deb` installer (`Scripts/linux/make-installer.sh`), installs that on a clean Ubuntu computer, starts it there, photographs it and removes it again (`Scripts/ci/try-installer.sh`). At the same time `.github/workflows/windows-build.yml` builds the game for Windows, makes its installer and tries that on a clean Windows computer (`Scripts/ci/Try-WindowsInstaller.ps1`). Epic has no ready engine for that, so it comes from a private store, which the secret `STORE_TOKEN` may read. Only when both have passed does the workflow publish `v0.1.<run number>` with both installers under Releases. When a step fails nothing is published. A push that arrives while the one before is being built takes its place.
+`.github/workflows/release.yml` turns every push to `main` into a release. It builds the finished game (`Shipping`) for Linux with the steps above, runs all tests, puts the game into a `.deb` installer (`Scripts/linux/make-installer.sh`), installs that on a clean Ubuntu computer, starts it there, photographs it and removes it again (`Scripts/ci/try-installer.sh`). At the same time `.github/workflows/windows-build.yml` builds the game for Windows, makes its installer and tries that on a clean Windows computer (`Scripts/ci/Try-WindowsInstaller.ps1`). `.github/workflows/mac-build.yml` does the same for Macs with one of Apple's processors: it makes the disk image, signed with the keys of the environment `apple`, and tries it on a clean Mac (`Scripts/ci/try-mac-installer.sh`). Epic has no ready engine for these two, so theirs comes from a private store, which the secret `STORE_TOKEN` may read. Only when all three have passed does the workflow publish `v0.1.<run number>` with the three installers under Releases. When a step fails nothing is published. A push that arrives while the one before is being built takes its place.
 
 Started by hand from the Actions page, the workflow does the same without publishing; the installers are then among the run's artifacts. To make one for Linux from a package on this computer: `Scripts/linux/make-installer.sh <package folder> 0.1.0 <output folder>`.
 

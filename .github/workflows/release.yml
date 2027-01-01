@@ -1,7 +1,7 @@
 name: Release
 
-# Every push to main becomes a release: this builds the finished game for Linux and Windows, runs all
-# its tests, makes the installers, tries each on a clean computer and publishes them under Releases.
+# Every push to main becomes a release: this builds the finished game for Linux, Windows and Mac, runs
+# all its tests, makes the installers, tries each on a clean computer and publishes them under Releases.
 # When any of it fails, nothing is published and the last release stays the newest.
 #
 # A push that arrives while the one before is still being built takes its place.
@@ -26,7 +26,7 @@ concurrency:
 
 env:
   # The last part of the version is the number of the run. Raise this for a bigger step, and the same
-  # number for Windows below, where a workflow cannot use this value.
+  # number for Windows and Mac below, where a workflow cannot use this value.
   VERSION: 0.1.${{ github.run_number }}
 
 jobs:
@@ -85,9 +85,17 @@ jobs:
     secrets:
       STORE_TOKEN: ${{ secrets.STORE_TOKEN }}
 
+  mac:
+    name: Mac
+    uses: ./.github/workflows/mac-build.yml
+    with:
+      version: 0.1.${{ github.run_number }}
+    # All of them, because GitHub only then hands on the keys of the environment "apple".
+    secrets: inherit
+
   publish:
     name: Publish the release
-    needs: [installer, windows]
+    needs: [installer, windows, mac]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -103,6 +111,10 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: windows-installer
+      - name: Fetch the disk image for Mac
+        uses: actions/download-artifact@v8
+        with:
+          name: mac-installer
       - name: Publish them
         env:
           GH_TOKEN: ${{ github.token }}
@@ -110,7 +122,8 @@ jobs:
         run: |
           linux="ashes-of-heaven_${VERSION}_amd64.deb"
           windows="AshesOfHeaven-$VERSION-Windows.exe"
-          ls -l "$linux" "$windows"
+          mac="AshesOfHeaven-$VERSION-Mac.dmg"
+          ls -l "$linux" "$windows" "$mac"
           cat > notes.md <<EOF
           ## Windows
 
@@ -120,6 +133,13 @@ jobs:
           2. Windows may say that it protected your PC, because the installer is not signed. Choose **More info**, then **Run anyway**.
           3. Start **Ashes of Heaven** from the start menu.
 
+          ## Mac
+
+          For Macs with an M1 or a newer processor and macOS 14 or newer.
+
+          1. Download \`$mac\` below and open it.
+          2. Drag **Ashes of Heaven** onto **Applications** and start it from there.
+
           ## Linux
 
           For Ubuntu, Kubuntu, Debian and their relatives, on a computer with a Vulkan graphics card.
@@ -128,11 +148,11 @@ jobs:
           2. Open it with your software centre and choose Install, or run \`sudo apt install ./$linux\` in the folder it is in.
           3. Start **Ashes of Heaven** from the games menu.
 
-          ## On both
+          ## Good to know
 
-          **Ashes of Heaven (low graphics)** in the same menu is for older computers and built-in graphics. A newer installer replaces the older version and keeps your progress.
+          On Windows and Linux, **Ashes of Heaven (low graphics)** in the same menu is for older computers and built-in graphics. A newer version replaces the older version and keeps your progress.
 
           Ashes of Heaven uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
           EOF
-          gh release create "v$VERSION" "$windows" "$linux" --target "$GITHUB_SHA" --title "Ashes of Heaven $VERSION" \
+          gh release create "v$VERSION" "$windows" "$mac" "$linux" --target "$GITHUB_SHA" --title "Ashes of Heaven $VERSION" \
             --notes-file notes.md --generate-notes --latest

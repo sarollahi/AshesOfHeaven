@@ -43,6 +43,7 @@ on:
       - .github/workflows/windows-installer.yml
       - .github/workflows/windows-build.yml
       - .github/workflows/mac-installer.yml
+      - .github/workflows/mac-build.yml
       - Scripts/windows/**
       - Scripts/mac/**
       - Scripts/ci/Try-WindowsInstaller.ps1
