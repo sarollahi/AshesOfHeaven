@@ -16,13 +16,10 @@ jobs:
     timeout-minutes: 300
     strategy:
       fail-fast: false
-      # Filmed already: squad fire veil manticore doors hall charge display map.
+      # Filmed already: every other shot in film-shot.sh.
       matrix:
-        shot: [face, converted, sael, plead, terminal, people, remembers, maya, eye, shelter]
         include:
-          - {shot: squadfight, game: '53168318763'}
-          - {shot: other, preview: scene}
-          - {shot: other2, preview: scene}
+          - {shot: other2}
     name: film ${{ matrix.as || matrix.shot }}
     env:
       GAME_RUN: ${{ matrix.game || '53138020594' }}
