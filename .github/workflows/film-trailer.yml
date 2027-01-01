@@ -1,0 +1,45 @@
+name: Film the trailer
+
+# Films the shots of the README trailer with a game that the Linux test build has made, one machine
+# for each shot. The picture is drawn on the processor, so it is slow but the same everywhere.
+on:
+  push:
+    branches: ['media/**']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  film:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shot: [squad, fire, veil, manticore, survivor, doors, hall, shelter]
+    env:
+      GAME_RUN: '53138020594'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Scripts/media
+      - uses: actions/download-artifact@v8
+        with:
+          name: AshesOfHeaven-Linux
+          run-id: ${{ env.GAME_RUN }}
+          github-token: ${{ github.token }}
+          path: download
+      - name: Unpack the game
+        run: |
+          mkdir game && tar --zstd -xf download/AshesOfHeaven-Linux.tar.zst -C game && rm -r download
+          sudo apt-get update -qq && sudo apt-get install -y -qq mesa-vulkan-drivers ffmpeg xvfb >/dev/null
+      - name: Film
+        run: xvfb-run -a bash Scripts/media/film-shot.sh "${{ matrix.shot }}" game film
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: film-${{ matrix.shot }}
+          path: film
+          compression-level: 0
+          retention-days: 3

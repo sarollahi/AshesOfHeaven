@@ -1,0 +1,61 @@
+# Scenes of the trailer. The names are those of the level endings, because the game plays these.
+
+# ---- 1: the squad walks into District Nine (new)
+shot Line
+camera at=-1560,-205,84 to=-1480,-190,92 look=-500,-95,150 lookto=-500,-95,158 lens=52 lensto=47 stop=0 hand=0.9
+person Lucian at=-1240,-150,-50 yaw=1 anim=RifleWalk speed=112 rifle=1
+person Maya at=-1160,-20,-50 yaw=-2 anim=RifleWalk speed=112 rifle=1 phase=0.5
+guard at=-960,105,-50 yaw=-1 anim=RifleWalk speed=112 rifle=1 phase=0.25
+light at=-1250,-430,260 to=-900,-430,260 color=FF9A4C cd=150 radius=1300 size=30 flicker=0.35
+light at=-700,260,420 color=8FC0F0 cd=420 radius=2200 size=30
+effect NS_Erebus_EmbersNear at=-1250,-120,0 warm=3
+
+# ---- 2: what the survivor on Platform 02 has become (as in the game)
+shot Survivor
+camera at=4778,-88,135 to=4790,-90,138 look=4908,-101,137 lookto=4908,-100,139 lens=34 lensto=29 stop=2.4 focus=118 hand=0.6
+person Survivor at=4908,-90,-42 yaw=188 anim=Idle worry=0.9 frown=0.5 up=0.1
+mood of=0 at=0.9 over=0.5 worry=1 wide=0.5 jaw=0.18 frown=0.4
+mood of=0 at=1.9 over=0.25 blink=1
+mood of=0 at=2.25 over=0.35 wide=0.55 glow=9
+light at=4825,-190,185 color=FFDCB8 cd=26 radius=500 size=24 until=2.1 fall=0.5
+light at=4990,-180,190 color=8FC4F0 cd=110 radius=600 size=12
+light at=4866,-96,134 color=8FE8F8 cd=1.6 radius=220 size=5 from=2.2 rise=0.5 shadow=0
+light at=4800,-190,90 color=A8DDEA cd=12 radius=500 size=20 from=2.2 rise=0.6
+
+# ---- 3: the Manticore breaks through (as in the game)
+shot Manticore
+camera at=10060,190,62 to=10040,178,84 look=0,0,120 lookto=80,0,130 follow=0 lens=40 lensto=52 stop=0 bias=0.3 hand=1.6
+vehicle at=7950,-25,-50 yaw=0 speed=380
+light at=9700,-560,300 to=10350,-430,300 color=FFC896 cd=480 radius=2300 size=40
+light at=8300,420,380 to=9900,420,330 color=9CC4EC cd=380 radius=1800 size=30
+jolt at=2.6 strength=0.7
+
+# ---- 4: up the stair, towards the eye above the doors (as in the game)
+shot Doors
+camera at=13290,-60,735 to=13345,-56,757 look=13890,-29,915 lookto=13960,-22,968 lens=48 lensto=44 stop=0 bias=0.2
+person Lucian at=13625,-95,650 yaw=1 anim=Walk speed=112
+person Maya at=13575,25,640 yaw=0 anim=RifleWalk speed=112 rifle=1 phase=0.5
+light at=14300,0,1250 color=BFEFFF cd=520 radius=2600 size=60 from=1.9 rise=0.35
+light at=13350,-260,930 color=9FD4F0 cd=85 radius=900 size=20
+light at=13750,240,900 color=6FC8E8 cd=120 radius=900 size=20
+jolt at=2.0 strength=0.9
+
+# ---- 5: alone in the hall of the Cathedral (new)
+shot Failsafe
+camera at=14980,-55,838 to=15075,-50,872 look=16300,-20,1010 lookto=16300,-20,1060 lens=58 lensto=52 stop=0 hand=0.6
+person Lucian at=15420,-45,802 yaw=0 anim=RifleWalk speed=105 rifle=1
+light at=15900,0,1700 color=BFEFFF cd=700 radius=3200 size=80
+light at=15300,-320,980 color=6FC8E8 cd=110 radius=900 size=20
+
+# ---- 6: out of the hall while it comes down (as in the game)
+shot Shelter
+camera at=470,42,100 to=360,44,108 look=0,48,118 lookto=0,46,124 follow=0 ride=1 lens=46 lensto=42 stop=2.8 hand=1.8 bias=0.1
+person Maya at=22300,-60,802 yaw=0 anim=Jog speed=360 worry=0.6 jaw=0.2 wide=0.2
+person Lucian at=22215,45,802 yaw=0 anim=Jog speed=360 phase=0.35 down=0.4 jaw=0.15
+light at=21950,0,1080 color=FF8A3C cd=2400 radius=3600 size=90 from=0.9 rise=0.18 flicker=0.5
+light at=22700,-190,990 to=25000,-190,990 color=B4D2F0 cd=125 radius=900 size=24
+light at=22050,170,1010 to=24350,170,1010 color=FF9A50 cd=230 radius=1200 size=30 from=0.9 rise=0.2 flicker=0.3
+effect NS_FireLarge at=21900,-200,802 scale=2.2 start=0.9 warm=0.6
+effect NS_FireLarge at=21800,240,802 scale=2.6 start=0.9 warm=0.6
+jolt at=0.9 strength=1.9
+jolt at=2.6 strength=0.9
