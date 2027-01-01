@@ -16,10 +16,24 @@ jobs:
     timeout-minutes: 300
     strategy:
       fail-fast: false
+      # Filmed already: squad fire veil manticore doors hall.
       matrix:
-        shot: [squad, fire, veil, manticore, survivor, doors, hall, shelter]
+        shot: [remembers, charge, shelter, display, map]
+        preview: ['']
+        include:
+          - {shot: face, preview: scene}
+          - {shot: converted, preview: scene}
+          - {shot: sael, preview: scene}
+          - {shot: plead, preview: scene}
+          - {shot: terminal, preview: scene}
+          - {shot: other, preview: scene}
+          - {shot: people, preview: scene}
+          - {shot: maya, preview: scene}
+          - {shot: eye, preview: scene}
+          - {shot: squadfight, preview: fight, game: '53168318763'}
     env:
-      GAME_RUN: '53138020594'
+      GAME_RUN: ${{ matrix.game || '53138020594' }}
+      PREVIEW: ${{ matrix.preview }}
     steps:
       - uses: actions/checkout@v7
         with:

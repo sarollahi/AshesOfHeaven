@@ -1,0 +1,91 @@
+# Scenes of the trailer. The names are those of the level endings, because the game plays these.
+
+# people: the survivors walk out past the line (as in the game)
+shot Line
+camera at=2480,-160,92 to=2470,-152,98 look=0,34,128 lookto=0,26,130 follow=0 lens=36 lensto=32 stop=2.8 bias=0.1
+person WalkerWoman at=1480,-200,-50 yaw=2 anim=Walk speed=118 worry=0.6 frown=0.4 up=-0.1
+person WalkerMan at=1390,-95,-50 yaw=-2 anim=Walk speed=122 phase=0.45 worry=0.5 frown=0.3 side=0.3
+person Survivor at=1270,-165,-50 yaw=0 anim=Walk speed=112 phase=0.8 worry=0.7
+person Maya at=1900,-10,-50 yaw=-75 anim=RifleIdle rifle=1 down=0.25 press=0.3
+guard at=1760,-372,-50 yaw=140 anim=RifleIdle rifle=1 phase=1.3
+guard at=1450,90,-50 yaw=205 anim=RifleIdle rifle=1 phase=0.4
+light at=1750,120,130 to=2330,100,130 color=FF9A4C cd=95 radius=900 size=30 flicker=0.35
+light at=1150,-420,330 to=1950,-420,330 color=7FB4E8 cd=230 radius=1500 size=20
+light at=2000,-170,190 to=2420,-170,170 color=FFD9B0 cd=18 radius=700 size=30 shadow=0
+effect NS_Erebus_EmbersNear at=2100,-120,0 warm=3
+
+# the survivor on Platform 02 (as in the game, a little sooner)
+shot Survivor
+camera at=4778,-88,135 to=4790,-90,138 look=4908,-101,137 lookto=4908,-100,139 lens=34 lensto=28 stop=2.4 focus=118 hand=0.6
+person Survivor at=4908,-90,-42 yaw=188 anim=Idle worry=0.9 frown=0.5 up=-0.2
+mood of=0 at=0.96 over=0.08 worry=0.95 frown=0.4 wide=0.2 up=0.1 jaw=0.0 round=0.0
+mood of=0 at=1.04 over=0.08 worry=0.95 frown=0.4 wide=0.2 up=0.1 jaw=0.33 round=0.3
+mood of=0 at=1.13 over=0.08 worry=0.95 frown=0.4 wide=0.2 up=0.1 jaw=0.33 round=0.0
+mood of=0 at=1.21 over=0.08 worry=0.95 frown=0.4 wide=0.2 up=0.1 jaw=0.11 round=0.0
+mood of=0 at=1.29 over=0.08 worry=0.95 frown=0.4 wide=0.2 up=0.1 jaw=0.3 round=0.26
+mood of=0 at=1.38 over=0.08 worry=0.95 frown=0.4 wide=0.2 up=0.1 jaw=0.3 round=0.0
+mood of=0 at=1.46 over=0.08 worry=0.95 frown=0.4 wide=0.2 up=0.1 jaw=0.25 round=0.0
+mood of=0 at=1.54 over=0.08 worry=0.95 frown=0.4 wide=0.2 up=0.1 jaw=0.2 round=0.15
+mood of=0 at=1.63 over=0.08 worry=0.95 frown=0.4 wide=0.2 up=0.1 jaw=0.3 round=0.0
+mood of=0 at=1.71 over=0.08 worry=0.95 frown=0.4 wide=0.2 up=0.1 jaw=0.26 round=0.0
+mood of=0 at=1.79 over=0.08 worry=0.95 frown=0.4 wide=0.2 up=0.1 jaw=0.18 round=0.13
+mood of=0 at=1.88 over=0.08 worry=0.95 frown=0.4 wide=0.2 up=0.1 jaw=0.14 round=0.0
+mood of=0 at=2.04 over=0.08 worry=0.95 frown=0.4 wide=0.2 up=0.1 jaw=0.16 round=0.1
+mood of=0 at=2.13 over=0.08 worry=0.95 frown=0.4 wide=0.2 up=0.1 jaw=0.12 round=0.0
+mood of=0 at=2.21 over=0.08 worry=0.95 frown=0.4 wide=0.2 up=0.1 jaw=0.17 round=0.0
+mood of=0 at=2.29 over=0.08 worry=0.95 frown=0.4 wide=0.2 up=0.1 jaw=0.18 round=0.13
+mood of=0 at=2.38 over=0.08 worry=0.95 frown=0.4 wide=0.2 up=0.1 jaw=0.13 round=0.0
+mood of=0 at=2.46 over=0.08 worry=0.95 frown=0.4 wide=0.2 up=0.1 jaw=0.0 round=0.0
+mood of=0 at=2.85 over=0.22 blink=1 worry=0.6
+mood of=0 at=3.15 over=0.3 wide=0.55 glow=9
+light at=4825,-190,185 color=FFDCB8 cd=26 radius=500 size=24 until=3.0 fall=0.4
+light at=4990,-180,190 color=8FC4F0 cd=110 radius=600 size=12
+light at=4866,-96,134 color=8FE8F8 cd=1.6 radius=220 size=5 from=3.1 rise=0.4 shadow=0
+light at=4800,-190,90 color=A8DDEA cd=12 radius=500 size=20 from=3.1 rise=0.5
+
+# maya: she understands what the Veil does
+shot Failsafe
+camera at=556,246,120 to=568,246,121 look=730,243,116 lens=38 lensto=34 stop=2.2 focus=172 hand=0.7
+person Maya at=731,241,-50 yaw=178 anim=Idle phase=1.1 worry=0.6 wide=0.15
+mood of=0 at=0.46 over=0.08 worry=0.6 down=0.2 wide=0.15 jaw=0.14 round=0.0
+mood of=0 at=0.54 over=0.08 worry=0.6 down=0.2 wide=0.15 jaw=0.31 round=0.27
+mood of=0 at=0.63 over=0.08 worry=0.6 down=0.2 wide=0.15 jaw=0.31 round=0.0
+mood of=0 at=0.71 over=0.08 worry=0.6 down=0.2 wide=0.15 jaw=0.33 round=0.0
+mood of=0 at=0.79 over=0.08 worry=0.6 down=0.2 wide=0.15 jaw=0.32 round=0.29
+mood of=0 at=0.88 over=0.08 worry=0.6 down=0.2 wide=0.15 jaw=0.31 round=0.0
+mood of=0 at=0.96 over=0.08 worry=0.6 down=0.2 wide=0.15 jaw=0.33 round=0.0
+mood of=0 at=1.04 over=0.08 worry=0.6 down=0.2 wide=0.15 jaw=0.26 round=0.21
+mood of=0 at=1.13 over=0.08 worry=0.6 down=0.2 wide=0.15 jaw=0.28 round=0.0
+mood of=0 at=1.21 over=0.08 worry=0.6 down=0.2 wide=0.15 jaw=0.33 round=0.0
+mood of=0 at=1.29 over=0.08 worry=0.6 down=0.2 wide=0.15 jaw=0.32 round=0.28
+mood of=0 at=1.38 over=0.08 worry=0.6 down=0.2 wide=0.15 jaw=0.21 round=0.0
+mood of=0 at=1.46 over=0.08 worry=0.6 down=0.2 wide=0.15 jaw=0.13 round=0.0
+mood of=0 at=1.54 over=0.08 worry=0.6 down=0.2 wide=0.15 jaw=0.11 round=0.06
+mood of=0 at=1.63 over=0.08 worry=0.6 down=0.2 wide=0.15 jaw=0.0 round=0.0
+mood of=0 at=2.0 over=0.25 worry=0.8 wide=0.4
+mood of=0 at=2.56 over=0.08 worry=0.85 wide=0.4 jaw=0.17 round=0.0
+mood of=0 at=2.64 over=0.08 worry=0.85 wide=0.4 jaw=0.16 round=0.09
+mood of=0 at=2.73 over=0.08 worry=0.85 wide=0.4 jaw=0.11 round=0.0
+mood of=0 at=2.81 over=0.08 worry=0.85 wide=0.4 jaw=0.26 round=0.0
+mood of=0 at=2.89 over=0.08 worry=0.85 wide=0.4 jaw=0.31 round=0.24
+mood of=0 at=2.98 over=0.08 worry=0.85 wide=0.4 jaw=0.17 round=0.0
+mood of=0 at=3.06 over=0.08 worry=0.85 wide=0.4 jaw=0.36 round=0.0
+mood of=0 at=3.14 over=0.08 worry=0.85 wide=0.4 jaw=0.36 round=0.3
+mood of=0 at=3.23 over=0.08 worry=0.85 wide=0.4 jaw=0.33 round=0.0
+mood of=0 at=3.31 over=0.08 worry=0.85 wide=0.4 jaw=0.2 round=0.0
+mood of=0 at=3.39 over=0.08 worry=0.85 wide=0.4 jaw=0.12 round=0.06
+mood of=0 at=3.48 over=0.08 worry=0.85 wide=0.4 jaw=0.13 round=0.0
+mood of=0 at=3.64 over=0.08 worry=0.85 wide=0.4 jaw=0.0 round=0.01
+mood of=0 at=3.73 over=0.08 worry=0.85 wide=0.4 jaw=0.0 round=0.0
+mood of=0 at=4.0 over=0.3 worry=0.9 wide=0.45 press=0.2
+light at=620,110,175 color=DCEBF4 cd=58 radius=600 size=24
+light at=825,345,195 color=FFB070 cd=180 radius=600 size=14
+light at=605,325,120 color=F0DCC8 cd=10 radius=500 size=30 shadow=0
+
+# eye: his eye opens when somebody says his name
+shot Shelter
+camera at=-846,-134,117 to=-840,-134,117 look=-785,-131,117 lens=17 lensto=14 stop=0 hand=0.25
+person Lucian at=-782,-134,-50 yaw=178 anim=Idle blink=1
+mood of=0 at=1.0 over=0.09 blink=0 wide=0.55
+light at=-850,-200,140 color=A8D8EC cd=10 radius=300 size=14
+light at=-740,-60,150 color=8FC0F0 cd=60 radius=400 size=10
