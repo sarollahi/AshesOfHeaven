@@ -14,12 +14,12 @@ effect NS_Erebus_EmbersNear at=-700,-120,0 warm=3
 shot Survivor
 camera at=4700,-96,122 to=4745,-94,126 look=4980,-90,118 lookto=4980,-90,122 lens=46 lensto=40 stop=0 hand=0.7
 person Survivor at=4915,-88,-42 yaw=181 anim=Idle worry=0.5 up=-0.25
-person WalkerMan at=4990,-176,-42 yaw=174 anim=Idle phase=0.6 worry=0.4 up=-0.3
-person WalkerWoman at=5000,8,-42 yaw=187 anim=Idle phase=1.3 worry=0.4 up=-0.3
+person WalkerMan at=5010,-164,-42 yaw=174 anim=Idle phase=0.6 worry=0.4 up=-0.3
+person WalkerWoman at=5060,-10,-42 yaw=187 anim=Idle phase=1.3 worry=0.4 up=-0.3
 person WalkerWoman at=5085,-118,-42 yaw=178 anim=Idle phase=2.1 up=-0.3
 person WalkerMan at=5095,-42,-42 yaw=183 anim=Idle phase=1.7 up=-0.3
 person Survivor at=5170,-190,-42 yaw=176 anim=Idle phase=0.9 up=-0.3
-person WalkerMan at=5190,42,-42 yaw=186 anim=Idle phase=2.6 up=-0.3
+person WalkerMan at=5190,-2,-42 yaw=186 anim=Idle phase=2.6 up=-0.3
 mood of=0 at=0.9 over=0.12 glow=9 wide=0.4 up=0.05
 mood of=2 at=1.8 over=0.12 glow=9 wide=0.4 up=0.05
 mood of=1 at=2.45 over=0.12 glow=9 wide=0.4 up=0.05
@@ -30,13 +30,13 @@ mood of=5 at=3.7 over=0.1 glow=9 wide=0.4
 light at=4790,-230,190 color=FFC08A cd=34 radius=620 size=26 until=0.8 fall=0.35
 light at=5290,-90,300 color=7FB8E8 cd=420 radius=1100 size=30
 light at=4880,-88,150 color=8FE8F8 cd=2.2 radius=260 size=8 from=0.9 rise=0.1 shadow=0
-light at=4960,8,150 color=8FE8F8 cd=2.2 radius=260 size=8 from=1.8 rise=0.1 shadow=0
-light at=4950,-176,150 color=8FE8F8 cd=2.2 radius=260 size=8 from=2.45 rise=0.1 shadow=0
+light at=5018,-10,128 color=8FE8F8 cd=2.2 radius=260 size=8 from=1.8 rise=0.1 shadow=0
+light at=4968,-164,150 color=8FE8F8 cd=2.2 radius=260 size=8 from=2.45 rise=0.1 shadow=0
 light at=4760,-60,210 color=8FD8EA cd=10 radius=700 size=30 from=3.3 rise=0.5 shadow=0
 
 # sael: the admiral names the last option
 shot Manticore
-camera at=16100,-58,947 to=16112,-46,947 look=16214,76,944 lens=38 lensto=33 stop=1.8 focus=176 hand=0.4
+camera at=16100,-58,947 to=16112,-46,947 look=16214,76,944 lens=38 lensto=31 stop=1.8 hand=0.4
 person Sael at=16220,70,802 yaw=226 anim=Idle phase=2.0 down=0.3 press=0.35 up=0.05
 mood of=0 at=0.46 over=0.08 down=0.3 up=0.05 jaw=0.0 round=0.0
 mood of=0 at=0.54 over=0.08 down=0.3 up=0.05 jaw=0.32 round=0.29
@@ -84,7 +84,7 @@ light at=16090,30,930 color=6FC8E8 cd=9 radius=500 size=24 shadow=0
 
 # plead: Maya in the hall, the great eye behind her
 shot Doors
-camera at=15440,-64,958 to=15452,-62,958 look=15600,-44,956 lens=40 lensto=36 stop=2.4 focus=160 hand=0.7
+camera at=15440,-64,958 to=15456,-62,958 look=15598,-46,954 lens=37 lensto=29 stop=2.4 hand=0.7
 person Maya at=15604,-40,802 yaw=186 anim=Idle phase=1.1 worry=0.5 press=0.2
 mood of=0 at=0.36 over=0.08 worry=0.5 down=0.35 wide=0.2 jaw=0.24 round=0.0
 mood of=0 at=0.44 over=0.08 worry=0.5 down=0.35 wide=0.2 jaw=0.33 round=0.3
@@ -127,7 +127,7 @@ light at=15900,0,1700 color=BFEFFF cd=700 radius=3200 size=80
 
 # terminal: Lucian knows the number. Then he arms it
 shot Failsafe
-camera at=18345,75,968 to=18315,62,966 look=18010,-22,952 lookto=18010,-14,954 lens=36 lensto=31 stop=2.4 focus=330 hand=0.7
+camera at=18345,75,968 to=18315,62,966 look=18010,-22,952 lookto=18010,-14,954 lens=30 lensto=20 stop=2.4 hand=0.7
 person Lucian at=18006,0,802 yaw=8 anim=Idle down=0.3 press=0.4 up=-0.45
 prop Environment/Terminal/SM_Failsafe_Terminal at=18100,0,802 yaw=0
 mood of=0 at=0.00 over=0.08 down=0.3 worry=0.35 up=-0.35 jaw=0.12 round=0.0

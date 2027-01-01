@@ -23,6 +23,9 @@ shoot() { # <pictures the trigger is held> <picture>...
   for at in "$@"; do commands+=",$at:Input.+key LeftMouseButton,$((at + held)):Input.-key LeftMouseButton"; done
 }
 commands="1:r.Streaming.FullyLoadUsedTextures 1,1:r.Streaming.FramesForFullUpdate 1,2:r.SetRes ${WIDTH}x${HEIGHT}f"
+# Settings that are only tried in this shot: TRY="r.SSS.Scale 0;r.SSS.HalfRes 0". The log shows what they were set to.
+IFS=';' read -ra tries <<<"${TRY:-}"
+for try in "${tries[@]}"; do commands+=",3:$try,4:${try%% *}"; done
 kind=MovieFrame movie=(-DUMPMOVIE)
 stills() { # <picture>...
   kind=ScreenShot movie=() frames=$#

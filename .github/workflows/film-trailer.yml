@@ -16,24 +16,22 @@ jobs:
     timeout-minutes: 300
     strategy:
       fail-fast: false
-      # Filmed already: squad fire veil manticore doors hall.
+      # Which setting takes the coloured specks off bare skin?
       matrix:
-        shot: [remembers, charge, shelter, display, map]
-        preview: ['']
         include:
-          - {shot: face, preview: scene}
-          - {shot: converted, preview: scene}
-          - {shot: sael, preview: scene}
-          - {shot: plead, preview: scene}
-          - {shot: terminal, preview: scene}
-          - {shot: other, preview: scene}
-          - {shot: people, preview: scene}
-          - {shot: maya, preview: scene}
+          - {shot: converted, preview: scene, as: converted-control}
+          - {shot: converted, preview: scene, as: converted-noscale, try: 'r.SSS.Scale 0'}
+          - {shot: converted, preview: scene, as: converted-nochecker, try: 'r.SSS.Checkerboard 0'}
+          - {shot: converted, preview: scene, as: converted-fullres, try: 'r.SSS.HalfRes 0;r.SSS.Quality 1'}
+          - {shot: converted, preview: scene, as: converted-format, try: 'r.SceneColorFormat 4;r.PostProcessingColorFormat 1'}
+          - {shot: converted, preview: scene, as: converted-burley, try: 'r.SSS.Burley.Quality 0;r.SSS.Filter 0'}
           - {shot: eye, preview: scene}
-          - {shot: squadfight, preview: fight, game: '53168318763'}
+          - {shot: terminal, preview: scene}
+    name: film ${{ matrix.as || matrix.shot }}
     env:
       GAME_RUN: ${{ matrix.game || '53138020594' }}
       PREVIEW: ${{ matrix.preview }}
+      TRY: ${{ matrix.try }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,7 +51,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: film-${{ matrix.shot }}
+          name: film-${{ matrix.as || matrix.shot }}
           path: film
           compression-level: 0
           retention-days: 3
