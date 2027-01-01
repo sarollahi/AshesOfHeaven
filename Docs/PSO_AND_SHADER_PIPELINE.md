@@ -37,6 +37,8 @@ Existing packaged Mac output contained the normal Metal shader archives but no `
 
 The Android and iOS RHI settings were inherited from UE defaults rather than explicitly pinned in project platform configuration.
 
+Since January 2027 the Mac game also carries `SF_METAL_SM5`, for an M1 and for macOS 14.
+
 ### Engine 5.8 behavior relevant to the design
 
 - Automatic PSO precaching is enabled by default in UE 5.8.
@@ -105,7 +107,7 @@ No authored shotgun asset exists in the current content tree or source definitio
 | Platform | Production mechanism | Bundled-cache decision |
 | --- | --- | --- |
 | Windows DX12 SM6 | Automatic precaching, startup asset exposure, shared shader library, optional stable pipeline cache | `Config/Windows/WindowsEngine.ini` generates stable keys and excludes already-precacheable PSOs from a collected cache. A `PCD3D_SM6` `.spc` is shipped only after a validated Windows capture is expanded. |
-| macOS Metal SM6 | Automatic precaching, startup asset exposure, UE 5.8 Metal IoStore shader archive | No Windows cache is copied. A separate Metal manual bundle is not enabled without measured residual misses. |
+| macOS Metal SM6 and SM5 | Automatic precaching, startup asset exposure, UE 5.8 Metal IoStore shader archive | No Windows cache is copied. A separate Metal manual bundle is not enabled without measured residual misses. |
 | Android ARM64, Vulkan ES 3.1 and GLES ES 3.1 | UE automatic/adaptive ES 3.1 precaching and normal platform shader/driver caches | No legacy Android bundle by default. Vulkan and GLES would require separate evidence and separate recordings. |
 | iOS Metal ES 3.1 | UE automatic/adaptive mobile precaching and Apple shader archive | No large startup bundle; the target is pinned to Metal ES 3.1, with mobile SM5/SM6 disabled. |
 

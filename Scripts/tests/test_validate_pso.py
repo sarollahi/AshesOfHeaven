@@ -94,6 +94,28 @@ class ValidatePSOTests(unittest.TestCase):
             )
             self.assertEqual(0, VALIDATE_PSO.cmd_package(args))
 
+    def test_mac_package_requires_both_shader_levels(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stage = Path(directory)
+            (stage / "AshesOfHeaven.app").mkdir()
+            (stage / "AshesOfHeaven-Mac.utoc").write_bytes(b"utoc")
+            manifest = stage / "Manifest_UFSFiles_Mac.txt"
+            args = SimpleNamespace(
+                staged_root=stage,
+                archive_root=None,
+                platform="mac",
+                project_root=ROOT,
+                require_bundled_cache=False,
+            )
+            both = ["Engine/GlobalShaderCache-METAL_SM5.bin", "Engine/GlobalShaderCache-METAL_SM6.bin"]
+            for shipped, missing in ((both, ""), (both[1:], "no SM5 shaders"), (both[:1], "no SM6 shaders")):
+                manifest.write_text("".join(f"{name}\t2027-01-01T13:14:14.882Z\n" for name in shipped), encoding="utf-8")
+                stderr = io.StringIO()
+                with redirect_stdout(io.StringIO()), redirect_stderr(stderr):
+                    result = VALIDATE_PSO.cmd_package(args)
+                self.assertEqual(1 if missing else 0, result)
+                self.assertIn(missing, stderr.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
