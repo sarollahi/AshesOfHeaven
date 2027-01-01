@@ -96,6 +96,8 @@ for group in ViewDistance AntiAliasing Shadow GlobalIllumination Reflection Post
 done
 # One picture takes seconds on a processor. The engine assumes a hang after one minute.
 settings+=",r.Streaming.PoolSize=1000,g.TimeoutForBlockOnRenderFence=1200000"
+# The full renderer wants 512 MB in one piece for detailed geometry. A processor gives at most 128.
+[[ "${SHADERS:-5}" == 6 ]] && settings+=",r.Nanite.Streaming.StreamingPoolSize=${GEOMETRY_POOL:-48}"
 driver="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' 2>/dev/null | head -1)"
 [[ -n "$driver" ]] || { echo "ERROR: install mesa-vulkan-drivers for software rendering." >&2; exit 2; }
 export VK_DRIVER_FILES="$driver" VK_ICD_FILENAMES="$driver"
