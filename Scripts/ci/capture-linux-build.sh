@@ -156,6 +156,12 @@ place station 1 130 Transit
 place cathedral 1 130 Cathedral
 place battlefield 1 130 Erebus -ArtCam=6300,-100,170,-2,0
 place stair 1 130 Erebus -ArtCam=10800,0,170,6,0
+# The first attack. Pictures alone would not show that nobody came: the street looks right without them.
+place attack 1 130 Battle
+if ! grep -aqF "[EncounterDirector] spawn encounter=Erebus_DefensiveLine" "$OUTPUT/attack.log"; then
+  echo "::warning::No enemy of the first attack appeared. See attack.log."
+  status=1
+fi
 # The street as a real graphics card would show it.
 place street 3 330 Erebus
 
