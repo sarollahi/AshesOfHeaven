@@ -102,4 +102,46 @@ bool FAHPerceptionAwarenessTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FAHPerceptionOrdersTest,
+	"AshesOfHeaven.AI.Perception.KeepsItsOrdersBesideOthers",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::ProductFilter)
+
+bool FAHPerceptionOrdersTest::RunTest(const FString& Parameters)
+{
+	using namespace AHPerception;
+	constexpr float SightRange = 2600.0f;
+	const auto Rank = [](float Distance, bool bIsPlayer, bool bInPlainSight)
+	{
+		return AttentionRank(Distance * Distance, SightRange, bIsPlayer, bInPlainSight);
+	};
+
+	// The station of level 1: the player 15 m ahead in the open, a soldier 8 m behind the enemy.
+	TestTrue(TEXT("The player in plain sight comes before a nearer soldier out of sight"),
+		Rank(1550.0f, true, true) < Rank(787.0f, false, false));
+	TestTrue(TEXT("Even at the edge of sight and with the soldier within reach"),
+		Rank(SightRange, false, true) < Rank(50.0f, true, false));
+	TestTrue(TEXT("Of two in plain sight the nearer one comes first"),
+		Rank(700.0f, false, true) < Rank(900.0f, false, true));
+	TestTrue(TEXT("At the same distance the player comes before a soldier"),
+		Rank(900.0f, true, true) < Rank(900.0f, false, true));
+	TestTrue(TEXT("Of two out of sight the nearer one comes first"),
+		Rank(700.0f, false, false) < Rank(900.0f, false, false));
+
+	// Sent to the player's place, and now there is a soldier nearby.
+	TestFalse(TEXT("Somebody new and unnoticed does not make it forget where it was sent"),
+		GivesUpKnownPlace(false, EAHAwarenessState::Unaware, EAHAwarenessState::Unaware));
+	TestFalse(TEXT("Nor does the same unnoticed one at the next look"),
+		GivesUpKnownPlace(true, EAHAwarenessState::Unaware, EAHAwarenessState::Unaware));
+	TestFalse(TEXT("Nor does somebody new after it had been suspicious of another"),
+		GivesUpKnownPlace(false, EAHAwarenessState::Suspicious, EAHAwarenessState::Unaware));
+	TestTrue(TEXT("One it had noticed and lost again is given up"),
+		GivesUpKnownPlace(true, EAHAwarenessState::Suspicious, EAHAwarenessState::Unaware));
+	TestTrue(TEXT("So is one it had been fighting"),
+		GivesUpKnownPlace(true, EAHAwarenessState::Alert, EAHAwarenessState::Unaware));
+	TestFalse(TEXT("It goes on looking while it is suspicious"),
+		GivesUpKnownPlace(true, EAHAwarenessState::Alert, EAHAwarenessState::Suspicious));
+	return true;
+}
+
 #endif

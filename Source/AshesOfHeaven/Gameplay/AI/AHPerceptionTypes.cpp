@@ -71,4 +71,18 @@ namespace AHPerception
 		}
 		return Awareness >= Tuning.SuspiciousThreshold ? EAHAwarenessState::Suspicious : EAHAwarenessState::Unaware;
 	}
+
+	float AttentionRank(float DistanceSquared, float SightRange, bool bIsPlayer, bool bInPlainSight)
+	{
+		constexpr float PlayerBias = 0.35f;
+		const float Near = DistanceSquared * (bIsPlayer ? PlayerBias : 1.0f);
+		// Nobody within sight range is further than the range itself, so this puts every unseen
+		// one behind every seen one.
+		return bInPlainSight ? Near : Near + FMath::Square(SightRange);
+	}
+
+	bool GivesUpKnownPlace(bool bSameCandidate, EAHAwarenessState Before, EAHAwarenessState After)
+	{
+		return bSameCandidate && Before != EAHAwarenessState::Unaware && After == EAHAwarenessState::Unaware;
+	}
 }
