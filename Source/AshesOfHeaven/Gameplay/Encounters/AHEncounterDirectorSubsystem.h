@@ -9,6 +9,7 @@
 class AAHCombatantCharacter;
 class UAHEncounterDefinition;
 class UAHEnemyDefinition;
+class UEnvQuery;
 struct FEnvQueryResult;
 struct FStreamableHandle;
 
@@ -109,6 +110,10 @@ public:
 	static bool ShouldTriggerForceRemaining(int32 ActiveEnemies, int32 OpeningForceSize, float RemainingRatio);
 	static bool IsQueryResultUsable(bool bSuccessful, int32 LocationCount);
 	static bool IsArchetypeAvailable(const UAHEnemyDefinition* Archetype);
+	/** A copy of the authored spawn query that leaves the question of free space to FindStandingPlace. */
+	static UEnvQuery* MakePlacementQuery(const UEnvQuery& Authored, UObject* Outer);
+	/** Where the middle of a body is when it stands on the ground at a navigation point. False when it does not fit there. */
+	static bool FindStandingPlace(const UWorld& World, const FVector& NavLocation, const AActor* Ignored, FVector& OutCenter);
 	/** The most dangerous enemy that can appear, for a slot whose own enemy is not installed. */
 	static UAHEnemyDefinition* FindStandIn(TConstArrayView<UAHEnemyDefinition*> Archetypes);
 	static bool ShouldCompleteEncounter(const UAHEncounterDefinition& Definition, int32 PhaseIndex, bool bPhasePlanComplete, int32 ActiveEnemies, bool bObjectiveComplete, const TSet<FName>& TriggeredScripts);
@@ -157,6 +162,13 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UAHEncounterDefinition> ActiveDefinition;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UEnvQuery> PlacementQuery;
+
+	/** The authored query PlacementQuery was made from. */
+	UPROPERTY(Transient)
+	TObjectPtr<UEnvQuery> PlacementQuerySource;
 
 	UPROPERTY(Transient)
 	TMap<FPrimaryAssetId, TObjectPtr<UAHEnemyDefinition>> LoadedArchetypes;

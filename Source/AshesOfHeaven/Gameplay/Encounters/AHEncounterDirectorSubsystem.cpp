@@ -17,7 +17,10 @@
 #include "Engine/StreamableManager.h"
 #include "EnvironmentQuery/EnvQuery.h"
 #include "EnvironmentQuery/EnvQueryManager.h"
+#include "EnvironmentQuery/EnvQueryOption.h"
+#include "EnvironmentQuery/EnvQueryTest.h"
 #include "EnvironmentQuery/EnvQueryTypes.h"
+#include "EnvironmentQuery/Tests/EnvQueryTest_Overlap.h"
 #include "GameFramework/Pawn.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
@@ -67,6 +70,14 @@ namespace
 
 	constexpr float SpawnRetryDelay = 0.75f;
 	constexpr float SpawnCadence = 0.20f;
+
+	constexpr float SpawnBodyRadius = 42.0f;
+	constexpr float SpawnBodyHalfHeight = 96.0f;
+	/** How far the ground may lie above its navigation point: as much as a body can step up. */
+	constexpr float GroundAboveNavigation = 45.0f;
+	constexpr float GroundBelowNavigation = 30.0f;
+	/** A body set down exactly on the ground counts as touching it. */
+	constexpr float SpawnGroundClearance = 2.0f;
 }
 
 void UAHEncounterDirectorSubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -512,7 +523,12 @@ void UAHEncounterDirectorSubsystem::BeginSpawnQuery(const FPendingSpawn& Spawn)
 	bPlatformQuerySlotHeld = true;
 	bQueryPending = true;
 	const int32 ThisRequest = RequestSerial;
-	FEnvQueryRequest QueryRequest(ActiveDefinition->SpawnQuery, QueryOwner);
+	if (!PlacementQuery || PlacementQuerySource != ActiveDefinition->SpawnQuery)
+	{
+		PlacementQuerySource = ActiveDefinition->SpawnQuery;
+		PlacementQuery = MakePlacementQuery(*PlacementQuerySource, this);
+	}
+	FEnvQueryRequest QueryRequest(PlacementQuery, QueryOwner);
 	for (const TPair<FName, float>& Parameter : ActiveDefinition->SpawnQueryFloatParams)
 	{
 		QueryRequest.SetFloatParam(Parameter.Key, Parameter.Value);
@@ -597,6 +613,49 @@ const FAHEncounterSpawnRegion* UAHEncounterDirectorSubsystem::FindContainingRegi
 	return nullptr;
 }
 
+UEnvQuery* UAHEncounterDirectorSubsystem::MakePlacementQuery(const UEnvQuery& Authored, UObject* Outer)
+{
+	// The query manager tells its queries apart by name, so the copy needs one of its own.
+	UEnvQuery* Query = DuplicateObject<UEnvQuery>(&Authored, Outer, MakeUniqueObjectName(Outer, UEnvQuery::StaticClass(), TEXT("AH_EncounterPlacement")));
+	// The authored test puts a box 1.6 m wide on the navigation point. Since the scenery is solid it
+	// always stuck in a platform, a rail or a bench of the station, and the first attack of level 1
+	// never came. Free space is tested with a standing body instead.
+	for (UEnvQueryOption* Option : Query->GetOptionsMutable())
+	{
+		if (Option)
+		{
+			Option->Tests.RemoveAll([](const UEnvQueryTest* Test) { return Test && Test->IsA<UEnvQueryTest_Overlap>(); });
+		}
+	}
+	return Query;
+}
+
+bool UAHEncounterDirectorSubsystem::FindStandingPlace(const UWorld& World, const FVector& NavLocation, const AActor* Ignored, FVector& OutCenter)
+{
+	OutCenter = FVector::ZeroVector;
+	// Navigation is built from the plain collision floor. The solid street and the platforms of the
+	// station lie up to 28 cm above it, so the height of a navigation point is not the height of the
+	// ground. Let a body down and see where it comes to stand.
+	const FVector Middle = NavLocation + FVector(0.0f, 0.0f, SpawnBodyHalfHeight);
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(AHEncounterSpawnGround), false, Ignored);
+	FHitResult Ground;
+	if (!World.SweepSingleByChannel(
+			Ground,
+			Middle + FVector(0.0f, 0.0f, GroundAboveNavigation),
+			Middle - FVector(0.0f, 0.0f, GroundBelowNavigation),
+			FQuat::Identity,
+			ECC_Pawn,
+			FCollisionShape::MakeCapsule(SpawnBodyRadius, SpawnBodyHalfHeight),
+			Params)
+		|| Ground.bStartPenetrating
+		|| Ground.ImpactNormal.Z < 0.7f)
+	{
+		return false;
+	}
+	OutCenter = Ground.Location + FVector(0.0f, 0.0f, SpawnGroundClearance);
+	return true;
+}
+
 bool UAHEncounterDirectorSubsystem::TryResolveSafeSpawnLocation(
 	const FVector& QueryLocation,
 	const TArray<FName>& RegionRestriction,
@@ -620,10 +679,8 @@ bool UAHEncounterDirectorSubsystem::TryResolveSafeSpawnLocation(
 	{
 		return false;
 	}
-	// EQS/nav locations lie on the walkable floor. Character origins sit at capsule center;
-	// testing or spawning the raw point embeds the capsule in the floor and rejects every item.
-	const FVector SpawnLocation = Projected.Location + FVector(0.0f, 0.0f, 96.0f);
-	if (!FindContainingRegion(SpawnLocation, RegionRestriction))
+	FVector SpawnLocation;
+	if (!FindStandingPlace(*GetWorld(), Projected.Location, Player, SpawnLocation) || !FindContainingRegion(SpawnLocation, RegionRestriction))
 	{
 		return false;
 	}
@@ -634,7 +691,7 @@ bool UAHEncounterDirectorSubsystem::TryResolveSafeSpawnLocation(
 	}
 
 	FCollisionQueryParams CollisionParams(SCENE_QUERY_STAT(AHEncounterSpawnCollision), false, Player);
-	if (GetWorld()->OverlapBlockingTestByChannel(SpawnLocation, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(42.0f, 96.0f), CollisionParams))
+	if (GetWorld()->OverlapBlockingTestByChannel(SpawnLocation, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(SpawnBodyRadius, SpawnBodyHalfHeight), CollisionParams))
 	{
 		return false;
 	}
