@@ -16,15 +16,24 @@ jobs:
     timeout-minutes: 300
     strategy:
       fail-fast: false
-      # Filmed already: every other shot in film-shot.sh.
+      # Does the full renderer (shader model 6: Nanite, virtual shadow maps) run on a processor, and how does darkness look?
       matrix:
         include:
-          - {shot: other2}
+          - {shot: squad, preview: look, shaders: 6, as: six-squad}
+          - {shot: squad, preview: look, shaders: 6, quality: 4, as: six-squad-cinematic}
+          - {shot: squad, preview: look, shaders: 6, as: six-squad-dark, try: 'r.SkylightIntensityMultiplier 0.04;ShowFlag.DirectionalLights 0'}
+          - {shot: converted, preview: look, shaders: 6, as: six-converted-dark, try: 'r.SkylightIntensityMultiplier 0.04;ShowFlag.DirectionalLights 0'}
+          - {shot: hall, preview: look, shaders: 6, as: six-hall}
+          - {shot: face, preview: look, shaders: 6, as: six-face-dark, try: 'r.SkylightIntensityMultiplier 0.04;ShowFlag.DirectionalLights 0'}
+          - {shot: squadfight, preview: fight, shaders: 6, game: '53168318763', as: six-squadfight-dark, try: 'r.SkylightIntensityMultiplier 0.04;ShowFlag.DirectionalLights 0'}
+          - {shot: charge, preview: fight, as: five-charge-dark, try: 'r.SkylightIntensityMultiplier 0.04;ShowFlag.DirectionalLights 0'}
     name: film ${{ matrix.as || matrix.shot }}
     env:
       GAME_RUN: ${{ matrix.game || '53138020594' }}
       PREVIEW: ${{ matrix.preview }}
       TRY: ${{ matrix.try }}
+      SHADERS: ${{ matrix.shaders || '5' }}
+      QUALITY: ${{ matrix.quality || '3' }}
     steps:
       - uses: actions/checkout@v7
         with:

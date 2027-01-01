@@ -13,6 +13,7 @@ mkdir -p "$3"; OUT="$(cd "$3" && pwd)"
 case "${PREVIEW:-}" in
   scene) WIDTH=1280 HEIGHT=720 QUALITY=2 RATE=8 ;;
   fight) WIDTH=1280 HEIGHT=720 QUALITY=2 ;;
+  look) RATE=4 ;;  # full size and quality, only a few pictures
 esac
 WIDTH="${WIDTH:-2560}" HEIGHT="${HEIGHT:-1440}" QUALITY="${QUALITY:-3}" RATE="${RATE:-24}" post="$QUALITY" extra=()
 
@@ -100,7 +101,7 @@ driver="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' 2>/dev/null | head 
 export VK_DRIVER_FILES="$driver" VK_ICD_FILENAMES="$driver"
 
 chmod +x "$GAME/AshesOfHeaven/Binaries/Linux/AshesOfHeaven"
-"$GAME/AshesOfHeaven/Binaries/Linux/AshesOfHeaven" AshesOfHeaven -vulkan -sm5 -AllowCPUDevices -RenderOffscreen -ForceRes \
+"$GAME/AshesOfHeaven/Binaries/Linux/AshesOfHeaven" AshesOfHeaven -vulkan "-sm${SHADERS:-5}" -AllowCPUDevices -RenderOffscreen -ForceRes \
   -unattended -nosound -nosplash "-ResX=$WIDTH" "-ResY=$HEIGHT" "-dpcvars=$settings" -saveddirsuffix=film -benchmark "-fps=$RATE" \
   "${movie[@]}" -csvCaptureFrames=100000 "-csvExecCmds=$commands" -stdout -FullStdOutLogOutput "${game[@]}" "${extra[@]}" >"$OUT/$SHOT.log" 2>&1 &
 pid=$!
