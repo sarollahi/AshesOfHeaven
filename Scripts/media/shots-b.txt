@@ -84,7 +84,7 @@ light at=605,325,120 color=F0DCC8 cd=10 radius=500 size=30 shadow=0
 
 # eye: his eye opens when somebody says his name
 shot Shelter
-camera at=-846,-137,125.4 to=-841,-137,125.2 look=-790,-136.2,124.4 lens=19 lensto=15.5 stop=0 hand=0.2
+camera at=-846,-135.4,126.1 to=-841,-135.4,125.9 look=-790,-134.6,125.1 lens=24 lensto=20 stop=0 hand=0.2
 person Lucian at=-782,-134,-50 yaw=178 anim=Idle blink=1
 mood of=0 at=1.0 over=0.09 blink=0 wide=0.55
 light at=-850,-200,140 color=A8D8EC cd=10 radius=300 size=14

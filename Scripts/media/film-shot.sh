@@ -34,8 +34,11 @@ stills() { # <picture>...
 scene() { # <level whose ending is replaced> <pictures> [stage file]
   frames=$(( $2 * RATE / 24 )); game=(-MenuCapture=Endings "-EndingOnly=$1" "-StageFile=$HERE/${3:-trailer-shots.txt}")
 }
-portrait() { # a scene near a face: the finest blur behind it leaves magenta specks on a processor
+portrait() { # a scene with bare skin
   scene "$@"; (( post > 2 )) && post=2
+  # On a processor the engine's fine pass for light inside skin leaves glowing green and magenta
+  # specks. The simpler one does not, and looks the same.
+  commands+=",3:r.SSS.Burley.Quality 0,3:r.SSS.Filter 0"
   extra+=(-notexturestreaming)  # the skin is sharp from the first picture
 }
 battle() { frames="$1"; game=(-NoFrontEnd -ArtTarget=Battle); }
@@ -52,6 +55,7 @@ case "$SHOT" in
   plead) portrait 4 157 shots-a.txt ;;
   terminal) portrait 5 190 shots-a.txt ;;
   other) portrait 6 166 shots-a.txt ;;
+  other2) portrait 6 166 shots-c.txt ;;
   people) portrait 1 162 shots-b.txt ;;
   remembers) portrait 2 162 shots-b.txt ;;
   maya) portrait 5 125 shots-b.txt ;;
