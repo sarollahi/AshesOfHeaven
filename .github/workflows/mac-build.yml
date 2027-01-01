@@ -131,7 +131,8 @@ jobs:
     name: Make the disk image
     needs: build
     runs-on: macos-15
-    environment: ${{ github.ref == 'refs/heads/main' && 'apple' || '' }}
+    # Only these branches may use the certificate. The others make an image that is not signed.
+    environment: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/windows-and-mac-releases') && 'apple' || '' }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
@@ -152,9 +153,9 @@ jobs:
           APPLE_NOTARY_KEY: ${{ secrets.APPLE_NOTARY_KEY }}
           APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
           APPLE_NOTARY_ISSUER: ${{ secrets.APPLE_NOTARY_ISSUER }}
-          NEEDED: ${{ github.ref == 'refs/heads/main' }}
+          NEEDED: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/windows-and-mac-releases') }}
         run: |
-          [[ "$NEEDED" != true || -n "$APPLE_CERTIFICATE" ]] || { echo "::error::The keys for Apple did not arrive, and no release goes out unsigned."; exit 1; }
+          [[ "$NEEDED" != true || -n "$APPLE_CERTIFICATE" ]] || { echo "::error::The keys for Apple did not arrive, and here the game has to be signed."; exit 1; }
           Scripts/mac/signing-keychain.sh
       - name: Make the disk image
         env:

@@ -19,7 +19,7 @@ jobs:
   installer:
     runs-on: macos-15
     # Only these branches may use the certificate. The others try it without.
-    environment: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/windows-and-mac') && 'apple' || '' }}
+    environment: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/windows-and-mac-releases') && 'apple' || '' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
