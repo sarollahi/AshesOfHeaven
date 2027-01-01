@@ -20,11 +20,10 @@ jobs:
       matrix:
         include:
           - {shot: squad, preview: look, shaders: 6, as: six-squad}
-          - {shot: squad, preview: look, shaders: 6, as: six-squad-dark, try: 'r.SkylightIntensityMultiplier 0.04;ShowFlag.DirectionalLights 0'}
+          - {shot: squad, preview: look, shaders: 6, system: '26.04', as: six-squad-2604}
           - {shot: converted, preview: look, shaders: 6, as: six-converted-dark, try: 'r.SkylightIntensityMultiplier 0.04;ShowFlag.DirectionalLights 0'}
           - {shot: hall, preview: look, shaders: 6, as: six-hall}
-          - {shot: squadfight, preview: fight, shaders: 6, game: '53168318763', as: six-squadfight, try: ''}
-          - {shot: squad, preview: look, as: five-squad}
+          - {shot: charge, preview: fight, shaders: 6, as: six-charge}
     name: film ${{ matrix.as || matrix.shot }}
     env:
       GAME_RUN: ${{ matrix.game || '53138020594' }}
@@ -45,9 +44,18 @@ jobs:
       - name: Unpack the game
         run: |
           mkdir game && tar --zstd -xf download/AshesOfHeaven-Linux.tar.zst -C game && rm -r download
-          sudo apt-get update -qq && sudo apt-get install -y -qq mesa-vulkan-drivers ffmpeg xvfb >/dev/null
+          ldd --version | head -1; free -g | head -2
       - name: Film
-        run: xvfb-run -a bash Scripts/media/film-shot.sh "${{ matrix.shot }}" game film
+        # The full renderer crashes in the older graphics driver that comes with the machine, so this
+        # uses a newer Ubuntu. The engine does not run as root.
+        run: |
+          mkdir -p film && docker run --rm --shm-size=2g -v "$PWD:/work" -w /work -e PREVIEW -e TRY -e SHADERS -e QUALITY \
+            "ubuntu:${{ matrix.system || '26.10' }}" bash -c '
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update -qq && apt-get install -y -qq mesa-vulkan-drivers ffmpeg xvfb xauth procps libasound2t64 libnss3 >/dev/null
+              dpkg-query -W -f "\${Package} \${Version}\n" mesa-vulkan-drivers
+              id 1001 >/dev/null 2>&1 || useradd -m -u 1001 film
+              exec runuser -u "$(id -nu 1001)" -- env HOME=/tmp xvfb-run -a bash Scripts/media/film-shot.sh "$0" game film' "${{ matrix.shot }}"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
