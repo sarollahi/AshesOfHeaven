@@ -30,6 +30,7 @@ def split(uv, isl, bad, p3, real, area, A, B, turns=12):
         side = np.cross(nm, np.where(np.abs(nm[:, 2:]) < .9, (0, 0, 1.), (1., 0, 0))); side /= np.linalg.norm(side, axis=1, keepdims=True) + 1e-12; up = np.cross(nm, side)
         flat = np.stack(((p3 * side[isl][:, None]).sum(2), (p3 * up[isl][:, None]).sum(2)), 2); deep = (p3.mean(1) * nm[isl]).sum(1); away = flatten & ((real * nm[isl]).sum(1) < .05); i = np.nonzero(flatten & ~away)[0]
         if len(i): f, g = pairs(flat[i], isl[i]); f, g = i[f], i[g]; away[np.where(deep[f] < deep[g], f, g)] = True
+        for _ in range(3): near = np.bincount(A, away[B], len(away)) + np.bincount(B, away[A], len(away)); away = flatten & np.where(away, near >= 1.5, near >= 1.5)          # whole areas move, not single triangles: a crumb that stays folded is smaller than a pore, a patch of its own would be a seam
         print("  split", turn, "patches", k, "moved out", int(away.sum()), flush=True)
         if not away.any() or turn == turns - 1: break
         isl = joined(isl * 2 + away, A, B)

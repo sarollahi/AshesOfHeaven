@@ -13,7 +13,8 @@ with tempfile.TemporaryDirectory(dir=folder) as t:
         for k in ("color", "normal", "orm"): os.symlink(f"{folder}/maps/{s}-{k}.png", f"{t}/{s}_{k}.png")
         size[s] = Image.open(f"{t}/{s}_color.png").width; Image.new("RGB", (16, 16)).save(f"{t}/{s}_glow.png")
     for k, c in (("color", (0, 0, 0)), ("normal", (128, 128, 255)), ("orm", (255, 110, 0)), ("glow", (255, 255, 255))): Image.new("RGB", (64, 64), c).save(f"{t}/glow_{k}.png")          # one even light needs no more
-    subprocess.run([sys.executable, "-I", f"{kit}/../../give.py", t, "", GAME, out, *[f"{s}={w}" for s, w in size.items()], "glow=64"], check=True)
+    bigger = "import sys, runpy; from PIL import ImageFile; ImageFile.MAXBLOCK = 2 ** 27; del sys.argv[0]; runpy.run_path(sys.argv[0], run_name='__main__')"          # fine-grained pictures need more room while they are packed
+    subprocess.run([sys.executable, "-I", "-c", bigger, f"{kit}/../../give.py", t, "", GAME, out, *[f"{s}={w}" for s, w in size.items()], "glow=64"], check=True)
 info = dict(name=GAME, **numbers, clips={k: round(v / 30, 3) for k, v in clips.items()}, slots={s: {"kind": k, **({"numbers": {"Softness": .7}} if k == "skin" else {})} for s, k in slots.items()} | {"glow": {"kind": "hard", "glow": LIGHT, "numbers": {"GlowStrength": 6.0}}})
 json.dump(info, open(f"{out}/{GAME}.json", "w"), indent=1); files = [f for f in sorted(os.listdir(out)) if f != "sums.txt"]; lost = [f for f in [f"{GAME}.fbx"] + [f"{GAME}_{c}.fbx" for c in clips] if f not in files]
 with open(f"{out}/sums.txt", "w") as h: [h.write(f"{hashlib.md5(open(f'{out}/{f}', 'rb').read()).hexdigest()}  {f}\n") for f in files]

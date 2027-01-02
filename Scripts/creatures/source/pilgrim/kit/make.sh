@@ -50,8 +50,9 @@ case "$what" in
     for one in "$@"; do IFS=: read -r set slot dots <<<"$one"; ONLY="$slot" inside "$alien/skin.py" "$set" "$dots" color orm normal; done ;;
   finish)
     mkdir -p "$1"; to="$(cd "$1" && pwd)"; inside pilgrim/kit/assemble.py "$CREATURE" "$name"
-    case "$alien" in pilgrim) game=Stalker ;; crawler) game=Spider ;; giant) game=Teuthisan ;; esac
-    "$BLENDER" -b -noaudio --python-exit-code 1 "$CREATURE/$name.blend" -P ../export_creature.py -- "$game" "$to" | grep EXPORT
+    case "$alien" in pilgrim) game=Stalker extra=Prayer ;; crawler) game=Spider extra=Reveal ;; giant) game=Teuthisan extra=Reveal ;; esac
+    export_="$(mktemp --suffix=.py)"; sed "s/^CLIPS = (\(.*\))\$/CLIPS = (\1, \"$extra\")/" ../export_creature.py >"$export_"; grep -q "$extra" "$export_"          # one movement more than the others have
+    "$BLENDER" -b -noaudio --python-exit-code 1 "$CREATURE/$name.blend" -P "$export_" -- "$game" "$to" | grep EXPORT
     inside ../check_export.py "$CREATURE/$name.blend" "$game" "$to"
     mkdir -p "$alien/out"; cp "$to"/*.fbx "$alien/out/"; python3 pilgrim/kit/deliver.py "$CREATURE" "$name"; cp "$alien"/out/* "$to/" ;;
   photos) to="$1" width="$2" samples="$3"; shift 3; mkdir -p "$to"; inside pilgrim/kit/shoot.py "$CREATURE" "$name" "$(cd "$to" && pwd)" "$width" "$samples" "$@" ;;
