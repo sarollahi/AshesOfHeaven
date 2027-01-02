@@ -1,5 +1,5 @@
-"""The Hound's five movements, at 30 frames a second, worked out from a few rules: where each claw stands, where the body is, and how the face opens.
-Inside Blender: move.py  -> made/hound_moves.blend with the actions Idle, Walk, Run, Attack, Death (and one claw-slip check each)."""
+"""The Hound's movements, at 30 frames a second, worked out from a few rules: where each claw stands, where the body is, and how the face opens.
+Inside Blender: move.py  -> made/hound_moves.blend with the actions Idle, Walk, Run, Attack, Death and Reveal (and one claw-slip check each)."""
 import sys, os, time; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import bpy, math, numpy as np, body
 from mathutils import Matrix, Vector, Euler, Quaternion
@@ -138,7 +138,17 @@ def death(t, u):
     p.elbow = [[0, 0.5 * d, -0.55 * d], [0, -0.35 * d, -0.9 * d]]; p.foot = [-0.12 * d, 0.12 * d, 0.03 * d]; p.foot_pitch = 22 * d + 10 * jolt; p.toes = -16 * rest + 6 * twitch; return p
 
 
-CLIPS = dict(Idle=(4.0, idle), Walk=(1.4, walk), Run=(0.6, run), Attack=(1.3, attack), Death=(2.0, death))
+def reveal(t, u):
+    """For scenes: it sits turned away like somebody who does not answer. Slowly the closed face comes round; it listens, and then it opens."""
+    p = Pose(); breath = sin(2 * pi * t / 2.5) * keys(t, (0, 1), (2.9, 1), (3.1, 0), (5, 0)); away = keys(t, (0, 1), (1.3, 1), (2.7, 0), (5, 0)); start = keys(t, (1.20, 0), (1.27, 1), (1.45, 0.3), (1.7, 0)); wide = keys(t, (3.45, 0), (3.95, 1), (5, 1)); shake = (sin(t * 75) + sin(t * 101)) * 0.5 * keys(t, (3.05, 0), (3.20, 0.5), (3.45, 1), (4.1, 0.55), (5, 0.45))
+    p.pelvis = [-0.05 * away + 0.07 * wide, 0, -0.10 + 0.006 * breath + 0.05 * wide]; p.pelvis_turn = [0, 3 * away - 4 * wide, 0]; p.spine = [[0, 3, -4 * away], [0, 2 + 1.5 * breath, -6 * away], [0, 3 * away - 2 * breath - 4 * wide, -8 * away]]
+    p.neck = [[0, 9 * away - 3 * start + 7 - 5 * wide, -17 * away], [0, 6 * away + 5, -17 * away]]; tilt = keys(t, (2.2, 0), (2.95, 1), (3.35, 1), (3.6, 0)); p.head = [-20 * tilt + 3 * shake, 15 * away - 9 * start - 6 - 5 * wide, -22 * away + 7 * tilt + 2 * shake]
+    f = keys(t, (3.05, 0), (3.18, 11), (3.32, 5), (3.72, 62), (4.0, 76), (4.5, 70), (5, 74)); p.face = [f + 2 * shake, f - 2 * shake]
+    for i in (0, 1): p.shoulder[i] = [0, 0, 0.006 * breath + 0.02 * away]; tap = keys(t, (2.75 + i * 0.16, 0), (2.82 + i * 0.16, 1), (2.95 + i * 0.16, 0)); p.claw[i] = -26 * tap - 10 * wide; p.hand[i] = [0.02, 0.07 * (1, -1)[i], 0]; p.elbow[i] = [-0.05, (1.15 - 0.85 * wide) * (1, -1)[i], -0.30 * (1 - wide)]
+    return p
+
+
+CLIPS = dict(Idle=(4.0, idle), Walk=(1.4, walk), Run=(0.6, run), Attack=(1.3, attack), Death=(2.0, death), Reveal=(5.0, reveal))
 if __name__ == "__main__":
     t0 = time.time(); bpy.ops.wm.open_mainfile(filepath=os.path.join(MADE, "hound.blend")); b = Body(bpy.data.objects["Hound"]); bpy.context.scene.render.fps = FPS
     for n, (s, r) in CLIPS.items(): b.clip(n, s, r)

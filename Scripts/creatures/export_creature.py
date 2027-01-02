@@ -24,6 +24,8 @@ bodies = [o for o in bpy.data.objects if o.type == "MESH" and any(m.type == "ARM
 for clip in CLIPS:
     if clip not in bpy.data.actions:
         raise SystemExit("no movement called " + clip)
+# Some can do more than every creature has to, for the scenes of the story.
+CLIPS += tuple(sorted(a.name for a in bpy.data.actions if a.use_fake_user and a.name not in CLIPS))
 
 
 def curves(action):
