@@ -73,10 +73,15 @@ game = lambda p: np.stack((p[:, 1], p[:, 0], p[:, 2]), 1)
 pack = lambda a, k: base64.b64encode(np.ascontiguousarray(a, dtype=k).tobytes()).decode()
 
 
+def single(t):
+    """Without the leaves of two triangles back to back that thinning a mesh can leave: they show nothing and have no direction."""
+    _, back, n = np.unique(np.sort(t, 1), axis=0, return_inverse=True, return_counts=True); return n[back.ravel()] == 1
+
+
 def write(name, names, parts):
     out = {k: [] for k in ("v", "n", "uv", "t", "m", "wi", "ww")}; moves = {m: dict(i=[], d=[], n=[]) for m in act.MOVES}; slots, looks, count = [], {}, 0
     for p in parts:
-        slot, a, v, w, mv = p[:5]; n = p[5] if len(p) > 5 and p[5] is not None else normals(v, a["t"]); src, uv, t = split(a["t"], a["uv"]); slots.append(slot); i, s = best4(w[src]); out["v"].append(game(v[src]) * 100); out["n"].append(game(n[src])); out["uv"].append(np.stack((uv[:, 0], 1 - uv[:, 1]), 1)); out["t"].append(t + count); out["m"].append(np.full(len(t), len(slots) - 1)); out["wi"].append(i); out["ww"].append(s)
+        slot, a, v, w, mv = p[:5]; a = dict(t=a["t"][(ok := single(a["t"]))], uv=a["uv"][ok]); n = p[5] if len(p) > 5 and p[5] is not None else normals(v, a["t"]); src, uv, t = split(a["t"], a["uv"]); slots.append(slot); i, s = best4(w[src]); out["v"].append(game(v[src]) * 100); out["n"].append(game(n[src])); out["uv"].append(np.stack((uv[:, 0], 1 - uv[:, 1]), 1)); out["t"].append(t + count); out["m"].append(np.full(len(t), len(slots) - 1)); out["wi"].append(i); out["ww"].append(s)
         for m, q in (mv or {}).items():
             by = (q - v)[src]; far = np.nonzero(np.linalg.norm(by, axis=1) > 0.00004)[0]
             if len(far): moves[m]["i"].append(far + count); moves[m]["d"].append(game(by[far]) * 100); moves[m]["n"].append(game((normals(q, a["t"]) - normals(v, a["t"]))[src][far]))

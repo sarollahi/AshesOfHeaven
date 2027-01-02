@@ -4,10 +4,17 @@ import numpy as np, peek
 from skin import N, ridge, step, mix, C, warp, cells, grain, wrinkles, vessels, spots, scars, near_line
 mix = lambda a, b, t: a + (b - a) * (np.asarray(t, np.float32)[:, None] if np.ndim(t) else t)              # one amount for all points is fine too
 from heads import EYE, rims
+from face import EAR, EAR_U, EAR_W, EAR_N
 E3 = lambda *a: np.array(a, np.float32)
 TONE = dict(Lucian=(C(0.455, 0.285, 0.205), C(0.36, 0.145, 0.105)), Maya=(C(0.520, 0.335, 0.235), C(0.47, 0.185, 0.130)), Ivo=(C(0.590, 0.400, 0.310), C(0.55, 0.215, 0.165)), Sael=(C(0.540, 0.370, 0.290), C(0.46, 0.185, 0.145)),
             Survivor=(C(0.560, 0.392, 0.312), C(0.47, 0.195, 0.155)), WalkerMan=(C(0.128, 0.068, 0.041), C(0.150, 0.050, 0.038)), WalkerWoman=(C(0.500, 0.330, 0.222), C(0.455, 0.185, 0.130)))
 HAIR = dict(Lucian=C(0.016, 0.012, 0.010), Maya=C(0.040, 0.022, 0.014), Ivo=C(0.090, 0.055, 0.030), Sael=C(0.34, 0.33, 0.32), Survivor=C(0.42, 0.41, 0.395), WalkerMan=C(0.010, 0.009, 0.009), WalkerWoman=C(0.014, 0.011, 0.010))
+
+
+def pores(l, much):
+    """Small holes, no two alike, in skin that is a little uneven; no cracks between them."""
+    a, _ = cells(warp(l, 0.006, 0.0008, 61), 0.00120, 62); b, _ = cells(warp(l, 0.005, 0.0006, 64), 0.00205, 65); deep = np.clip(0.55 + 0.9 * N(l, 0.0040, 63), 0, 1.4)
+    return much * (-np.exp(-(a / 0.20) ** 2) * 0.000060 * deep - np.exp(-(b / 0.15) ** 2) * 0.000105 * deep + N(l, 0.0017, 66) * 0.000034 + N(l, 0.0042, 67) * 0.000060)
 
 
 class Face:
@@ -16,8 +23,8 @@ class Face:
 
     def ear(s, l):
         """Where the ears are: skin, never scalp."""
-        x, z, ay = l[:, 0] + 0.105, l[:, 2] + 0.006, np.abs(l[:, 1]) - s.at["ear"][1]; round_ = np.sqrt((x / 0.0200) ** 2 + ((z - 0.002) / 0.0360) ** 2); core = np.sqrt(((x - 0.001) / 0.0140) ** 2 + ((z - 0.001) / 0.0240) ** 2)
-        return np.maximum(step(0.0005, 0.0017, s.form.distance(l[:, 0], l[:, 1], l[:, 2])) * step(1.08, 0.98, round_), step(1.02, 0.90, core) * (ay > 0.050)) * (ay > 0.045)
+        q = l * E3(1, 0, 1) + np.abs(l[:, 1])[:, None] * E3(0, 1, 0) - E3(*(EAR + s.at["ear"])); u, w, n = q @ np.float32(EAR_U), q @ np.float32(EAR_W), q @ np.float32(EAR_N); round_ = np.sqrt(((u - 0.0135) / 0.0190) ** 2 + ((w - 0.0005) / 0.0360) ** 2)
+        return step(1.08, 0.98, round_) * np.maximum(step(0.0004, 0.0016, s.form.distance(l[:, 0], l[:, 1], l[:, 2])), step(-0.0050, -0.0020, n) * step(0.95, 0.80, round_)) * (np.abs(l[:, 1]) > 0.045)
 
     def again(s, l):
         """What an older picture had wrong: hair colour on the ears, eyes and lips on the back of the head."""
@@ -30,19 +37,19 @@ class Face:
         line = 0.066 - 9.0 * np.maximum(ay - 0.030, 0) ** 2 * 3.5 - 0.35 * np.maximum(-0.050 - x, 0) + 0.005 * N(l, 0.012, 40); hair = np.where(x > -0.075, step(-0.007, 0.006, z - line), step(0.012, -0.004, x + 0.073) * step(-0.052, -0.030, z + 0.35 * np.maximum(-0.09 - x, 0)))
         ear = s.ear(l); hair = hair * (1 - ear); front = step(-0.078, -0.060, x)
         brow = front * np.exp(-((z - (0.0175 + 0.004 * np.clip((ay - 0.016) / 0.028, 0, 1) - 0.008 * np.clip((ay - 0.040) / 0.016, 0, 1) ** 2)) / (0.0042 * (1.15 - 0.6 * np.clip((ay - 0.012) / 0.040, 0, 1)) * (0.72 if s.name in ("Maya", "Survivor", "WalkerWoman") else 1.1))) ** 2) * step(0.009, 0.014, ay) * step(0.056, 0.048, ay)
-        lips = np.exp(-(((z - mo - 0.0005 * (ay < 0.02)) / (0.0066 + 0.0016 * s.m["lips"])) ** 4)) * step(0.0255, 0.0200, ay) * (x > -0.012); beard = s.m["beard"] * step(-0.030, -0.046, z + 0.5 * (ay < 0.011) * (z > -0.05) * 0) * step(-0.100, -0.080, x) * (1 - lips); lid = (np.abs(ang) < 74) * (x > E[0]); rim = lid * np.exp(-(np.minimum(np.abs(z - up), np.abs(z - lo)) / 0.0011) ** 2)
+        lips = np.exp(-(((z - mo - 0.0005 * (ay < 0.02)) / (0.0066 + 0.0016 * s.m["lips"])) ** 4)) * step(0.0255, 0.0200, ay) * (x > -0.012); beard = s.m["beard"] * step(-0.030, -0.046, z + 0.5 * (ay < 0.011) * (z > -0.05) * 0) * step(-0.100, -0.080, x) * (1 - lips); lid = (np.abs(ang) < 74) * (x > E[0] + 0.0030) * (np.abs(ay - E[1]) < 0.0155); rim = lid * np.exp(-(np.minimum(np.abs(z - up), np.abs(z - lo)) / 0.0011) ** 2)
         return dict(inside=s.lips.inside(l) * (x > -0.065), ear=ear, front=front, ay=ay, eye=np.where(front > 0.5, eye, 9.0), hair=hair * (s.m.get("bald", 1)), brow=brow, lips=lips, beard=beard, rim=rim, up=up, mo=mo, upper=lid * step(0.0, 0.0035, z - up) * step(0.013, 0.008, z), side=side, old=s.m["age"])
 
     def relief(s, l, a):
-        z, old = l[:, 2], a["old"]; rough = 1.15 - 0.55 * a["upper"]; nose = np.exp(-(a["ay"] / 0.018) ** 2) * step(-0.052, -0.030, z) * step(0.010, -0.005, z); cheek = np.exp(-((a["ay"] - 0.034) / 0.018) ** 2 - ((z + 0.034) / 0.020) ** 2); h = grain(l, 0.00098, 1.6 * rough * (0.85 + 0.9 * nose + 0.35 * cheek) * (1 - 0.8 * a["lips"]), 3) + grain(l, 0.0019, 1.5 * (0.45 + 0.9 * nose + 0.7 * cheek) * (1 - a["lips"]) * (1 - 0.7 * a["upper"]), 7)
+        z, old = l[:, 2], a["old"]; rough = 1.15 - 0.55 * a["upper"]; nose = np.exp(-(a["ay"] / 0.018) ** 2) * step(-0.052, -0.030, z) * step(0.010, -0.005, z); cheek = np.exp(-((a["ay"] - 0.034) / 0.018) ** 2 - ((z + 0.034) / 0.020) ** 2); h = pores(l, rough * (0.60 + 1.0 * nose + 0.75 * cheek) * (1 - a["lips"])) + grain(l, 0.00085, 0.55 * (1 - 0.8 * a["lips"]), 3)
         crow = np.exp(-((a["ay"] - 0.053) / 0.0070) ** 2) * np.exp(-(z / 0.014) ** 2); under = np.exp(-((a["ay"] - 0.031) / 0.013) ** 2 - ((z + 0.0145) / 0.0055) ** 2)
         h += wrinkles(l, (0, 0, 1), 0.0098, 0.00016 + 0.00068 * old, 23, 9, 0.33) * step(0.024, 0.040, z) * step(0.085, 0.068, z) + wrinkles(l, (0, 0, 1), 0.0040, 0.00010 + 0.00060 * old, 24, 6) * crow + wrinkles(l, (0, 0.25, 1), 0.0024, 0.00012 + 0.00030 * old, 25, 6) * np.maximum(under, a["upper"]) + wrinkles(l, (0, 1, 0), 0.0025, 0.00036, 26, 8) * a["lips"] + wrinkles(l, (0, 0.8, 0.6), 0.0058, 0.00006 + 0.00026 * old, 27) * (1 - a["hair"])
-        hairs = N(l * E3(1, 1, 0.22), 0.00085, 41); h += a["beard"] * (np.exp(-(cells(l, 0.0016, 42)[0] / 0.20) ** 2) * 0.00013) + a["brow"] * np.maximum(hairs, 0) * 0.00040 + a["hair"] * hairs * 0.00018; return h
+        hairs = N(l * E3(1, 1, 0.22), 0.00085, 41); h += a["beard"] * (np.exp(-(cells(l, 0.0016, 42)[0] / 0.20) ** 2) * 0.00013) + a["brow"] * np.maximum(hairs, 0) * 0.00010 + a["hair"] * hairs * 0.00018; return h
 
     def shade(s, l, n, ao, dent, edge, h, a):
         base, red = TONE[s.name]; z, ay = l[:, 2], a["ay"]; fine = np.clip(-h / 0.00030, 0, 1); big, small = N(l, 0.030, 50), N(l, 0.0075, 51); blush = np.exp(-((ay - 0.038) / 0.017) ** 2 - ((z + 0.032) / 0.017) ** 2) + 0.9 * np.exp(-(ay / 0.014) ** 2 - ((z + 0.034) / 0.012) ** 2) + 0.9 * (np.abs(l[:, 1]) > 0.072) + 0.5 * np.exp(-(ay / 0.02) ** 2 - ((z + 0.100) / 0.012) ** 2)
         c = base * (1 + 0.07 * big + 0.06 * small + 0.07 * N(l, 0.0026, 52) + 0.05 * N(l, 0.0010, 53))[:, None]; c = mix(c, red, np.clip(0.34 * blush + 0.10 * step(0, 0.7, small + big), 0, 0.6)); c = mix(c, C(0.34, 0.225, 0.215) * (base.mean() / 0.36), np.exp(-((a["eye"] - 0.95) / 0.45) ** 2) * (0.30 + 0.28 * a["old"])); c = mix(c, C(0.42, 0.10, 0.085), step(0.2, 0.9, vessels(l, 0.0070, 0.040, 54)) * 0.16 * np.clip(blush, 0, 1)); c = mix(c, C(0.20, 0.10, 0.060), np.maximum(spots(l, 0.019, 0.13, 55), 0.55 * spots(l, 0.0062, 0.15, 56)) * (0.35 + 0.3 * a["old"]) * (1 - a["lips"]))
-        c = mix(c, red * C(0.95, 0.78, 0.86), a["lips"] * (0.62 if s.name in ("Maya", "WalkerWoman") else 0.42)); c = mix(c, C(0.42, 0.13, 0.11), a["rim"] * 0.55); c = mix(c, C(0.17, 0.155, 0.150), a["beard"] * (0.42 + 0.3 * np.exp(-(cells(l, 0.0016, 42)[0] / 0.24) ** 2))); c = c * (1 - 0.34 * fine)[:, None]; dark = HAIR[s.name]; strokes = step(-0.25, 0.35, N(l * E3(1, 1, 0.20), 0.00075, 41)); c = mix(c, dark, np.clip(a["brow"] * 1.5, 0, 1) * (0.45 + 0.55 * strokes) * 0.93); c = mix(c, dark * 1.2, a["hair"] * 0.985); c = mix(c, c * 0.45, np.clip(step(0.9, 0.3, dent) * 0.5, 0, 1))
+        c = mix(c, red * C(0.95, 0.78, 0.86), a["lips"] * (0.62 if s.name in ("Maya", "WalkerWoman") else 0.42)); c = mix(c, C(0.42, 0.13, 0.11), a["rim"] * 0.55); c = mix(c, C(0.17, 0.155, 0.150), a["beard"] * (0.42 + 0.3 * np.exp(-(cells(l, 0.0016, 42)[0] / 0.24) ** 2))); c = c * (1 - 0.34 * fine)[:, None]; dark = HAIR[s.name]; strokes = step(-0.25, 0.35, N(l * E3(1, 1, 0.20), 0.00075, 41)); c = mix(c, dark, np.clip(a["brow"], 0, 1) * (0.25 + 0.30 * strokes)); c = mix(c, dark * 1.2, a["hair"] * 0.985); c = mix(c, c * 0.45, np.clip(step(0.9, 0.3, dent) * 0.5, 0, 1))
         rough = 0.44 + 0.07 * small + 0.09 * N(l, 0.0019, 58) + 0.12 * fine - 0.12 * np.exp(-(ay / 0.016) ** 2) * (z > -0.055) - 0.12 * a["lips"] - 0.22 * a["rim"]
         if s.name == "Lucian": c, rough = s.warpaint(l, a, c, rough, fine, small)
         w = a["inside"]; c = mix(c, C(0.27, 0.060, 0.055) * (1 + 0.35 * small + 0.25 * N(l, 0.0022, 57))[:, None], w); rough = rough * (1 - w) + 0.20 * w; return c * (0.70 + 0.30 * ao)[:, None], np.clip(rough, 0.1, 0.9), np.zeros(len(l)), np.zeros(len(l))

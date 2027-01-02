@@ -2,7 +2,7 @@
 import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import numpy as np, face, heads
 from skin import step
-MOVES = ("Blink", "Wide", "BrowsDown", "BrowsWorry", "JawOpen", "Smile", "Frown", "Press", "Round", "LookSide", "LookUp"); HALF = 0.0011; HINGE = np.array((-0.082, 0, -0.024))
+MOVES = ("Blink", "Wide", "BrowsDown", "BrowsWorry", "JawOpen", "Smile", "Frown", "Press", "Round", "LookSide", "LookUp"); HALF = 0.00062; HINGE = np.array((-0.082, 0, -0.024))
 
 
 class Lips:

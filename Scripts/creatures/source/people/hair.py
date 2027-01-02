@@ -57,8 +57,12 @@ def grow(name):
     K = s.get("points", K); L = finer(L, K); e = np.diff(L, axis=1); e /= np.linalg.norm(e, axis=2, keepdims=True) + 1e-9; bend = np.degrees(np.arccos(np.clip((e[:, 1:] * e[:, :-1]).sum(2), -1, 1))).max(1); wild = bend > 50
     if s.get("long", (0,))[0] > 0.2: wild |= (e[:, K // 2:, 2] > -0.35).mean(1) > 0.25                                                                # long hair hangs; what stands out sideways goes
     print("HAIR", name, "largest bend", np.percentile(bend, (50, 90, 100)).round(1), "left out", int(wild.sum()), flush=True); L, root, layer = L[~wild], root[~wild], layer[~wild]; m = len(L)
-    T = np.gradient(L, axis=1); T /= np.linalg.norm(T, axis=2, keepdims=True) + 1e-9; flat = L.reshape(-1, 3); N_ = push(flat).reshape(L.shape); far = np.clip(dist(flat).reshape(L.shape[:2]) / 0.03, 0, 1)[..., None]; out = L - np.array((-0.085, 0, 0))[None, None]; out[..., 2] = 0; out /= np.linalg.norm(out, axis=2, keepdims=True) + 1e-9; N_ = N_ * (1 - far) + out * far
-    B = np.cross(T, N_); B /= np.linalg.norm(B, axis=2, keepdims=True) + 1e-9; twist = rng.uniform(-0.45, 0.45, m)[:, None, None]; B = B * np.cos(twist) + N_ * np.sin(twist); u = np.linspace(0, 1, K); wide = s["width"] * rng.uniform(0.7, 1.25, m)[:, None] * np.interp(u, (0, 0.1, 0.7, 1), (0.30, 1, 0.95, 0.30) if "knot" not in s else (0.35, 1, 0.9, 0.5))[None]; bow = N_ * (wide * 0.16)[..., None]
+    thin = np.ones(len(L))                                                            # along the forehead: finer, shorter-rooted hairs before the locks
+    r0 = L[:, 0]; edge = (r0[:, 0] > -0.090) & (r0[:, 2] < s["line"] - 31 * np.maximum(np.abs(r0[:, 1]) - 0.030, 0) ** 2 - 0.35 * np.maximum(-0.050 - r0[:, 0], 0) + 0.013); pick = np.repeat(np.nonzero(edge)[0], 5); w = np.linspace(0, 1, K)[None, :, None]
+    fore = np.stack((np.full(len(pick), 0.35), np.sign(r0[pick, 1]) * 0.35, np.full(len(pick), -0.85)), 1) * rng.uniform(0.000, 0.0085, len(pick))[:, None] + rng.normal(0, 0.0030, (len(pick), 3)); M_ = L[pick] + fore[:, None] * (1 - w) ** 1.6 + rng.normal(0, 0.0012, (len(pick), 1, 3)) * w
+    q = M_.reshape(-1, 3); q = q + push(q) * np.clip(np.repeat(rng.uniform(0.0004, 0.0025, len(pick)), K) - dist(q), -0.004, 0.02)[:, None] * np.repeat((np.linspace(1, 0, K)[None] ** 0.5), len(pick), 0).ravel()[:, None]; M_ = soft(q.reshape(M_.shape), 2, True)
+    L = np.concatenate((L, M_)); thin = np.concatenate((thin, rng.uniform(0.16, 0.34, len(M_)))); m = len(L); T = np.gradient(L, axis=1); T /= np.linalg.norm(T, axis=2, keepdims=True) + 1e-9; flat = L.reshape(-1, 3); N_ = push(flat).reshape(L.shape); far = np.clip(dist(flat).reshape(L.shape[:2]) / 0.03, 0, 1)[..., None]; out = L - np.array((-0.085, 0, 0))[None, None]; out[..., 2] = 0; out /= np.linalg.norm(out, axis=2, keepdims=True) + 1e-9; N_ = N_ * (1 - far) + out * far
+    B = np.cross(T, N_); B /= np.linalg.norm(B, axis=2, keepdims=True) + 1e-9; twist = rng.uniform(-0.45, 0.45, m)[:, None, None]; B = B * np.cos(twist) + N_ * np.sin(twist); u = np.linspace(0, 1, K); wide = s["width"] * (thin * rng.uniform(0.7, 1.25, m))[:, None] * np.interp(u, (0, 0.1, 0.7, 1), (0.75, 1, 0.95, 0.30) if "knot" not in s else (0.80, 1, 0.9, 0.5))[None]; bow = N_ * (wide * 0.16)[..., None]
     rows = np.stack((L - B * wide[..., None] / 2 - bow, L, L + B * wide[..., None] / 2 - bow), 2); normal = np.stack((N_ - B * 0.5, N_, N_ + B * 0.5), 2); normal /= np.linalg.norm(normal, axis=3, keepdims=True) + 1e-9; lock = rng.integers(0, 8, m); v = rows.reshape(-1, 3); idx = np.arange(len(v)).reshape(m, K, 3); tri, uv = [], []
     flip = rng.random(m) < 0.5; U = (lock[:, None] + np.where(flip[:, None], np.array((0.97, 0.5, 0.03))[None], np.array((0.03, 0.5, 0.97))[None])) / 8
     for k in range(K - 1):
@@ -66,7 +70,25 @@ def grow(name):
             a, b, d, e = idx[:, k, c], idx[:, k, c + 1], idx[:, k + 1, c + 1], idx[:, k + 1, c]; ua, ub = U[:, c], U[:, c + 1]; y0, y1 = np.full(m, 1 - u[k]), np.full(m, 1 - u[k + 1]); tri += [np.stack((a, d, b), 1), np.stack((a, e, d), 1)]; uv += [np.stack((np.stack((ua, y0), 1), np.stack((ub, y1), 1), np.stack((ub, y0), 1)), 1), np.stack((np.stack((ua, y0), 1), np.stack((ua, y1), 1), np.stack((ub, y1), 1)), 1)]
     t, uv = np.concatenate(tri).astype(np.int32), np.concatenate(uv).astype(np.float32); p = v[t]; turned = (np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]) * normal.reshape(-1, 3)[t[:, 0]]).sum(1) < 0; t[turned] = t[turned][:, ::-1]; uv[turned] = uv[turned][:, ::-1]
     if "knot" in s: kv, kn, kt, kuv = bun(np.array(s["knot"]), rng); t = np.concatenate((t, kt + len(v))); v = np.concatenate((v, kv)); normal = np.concatenate((normal.reshape(-1, 3), kn)); uv = np.concatenate((uv, kuv))
-    np.savez(os.path.join(MADE, name + "_hair.npz"), v=v.astype(np.float32), n=normal.reshape(-1, 3).astype(np.float32), t=t, uv=uv); print("HAIR", name, m, "locks", len(t), "faces", flush=True)
+    return v, normal.reshape(-1, 3), t, uv
+
+
+def brows(name):
+    """Every hair of the eyebrows: up at the nose, outwards in the middle, down at the temple."""
+    H = load(name + "_head"); rng = np.random.default_rng(23); she = name in ("Maya", "Survivor", "WalkerWoman"); n, K = 300, 4; t = rng.random(n) ** 0.85; ay = 0.0125 + 0.0405 * t; old = heads.WHO[name]["age"]
+    mid = 0.0170 + 0.0042 * np.clip((ay - 0.016) / 0.028, 0, 1) - 0.0080 * np.clip((ay - 0.040) / 0.016, 0, 1) ** 2; across = np.clip(rng.normal(0, 0.55, n), -1, 1); z = mid + across * 0.0039 * (0.72 if she else 1.1) * (1.1 - 0.75 * np.clip((ay - 0.016) / 0.036, 0, 1)) * np.clip(t / 0.08, 0.45, 1)
+    turn = np.radians(np.interp(t, (0, 0.25, 0.6, 1), (72, 34, 10, -24)) - across * 20 + rng.normal(0, 8 + 8 * old, n)); way = np.stack((np.zeros(n), np.cos(turn), np.sin(turn)), 1); long = np.interp(t, (0, 0.2, 0.7, 1), (0.0055, 0.0085, 0.0080, 0.0055)) * rng.uniform(0.75, 1.15 + 0.3 * old, n)
+    p = np.stack((np.full(n, 0.010), ay, z), 1)
+    for _ in range(14): p[:, 0] -= np.clip(peek.sample(H, p.astype(np.float32)), -0.003, 0.003) * 0.9
+    u = np.linspace(0, 1, K); rows = []
+    for k in range(K):
+        q = p + way * (long * u[k])[:, None]; q[:, 2] -= long * 0.20 * u[k] ** 2
+        for _ in range(4): q -= peek.normal(H, q.astype(np.float32), 0.0015) * (peek.sample(H, q.astype(np.float32)) - 0.0002 - 0.0011 * u[k])[:, None]
+        rows.append(q)
+    L = np.stack(rows, 1); N_ = peek.normal(H, L.reshape(-1, 3).astype(np.float32), 0.0015).reshape(L.shape); T = np.gradient(L, axis=1); B = np.cross(T, N_); B /= np.linalg.norm(B, axis=2, keepdims=True) + 1e-9; wide = np.array((0.00013, 0.00015, 0.00010, 0.00002)) * rng.uniform(0.8, 1.35, n)[:, None]
+    v = np.stack((L - B * wide[..., None], L + B * wide[..., None]), 2).reshape(-1, 3); nn = np.repeat(N_.reshape(-1, 3), 2, 0); i = np.arange(n * K * 2).reshape(n, K, 2); tri = np.concatenate([np.stack(x, 1) for k in range(K - 1) for x in ((i[:, k, 0], i[:, k, 1], i[:, k + 1, 1]), (i[:, k, 0], i[:, k + 1, 1], i[:, k + 1, 0]))])
+    f = (np.cross(v[tri[:, 1]] - v[tri[:, 0]], v[tri[:, 2]] - v[tri[:, 0]]) * nn[tri[:, 0]]).sum(1) < 0; tri[f] = tri[f][:, ::-1]; flip = np.array((1, -1, 1)); uv = np.full((len(tri) * 2, 3, 2), (0.9985, 0.5))
+    return np.concatenate((v, v * flip)), np.concatenate((nn, nn * flip)), np.concatenate((tri, tri[:, ::-1] + len(v))), uv
 
 
 def bun(c, rng, r=0.030, n=70, K=16):
@@ -88,8 +110,9 @@ def strands(S=2048):
     rng = np.random.default_rng(5); im = np.zeros((S, S, 4), np.float32); im[..., :3] = 0.45; y = np.linspace(0, 1, S); w = S // 8
     for lock in range(8):
         for i in range(150):
-            x0 = rng.beta(1.6, 1.6); drift = rng.normal(0, 0.06); wave = rng.uniform(0, 0.035) * np.sin(y * rng.uniform(3, 11) + rng.uniform(0, 6)); x = (np.clip(x0 + (0.5 - x0) * 0.35 * y ** 2 + drift * y + wave, 0.02, 0.98) * (w - 4) + 2 + lock * w); end = rng.uniform(0.70, 1.0) if rng.random() < 0.6 else 1.0; r = rng.uniform(0.9, 2.0); tone = np.clip(rng.normal(0.52, 0.20), 0.12, 1)
-            for o in range(-2, 3): k = np.round(x).astype(int) + o; a = np.clip(1.3 - np.abs(k - x) / r, 0, 1) * np.clip((end - y) / 0.06, 0, 1); ok = (k >= lock * w) & (k < (lock + 1) * w); r_ = np.nonzero(ok)[0]; p = im[r_, k[ok]]; al = a[ok][:, None]; p[:, :3] = p[:, :3] * (1 - al) + tone * al; p[:, 3] = np.maximum(p[:, 3], al[:, 0]); im[r_, k[ok]] = p
+            x0 = rng.beta(1.6, 1.6); drift = rng.normal(0, 0.06); wave = rng.uniform(0, 0.035) * np.sin(y * rng.uniform(3, 11) + rng.uniform(0, 6)); x = (np.clip(x0 + (0.5 - x0) * 0.35 * y ** 2 + drift * y + wave, 0.02, 0.98) * (w - 4) + 2 + lock * w); end = rng.uniform(0.70, 1.0) if rng.random() < 0.6 else 1.0; start = rng.uniform(0, 0.05) if rng.random() < 0.75 else 0; r = rng.uniform(0.9, 2.0); tone = np.clip(rng.normal(0.52, 0.20), 0.12, 1)
+            for o in range(-2, 3): k = np.round(x).astype(int) + o; a = np.clip(1.3 - np.abs(k - x) / r, 0, 1) * np.clip((end - y) / 0.06, 0, 1) * np.clip((y - start) / 0.02 + (start == 0), 0, 1); ok = (k >= lock * w) & (k < (lock + 1) * w); r_ = np.nonzero(ok)[0]; p = im[r_, k[ok]]; al = a[ok][:, None]; p[:, :3] = p[:, :3] * (1 - al) + tone * al; p[:, 3] = np.maximum(p[:, 3], al[:, 0]); im[r_, k[ok]] = p
+    im[:, -8:] = (0.5, 0.5, 0.5, 1)                                                   # a solid strip for single hairs, like those of the eyebrows
     rgba(os.path.join(MADE, "hair_color.png"), im)
 
 
@@ -120,6 +143,7 @@ def lashes(name):
 
 
 if __name__ == "__main__":
-    t = time.time(); name = sys.argv[1]; name in STYLE and grow(name); lashes(name)
+    t = time.time(); name = sys.argv[1]; parts = ([grow(name)] if name in STYLE else []) + [brows(name)]; lashes(name); start = np.cumsum([0] + [len(x[0]) for x in parts]); v, n, t_, uv = (np.concatenate([x[k] + (start[i] if k == 2 else 0) for i, x in enumerate(parts)]) for k in range(4))
+    np.savez(os.path.join(MADE, name + "_hair.npz"), v=v.astype(np.float32), n=n.astype(np.float32), t=t_.astype(np.int32), uv=uv.astype(np.float32)); print("HAIR", name, len(t_), "faces", flush=True)
     if not os.path.exists(os.path.join(MADE, "eye.npz")) or "all" in sys.argv: eye(); strands()
     print("HAIR done", round(time.time() - t, 1), "s", flush=True)
