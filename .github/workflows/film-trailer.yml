@@ -40,7 +40,7 @@ jobs:
           - {shot: t1-Manticore, preview: photo, photos: '99 123', as: photo-t1-Manticore, game: '53238829343'}
           - {shot: t1-Doors, preview: photo, photos: '90 121', as: photo-t1-Doors, game: '53238829343'}
           - {shot: t1-Failsafe, preview: photo, photos: '131 134', as: photo-t1-Failsafe, game: '53238829343'}
-          - {shot: t2-Line, preview: photo, photos: '113 120 126', as: photo-t2-Line, game: '53238829343'}
+          - {shot: t2-Line, preview: photo, photos: '113 120 126 131', as: photo-t2-Line, game: '53238829343'}
           - {shot: t2-Shelter, preview: photo, photos: '51 71 90', as: photo-t2-Shelter, game: '53238829343'}
           - {shot: t3-Manticore, preview: photo, photos: '75 90 107', as: photo-t3-Manticore, game: '53238829343'}
           - {shot: t2-Manticore, preview: photo, photos: '85 95', as: photo-t2-Manticore, game: '53238829343'}

@@ -73,6 +73,8 @@ case "$SHOT" in
       *) echo "ERROR: no scene is called '${SHOT#*-}'." >&2; exit 2 ;;
     esac
     portrait "$number" "$pictures" "${SHOT%%-*}.txt"
+    # Light that bounces needs seconds to spread after a cut, and would slowly fill these dark scenes.
+    commands+=",3:r.Lumen.DiffuseIndirect.Allow 0,3:r.DynamicGlobalIlluminationMethod 0,3:r.Lumen.Reflections.Allow 0,3:r.ReflectionMethod 2"
     # Beams in the haze are drawn in a coarse grid of the air; this one is finer.
     [[ -n "${PREVIEW:-}" ]] || commands+=",3:r.VolumetricFog.GridPixelSize 5,3:r.VolumetricFog.GridSizeZ 128" ;;
   fire)
