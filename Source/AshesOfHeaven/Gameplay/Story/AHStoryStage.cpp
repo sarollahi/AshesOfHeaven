@@ -484,6 +484,7 @@ void AAHStoryStage::Place(int32 Index, float Time, float Delta)
 		Grounds[Index] = Time <= 0.0f ? Ground : FMath::FInterpTo(Grounds[Index], Ground, static_cast<double>(Delta), 9.0);
 		Feet.Z = Grounds[Index];
 	}
+	Places[Index] = Feet;
 	if (AAHManticoreVehicle* Vehicle = Cast<AAHManticoreVehicle>(Actor))
 	{
 		FRotator Stand = Heading;
@@ -502,7 +503,6 @@ void AAHStoryStage::Place(int32 Index, float Time, float Delta)
 		return;
 	}
 
-	Places[Index] = Feet;
 	USkeletalMeshComponent* Body = GetStageBody(Actor);
 	if (!Body)
 	{
