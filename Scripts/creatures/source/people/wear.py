@@ -2,6 +2,7 @@
 import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import numpy as np, peek
 from skin import N, ridge, step, mix, C, warp, cells, grain, wrinkles, vessels, spots, scars, near_line
+mix = lambda a, b, t: a + (b - a) * (np.asarray(t, np.float32)[:, None] if np.ndim(t) else t)              # one amount for all points is fine too
 from heads import EYE, rims
 E3 = lambda *a: np.array(a, np.float32)
 TONE = dict(Lucian=(C(0.455, 0.285, 0.205), C(0.36, 0.145, 0.105)), Maya=(C(0.520, 0.335, 0.235), C(0.47, 0.185, 0.130)), Ivo=(C(0.590, 0.400, 0.310), C(0.55, 0.215, 0.165)), Sael=(C(0.540, 0.370, 0.290), C(0.46, 0.185, 0.145)),
