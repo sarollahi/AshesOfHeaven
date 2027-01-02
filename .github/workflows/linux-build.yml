@@ -95,6 +95,9 @@ jobs:
     if: needs.access.outputs.ready == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 355
+    permissions:
+      contents: read
+      actions: read
     outputs:
       built: ${{ steps.package.outcome }}
     steps:
@@ -110,6 +113,12 @@ jobs:
         run: |
           sudo install -d -o "$USER" /home/ue4
           python3 Scripts/ci/fetch-unreal-image.py
+
+      # Our own aliens, straight from the run that made them.
+      - name: Fetch our own aliens
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash Scripts/ci/fetch-own-aliens.sh 53325820085
 
       # A second secret, STORE_TOKEN, may only read the private store. Without it another enemy stands in.
       - name: Fetch the Teuthisan
