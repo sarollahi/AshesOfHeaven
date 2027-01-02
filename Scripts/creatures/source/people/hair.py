@@ -6,7 +6,7 @@ from made import load, MADE, BUILD, eye_place
 from sdf import curve, noise
 STYLE = dict(Lucian=dict(count=1050, long=(0.25, 0.37), width=0.0092, points=27, part=0.004, back=0.45, wave=0.006, line=0.066, steps=20), Maya=dict(count=980, knot=(-0.198, 0, 0.030), width=0.0062, points=20, line=0.064, wave=0.003, steps=14),
              Sael=dict(count=1500, long=(0.045, 0.072), width=0.0052, part=0.0, comb=(-1.0, 0.16, -0.12), lift=0.0, fall=0.26, wave=0.0016, line=0.071, steps=9, lay=(0.0006, 0.0042)), Ivo=dict(count=1600, long=(0.030, 0.056), width=0.0052, part=0.018, comb=(0.20, 0.80, -0.10), lift=0.16, fall=0.42, wave=0.0075, line=0.063, steps=9, lay=(0.0008, 0.0085)),
-             Survivor=dict(count=860, knot=(-0.192, 0, -0.004), width=0.0060, points=20, line=0.068, wave=0.004, steps=14), WalkerWoman=dict(count=900, knot=(-0.172, 0, -0.050), width=0.0062, points=20, line=0.063, wave=0.003, steps=14))
+             Survivor=dict(count=860, knot=(-0.192, 0, -0.004), width=0.0060, points=20, line=0.068, wave=0.004, steps=14), WalkerWoman=dict(count=960, knot=(-0.184, 0, 0.004), width=0.0062, points=20, line=0.063, wave=0.003, steps=14))
 
 
 def scalp(name, F, n, rng, s):
@@ -40,11 +40,14 @@ def grow(name):
     def push(p): g = np.stack([dist(p + a) - dist(p - a) for a in np.eye(3) * 0.003], 1); return g / (np.linalg.norm(g, axis=1, keepdims=True) + 1e-9)
     n0 = push(root); line = [root]; side = np.where(np.abs(root[:, 1] - s.get("part", 0)) < 1e-9, 1, np.sign(root[:, 1] - s.get("part", 0)))[:, None]
     if "knot" in s:                                                                   # combed back into a knot
-        knot = np.array(s["knot"]); t = np.linspace(0, 1, K)[1:]
+        knot = np.array(s["knot"]); t = np.linspace(0, 1, K)[1:]; shift = heads.places(dict(face.CALM, **heads.WHO[name]))["ear"]
+        def over_ear(p):
+            """Hair that is combed back runs over the ear, not through it."""
+            q = p * (1, 0, 1) + np.abs(p[:, 1:2]) * (0, 1, 0) - (face.EAR + shift); a, w, n = q @ face.EAR_U, q @ face.EAR_W, q @ face.EAR_N; top = 0.0010 + 0.0375 * np.sqrt(np.clip(1 - ((a - 0.0135) / 0.0215) ** 2, 0, 1)); lift = np.where((np.abs(a - 0.0135) < 0.0215) & (np.abs(n) < 0.022), np.maximum(top - w, 0), 0) * (w > -0.030); return p + (face.EAR_W * (1, 0, 1))[None] * lift[:, None] + np.sign(p[:, 1:2]) * (0, 1, 0) * face.EAR_W[1] * lift[:, None]
         for k, u in enumerate(t):
             p = root + (knot + rng.normal(0, 0.004, (m, 3)) * 0 - root) * u; c = face.MIDDLE + (0, 0, 0.02); r0, r1 = np.linalg.norm(root - c, axis=1), np.linalg.norm(knot - c); e = p - c; e /= np.linalg.norm(e, axis=1, keepdims=True); p = c + e * ((r0 * (1 - u) + r1 * u))[:, None]
             for _ in range(4): d = dist(p); p = p + push(p) * np.maximum(layer * min(1, u * 6) * 0.8 + 0.001 - d, 0)[:, None]; d = dist(p); p = p - push(p) * np.maximum(d - layer * 0.8 - 0.0015, 0)[:, None] * (u < 0.9)
-            line.append(p)
+            p = over_ear(p); line.append(p)
     else:
         long = rng.uniform(*s["long"], m); step = (long / (K - 1))[:, None]; v = n0 * s.get("lift", 0.12) + np.concatenate((np.full((m, 1), cb[0]), side * cb[1], np.full((m, 1), cb[2])), 1); v -= n0 * (v * n0).sum(1, keepdims=True) * 0.85; v /= np.linalg.norm(v, axis=1, keepdims=True); phase = rng.uniform(0, 6.28, m); p = root.copy()
         for k in range(1, K):
@@ -56,6 +59,9 @@ def grow(name):
         q = L[:, 1:].reshape(-1, 3); q = q + push(q) * np.maximum(np.repeat(layer, L.shape[1] - 1) * 0.8 + 0.001 - dist(q), 0)[:, None]; L[:, 1:] = q.reshape(m, -1, 3); L = soft(L, 2, "knot" in s)
     K = s.get("points", K); L = finer(L, K); e = np.diff(L, axis=1); e /= np.linalg.norm(e, axis=2, keepdims=True) + 1e-9; bend = np.degrees(np.arccos(np.clip((e[:, 1:] * e[:, :-1]).sum(2), -1, 1))).max(1); wild = bend > 50
     if s.get("long", (0,))[0] > 0.2: wild |= (e[:, K // 2:, 2] > -0.35).mean(1) > 0.25                                                                # long hair hangs; what stands out sideways goes
+    ends = L[:, -1]; alone = np.sort(np.linalg.norm(ends[:, None] - ends[None], axis=2), axis=1)[:, 5]; wild |= alone > max(2.2 * np.median(alone), 0.004)          # one that flies off on its own
+    if s.get("long", (1,))[0] < 0.1: off = dist(ends); wild |= off > max(1.9 * np.percentile(off, 75), 0.012); print("ends", np.percentile(alone, (50, 90, 99, 100)).round(4), np.percentile(off, (50, 75, 90, 99, 100)).round(4), (alone > max(2.2 * np.median(alone), 0.004)).sum())
+    if "knot" in s: q = L[:, 2:]; wild |= ((q[..., 0] > -0.062) & (q[..., 2] < s["line"] - 31 * np.maximum(np.abs(q[..., 1]) - 0.030, 0) ** 2 - 0.020)).any(1)          # nothing across the face
     print("HAIR", name, "largest bend", np.percentile(bend, (50, 90, 100)).round(1), "left out", int(wild.sum()), flush=True); L, root, layer = L[~wild], root[~wild], layer[~wild]; m = len(L)
     thin = np.ones(len(L))                                                            # along the forehead: finer, shorter-rooted hairs before the locks
     r0 = L[:, 0]; edge = (r0[:, 0] > -0.090) & (r0[:, 2] < s["line"] - 31 * np.maximum(np.abs(r0[:, 1]) - 0.030, 0) ** 2 - 0.35 * np.maximum(-0.050 - r0[:, 0], 0) + 0.013); pick = np.repeat(np.nonzero(edge)[0], 5); w = np.linspace(0, 1, K)[None, :, None]

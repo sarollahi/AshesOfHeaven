@@ -62,10 +62,10 @@ def dress(name, h=0.002):
     if long_: column(core, j, hem - 0.06, 0.118 if not q else 0.108, 0.168 if not q else 0.158)
     # underneath: trousers that hang, shoes, bare hands
     under.reach = 0.02; x, y, z = under.at((slice(None),) * 3); legs = step(zp + 0.02, zp - 0.05, z) * step(0.24, 0.30, z); under.d -= (0.007 * legs).astype(np.float32); person.folds(under, j, 1.25); at, d, n = person.boot(under, j); hands(under, j, 0.90 if q else 1.0, old); person.sole(under, at)
-    core.d = calm(core.d, h, 0.013); c = Field(person.LOW, person.HIGH, h, 0.006); t = Tailor(c, core.d, j); u = (H - E) / np.linalg.norm(H - E); wrist = lambda x, y, z: ((x - H[0]) * u[0] + (y - H[1]) * u[1] + (z - H[2]) * u[2])
+    core.d = calm(core.d, h, 0.022); c = Field(person.LOW, person.HIGH, h, 0.006); t = Tailor(c, core.d, j); u = (H - E) / np.linalg.norm(H - E); wrist = lambda x, y, z: ((x - H[0]) * u[0] + (y - H[1]) * u[1] + (z - H[2]) * u[2])
     arm = lambda y: step(0.22, 0.27, y); skirt = lambda z: np.clip((zp + 0.05 - z) / 0.5, 0, 1)
-    def cut(low, cuff, neck=0.012, open_=None, x0=0.0):
-        def region(x, y, z): a = arm(y) * (z > 0.9); r = both(np.where(a > 0.5, wrist(x, y, z) + cuff, low - z), np.maximum(np.minimum(z - zn - neck + 0.28 * x, (0.083 if q else 0.090) - np.sqrt((x + 0.020) ** 2 + y * y)), z - zn - neck - 0.050), 0.004); return r if open_ is None else both(r, open_(x, y, z), 0.003)
+    def cut(low, cuff, neck=0.012, open_=None, tilt=0.0):
+        def region(x, y, z): a = arm(y) * (z > 0.9); r = both(np.where(a > 0.5, wrist(x, y, z) + cuff, low - z), np.maximum(np.minimum(z - zn - neck + 0.28 * x, (0.083 if q else 0.090) - np.sqrt((x + 0.020) ** 2 + y * y)), z - zn - neck - 0.050 + tilt * x), 0.004); return r if open_ is None else both(r, open_(x, y, z), 0.003)
         return region
     def top(y, z): xs = np.linspace(0.30, 0.02, 400); d = person_at(c, xs, y, z); return xs[np.argmax(d < 0)] if (d < 0).any() else None
     def patch(yc, zc, hw, hh, loose, flap=0.018):                                       # a pocket with its flap
@@ -73,7 +73,7 @@ def dress(name, h=0.002):
         t.garment(lambda x, y, z: both(np.abs(turn(x, y) - yc) - hw, np.abs(z - zc) - hh, 0.004) + 9 * (x < 0.01), loose, 0.0040, 0.0, 0.05, 1, 40, deep=9); t.garment(lambda x, y, z: both(np.abs(turn(x, y) - yc) - hw - 0.002, np.abs(z - zc - hh + flap / 2) - flap + 0.10 * np.abs(turn(x, y) - yc), 0.004) + 9 * (x < 0.01), lambda x, y, z: loose(x, y, z) + 0.0035, 0.0035, 0.0, 0.05, 1, 41, deep=9)
     if name == "Sael":                                                                # the officer's greatcoat
         gap = lambda x, y, z: np.where(x > 0, 0.0035 + 0.020 * np.clip((zp - 0.02 - z) / 0.4, 0, 1) - np.abs(y), -1)
-        t.garment(cut(hem, 0.006, 0.020, gap), lambda x, y, z: 0.011 + 0.006 * step(1.0, 1.2, z) * (1 - arm(y)) + 0.030 * skirt(z) + 0.007 * arm(y), 0.0055, 0.0075, 0.075, 1.6, 10); t.garment(lambda x, y, z: both(np.abs(z - zn - 0.018 + 0.22 * x) - 0.032, 0.012 - np.abs(y) - 9 * (x < 0), 0.004), lambda x, y, z: 0.017 + 0.10 * np.clip(z - zn, 0, 1), 0.0065, 0.002, 0.06, 1, 30)
+        t.garment(cut(hem, 0.006, -0.004, gap, 0.22), lambda x, y, z: 0.011 + 0.006 * step(1.0, 1.2, z) * (1 - arm(y)) + 0.030 * skirt(z) + 0.007 * arm(y), 0.0055, 0.0075, 0.075, 1.6, 10); t.garment(lambda x, y, z: both(np.abs(z - zn - 0.018 + 0.22 * x) - 0.032, 0.0060 - np.abs(y) - 9 * (x < 0), 0.004), lambda x, y, z: 0.017 + 0.10 * np.clip(z - zn, 0, 1), 0.0065, 0.002, 0.06, 1, 30)
         t.garment(lambda x, y, z: np.abs(z - zp - 0.085 - 0.04 * x) - 0.022, lambda x, y, z: 0.0175 + 0 * x, 0.0050, 0.0, 0.05, 1, 31); m = __import__("armour").Smith(c, core.d, j); m.block((0.158, 0, zp + 0.092), (0.006, 0.026, 0.026), 0, 0.003)
         for k in range(5):                                                            # two rows of buttons
             zz = z5 + 0.012 - 0.070 * k; yy = 0.050 + 0.016 * (4 - k) / 4; hit = top(yy, zz)
@@ -91,7 +91,7 @@ def dress(name, h=0.002):
         t.garment(cut(zp - 0.085, 0.004, 0.016), lambda x, y, z: 0.011 + 0.006 * step(zp, zp + 0.16, z) * (1 - arm(y)) + 0.005 * arm(y), 0.0060, 0.0060, 0.060, 0.5, 12); t.garment(lambda x, y, z: both(z5 - 0.165 - 0.55 * np.maximum(-x, 0) + 0.28 * np.abs(y) + 0.30 * np.maximum(y - 0.2, 0) - z + 0.008 * np.sin(np.arctan2(y, x) * 9), z - zn - 0.038 + 0.55 * x, 0.004), lambda x, y, z: 0.030 + 0.018 * step(z5 + 0.02, z5 - 0.16, z) - 0.006 * step(zn - 0.02, zn + 0.03, z), 0.0065, 0.0095, 0.062, 1.2, 14)
         a = np.linspace(-3.0, 3.0, 30); c.tube(np.stack((0.008 + 0.078 * np.cos(a), 0.072 * np.sin(a), zn + 0.022 - 0.034 * np.cos(a)), 1)[15:], profile((0.018, 0.016, 0.014), 15), 0.014); c.egg((0.108, 0.006, z5 + 0.012), (0.018, 0.022, 0.020), 0.014)
     else:                                                                            # coats for the road, a scarf, and a bag on the man's back
-        gap = lambda x, y, z: np.where(x > 0, 0.004 + 0.040 * np.clip((zp - z) / 0.4, 0, 1) - np.abs(y), -1); t.garment(cut(hem, 0.002, 0.010, gap), lambda x, y, z: 0.013 + 0.007 * step(1.0, 1.2, z) * (1 - arm(y)) + 0.034 * skirt(z) + 0.007 * arm(y), 0.0055, 0.0080, 0.070, 1.4, 15 + q)
+        gap = lambda x, y, z: np.where((x > 0) & (z < zn - 0.030), 0.004 + 0.040 * np.clip((zp - z) / 0.4, 0, 1) - np.abs(y), -1); t.garment(cut(hem, 0.002, 0.010, gap), lambda x, y, z: 0.013 + 0.007 * step(1.0, 1.2, z) * (1 - arm(y)) + 0.034 * skirt(z) + 0.007 * arm(y), 0.0055, 0.0080, 0.070, 1.4, 15 + q)
         a = np.linspace(-0.2, 3.14, 24)
         for k, (r, zz) in enumerate(((0.024, 0.016), (0.021, 0.046))): c.tube(np.stack((0.006 + (0.084 - 0.01 * k) * np.cos(a), (0.080 - 0.008 * k) * np.sin(a), zn + zz - 0.030 * np.cos(a)), 1), r, 0.010)
         if not q: c.egg((-0.215, 0, z5 - 0.10), (0.070, 0.150, 0.190), 0.03); m = __import__("armour").Smith(c, core.d, j); m.strap([(-0.12, 0.085, z5 + 0.01), (0.0, 0.088, zn - 0.005), (0.11, 0.090, z5 - 0.03), (0.06, 0.140, z5 - 0.15), (-0.10, 0.130, z5 - 0.20)], 0.019, 0.024, 0.005)

@@ -24,7 +24,8 @@ class Face:
     def ear(s, l):
         """Where the ears are: skin, never scalp."""
         q = l * E3(1, 0, 1) + np.abs(l[:, 1])[:, None] * E3(0, 1, 0) - E3(*(EAR + s.at["ear"])); u, w, n = q @ np.float32(EAR_U), q @ np.float32(EAR_W), q @ np.float32(EAR_N); round_ = np.sqrt(((u - 0.0135) / 0.0190) ** 2 + ((w - 0.0005) / 0.0360) ** 2)
-        return step(1.08, 0.98, round_) * np.maximum(step(0.0004, 0.0016, s.form.distance(l[:, 0], l[:, 1], l[:, 2])), step(-0.0050, -0.0020, n) * step(0.95, 0.80, round_)) * (np.abs(l[:, 1]) > 0.045)
+        off = s.form.distance(l[:, 0], l[:, 1], l[:, 2]); near = step(1.08, 0.98, round_) * np.maximum(step(0.0004, 0.0016, off), step(-0.0050, -0.0020, n) * step(0.95, 0.80, round_))
+        return np.maximum(near, step(1.55, 1.40, round_) * step(0.0022, 0.0040, off)) * (np.abs(l[:, 1]) > 0.045)          # what stands out here is ear, back and edge as well
 
     def again(s, l):
         """What an older picture had wrong: hair colour on the ears, eyes and lips on the back of the head."""
@@ -38,7 +39,7 @@ class Face:
         ear = s.ear(l); hair = hair * (1 - ear); front = step(-0.078, -0.060, x)
         brow = front * np.exp(-((z - (0.0175 + 0.004 * np.clip((ay - 0.016) / 0.028, 0, 1) - 0.008 * np.clip((ay - 0.040) / 0.016, 0, 1) ** 2)) / (0.0042 * (1.15 - 0.6 * np.clip((ay - 0.012) / 0.040, 0, 1)) * (0.72 if s.name in ("Maya", "Survivor", "WalkerWoman") else 1.1))) ** 2) * step(0.009, 0.014, ay) * step(0.056, 0.048, ay)
         full, arch = s.m["lips"], np.clip(1 - (ay / (0.0258 * s.m.get("mouth", 1.0))) ** 2, 0, 1) ** 0.45; top, foot = (0.0042 + 0.0029 * full) * arch * (1 - 0.14 * np.exp(-(ay / 0.0032) ** 2)), (0.0050 + 0.0034 * full) * arch; soft = 0.0007 + 0.0005 * N(l, 0.004, 45); lips = step(soft, -soft - 0.0006, z - mo - top) * step(soft, -soft - 0.0006, mo - foot - z) * step(0.0, 0.25, arch) * (x > -0.014); beard = s.m["beard"] * step(-0.030, -0.046, z + 0.5 * (ay < 0.011) * (z > -0.05) * 0) * step(-0.100, -0.080, x) * (1 - lips); lid = step(70, 58, np.abs(ang)) * (x > E[0] + 0.0030) * (np.abs(ay - E[1]) < 0.0155); rim = lid * np.exp(-(np.minimum(np.abs(z - up), np.abs(z - lo)) / 0.0011) ** 2)
-        return dict(inside=s.lips.inside(l) * (x > -0.065), ear=ear, front=front, ay=ay, eye=np.where(front > 0.5, eye, 9.0), hair=hair * (s.m.get("bald", 1)), brow=brow, lips=lips, beard=beard, rim=rim, up=up, mo=mo, upper=lid * step(0.0, 0.0035, z - up) * step(0.013, 0.008, z), side=side, old=s.m["age"])
+        return dict(inside=s.lips.inside(l) * (x > -0.065) * step(-0.0020, -0.0040, s.form.distance(x, l[:, 1], z)), ear=ear, front=front, ay=ay, eye=np.where(front > 0.5, eye, 9.0), hair=hair * (s.m.get("bald", 1)), brow=brow, lips=lips, beard=beard, rim=rim, up=up, mo=mo, upper=lid * step(0.0, 0.0035, z - up) * step(0.013, 0.008, z), side=side, old=s.m["age"])
 
     def relief(s, l, a):
         z, old = l[:, 2], a["old"]; rough = 1.15 - 0.55 * a["upper"]; nose = np.exp(-(a["ay"] / 0.018) ** 2) * step(-0.052, -0.030, z) * step(0.010, -0.005, z); cheek = np.exp(-((a["ay"] - 0.034) / 0.018) ** 2 - ((z + 0.034) / 0.020) ** 2); old2 = max(old - 0.3, 0); h = pores(l, rough * (0.60 + 1.0 * nose + 0.75 * cheek) * (1 - a["lips"])) + grain(l, 0.00085, 0.55 * (1 - 0.8 * a["lips"]), 3)
@@ -49,7 +50,7 @@ class Face:
     def shade(s, l, n, ao, dent, edge, h, a):
         base, red = TONE[s.name]; pale = 0.25 + 0.75 * min(float(base.mean()) / 0.34, 1); z, ay = l[:, 2], a["ay"]; fine = 0.6 * np.clip(-h / 0.00065, 0, 1) + 0.4 * np.clip(-h / 0.00018, 0, 1); big, small = N(l, 0.030, 50), N(l, 0.0075, 51); blush = np.exp(-((ay - 0.038) / 0.017) ** 2 - ((z + 0.032) / 0.017) ** 2) + 0.9 * np.exp(-(ay / 0.014) ** 2 - ((z + 0.034) / 0.012) ** 2) + 0.9 * (np.abs(l[:, 1]) > 0.072) + 0.5 * np.exp(-(ay / 0.02) ** 2 - ((z + 0.100) / 0.012) ** 2)
         c = base * (1 + 0.07 * big + 0.06 * small + 0.07 * N(l, 0.0026, 52) + 0.05 * N(l, 0.0010, 53))[:, None]; c = mix(c, red, np.clip(0.34 * blush + 0.10 * step(0, 0.7, small + big), 0, 0.6)); c = mix(c, C(0.34, 0.225, 0.215) * (base.mean() / 0.36), np.exp(-((a["eye"] - 0.95) / 0.45) ** 2) * (0.13 + 0.17 * a["old"])); c = mix(c, C(0.42, 0.10, 0.085) * pale, step(0.2, 0.9, vessels(l, 0.0070, 0.040, 54)) * 0.16 * np.clip(blush, 0, 1)); c = mix(c, C(0.20, 0.10, 0.060), np.maximum(0.40 * max(a["old"] - 0.4, 0) * spots(warp(l, 0.008, 0.0030, 47), 0.016, 0.11, 55), 0.45 * spots(warp(l, 0.003, 0.0009, 48), 0.0060, 0.13, 56)) * (0.35 + 0.3 * a["old"]) * (1 - a["lips"]))
-        c = mix(c, red * C(0.95, 0.78, 0.86) * (0.6 + 0.4 * pale), a["lips"] * (0.62 if s.name in ("Maya", "WalkerWoman") else 0.42)); c = mix(c, C(0.42, 0.13, 0.11) * pale, a["rim"] * 0.50); c = mix(c, C(0.17, 0.155, 0.150), a["beard"] * (0.42 + 0.3 * np.exp(-(cells(l, 0.0016, 42)[0] / 0.24) ** 2))); c = mix(c, c * C(0.74, 0.62, 0.60), fine); dark = HAIR[s.name]; strokes = step(-0.25, 0.35, N(l * E3(1, 1, 0.20), 0.00075, 41)); c = mix(c, dark, np.clip(a["brow"], 0, 1) * (0.25 + 0.30 * strokes)); c = mix(c, dark * 1.2, a["hair"] * (0.985 if s.name == "WalkerMan" else 0.74 + 0.24 * strokes)); c = mix(c, c * C(0.55, 0.45, 0.44), np.clip(step(0.8, 0.25, dent) * 0.42, 0, 1))
+        c = mix(c, red * C(0.95, 0.78, 0.86) * (0.6 + 0.4 * pale), a["lips"] * (0.62 if s.name in ("Maya", "WalkerWoman") else 0.42)); c = mix(c, C(0.42, 0.13, 0.11) * pale, a["rim"] * 0.50); c = mix(c, C(0.17, 0.155, 0.150), a["beard"] * (0.42 + 0.3 * np.exp(-(cells(l, 0.0016, 42)[0] / 0.24) ** 2))); c = mix(c, c * C(0.74, 0.62, 0.60), fine); dark = HAIR[s.name]; strokes = step(-0.25, 0.35, N(l * E3(1, 1, 0.20), 0.00075, 41)); c = mix(c, dark, np.clip(a["brow"], 0, 1) * (0.25 + 0.30 * strokes)); c = mix(c, dark * 1.2, a["hair"] * (0.985 if s.name == "WalkerMan" else 0.84 + 0.15 * strokes)); c = mix(c, c * C(0.55, 0.45, 0.44), np.clip(step(0.8, 0.25, dent) * 0.42, 0, 1))
         rough = 0.50 + 0.06 * small + 0.07 * N(l, 0.0019, 58) + 0.10 * fine - 0.08 * np.exp(-(ay / 0.016) ** 2) * (z > -0.055) - 0.10 * a["lips"] - 0.22 * a["rim"]
         if s.name == "Lucian": c, rough = s.warpaint(l, a, c, rough, fine, small)
         w = a["inside"]; c = mix(c, C(0.27, 0.060, 0.055) * (1 + 0.35 * small + 0.25 * N(l, 0.0022, 57))[:, None], w); rough = rough * (1 - w) + 0.20 * w; return c * (0.70 + 0.30 * ao)[:, None], np.clip(rough, 0.1, 0.9), np.zeros(len(l)), np.zeros(len(l))
@@ -115,7 +116,7 @@ CLOTH = dict(Sael=(C(0.018, 0.021, 0.030), C(0.040, 0.050, 0.070), C(0.030, 0.03
 def threads(q, size, knit):
     """Thread over thread, or rows of knitted loops."""
     u, v = (q[:, 0] * 0.62 + q[:, 1] * 0.78) / size, q[:, 2] / size
-    if knit: a = np.abs((u % 1) - 0.5) * 2; w = (v * 1.25 + 0.9 * np.abs(a - 0.5)) % 1; return (np.sin(np.pi * w) ** 0.6 * np.sin(np.pi * np.clip(a, 0.04, 0.96)) ** 0.5) * size * 0.30
+    if knit: a = np.abs((u % 1) - 0.5) * 2; w = (v * 1.25 + 0.9 * np.abs(a - 0.5)) % 1; return (np.sin(np.pi * w) ** 1.3 * np.sin(np.pi * np.clip(a, 0.04, 0.96)) ** 0.9) * size * 0.17
     over = (np.floor(u) + np.floor(v)) % 2; return np.where(over > 0, np.abs(np.sin(np.pi * u)), np.abs(np.sin(np.pi * v))) * size * 0.16
 
 

@@ -6,7 +6,7 @@ MOVES = ("Blink", "Wide", "BrowsDown", "BrowsWorry", "JawOpen", "Smile", "Frown"
 
 
 class Lips:
-    def __init__(s, m): a = m["at"]["mouth"]; w = m.get("mouth", 1.0); s.w = w; s.y = np.array((0, 0.0055, 0.0160 * w, 0.0255 * w)); s.zs = a[2] - 0.0655 + np.array((0.0002, -0.0010, -0.0004, -0.0010)); s.xs = a[0] + np.array((0.0052, 0.0046, 0.0004, -0.0062)); s.end = 0.0238 * w; s.mid = np.array((a[0] - 0.0310, 0, a[2] - 0.0668)); s.r = np.array((0.0285, 0.0310, 0.0165)); s.teeth = np.array((a[0] - 0.0048, 0, a[2] - 0.0672))
+    def __init__(s, m): a = m["at"]["mouth"]; w = m.get("mouth", 1.0); s.w = w; s.y = np.array((0, 0.0055, 0.0160 * w, 0.0255 * w)); s.zs = a[2] - 0.0655 + np.array((0.0002, -0.0010, -0.0004, -0.0010)); s.xs = a[0] + np.array((0.0052, 0.0046, 0.0004, -0.0062)); s.end = 0.0238 * w; s.mid = np.array((a[0] - 0.0310, 0, a[2] - 0.0668)); s.r = np.array((0.0285, 0.0290, 0.0165)); s.teeth = np.array((a[0] - 0.0048, 0, a[2] - 0.0672))
     def z(s, y): return np.interp(np.abs(y), s.y, s.zs)
     def x(s, y): return np.interp(np.abs(y), s.y, s.xs)
     def half(s, y): return HALF * np.sqrt(np.clip(1 - (np.abs(y) / s.end) ** 2, 0.04, 1))
