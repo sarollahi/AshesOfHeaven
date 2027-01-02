@@ -74,7 +74,7 @@ case "$SHOT" in
     esac
     portrait "$number" "$pictures" "${SHOT%%-*}.txt"
     # Beams in the haze are drawn in a coarse grid of the air; this one is finer.
-    [[ "${PREVIEW:-}" == scene ]] || commands+=",3:r.VolumetricFog.GridPixelSize 4,3:r.VolumetricFog.GridSizeZ 128" ;;
+    [[ -n "${PREVIEW:-}" ]] || commands+=",3:r.VolumetricFog.GridPixelSize 5,3:r.VolumetricFog.GridSizeZ 128" ;;
   fire)
     battle 178
     commands+=",$fight,38:slomo 1,39:BugItGo 1050 0 68 -5 0 0,40:Walk"

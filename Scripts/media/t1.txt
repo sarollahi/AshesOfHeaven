@@ -5,8 +5,8 @@ shot Line
 camera at=4470,-120,124 to=4590,-108,128 look=4905,-92,112 lens=50 lensto=42 stop=0 hand=1.1
 grade exposure=2.6 sky=0.0 lamps=0.0 fog=4 bloom=0.7
 person Survivor at=4930,-92,-42 yaw=6 anim=Idle
-light at=4480,-90,104 to=4600,-84,108 look=4780,-450,40 lookto=5010,110,123 cone=11 inner=4 color=FFF0D8 cd=900 radius=2600 size=3 air=3.5 until=3.92 fall=0.02
-light at=4480,-90,104 to=4600,-84,108 look=4925,-100,92 lookto=4925,-88,112 cone=11 inner=4 color=FFF0D8 cd=900 radius=2600 size=3 air=3.5 from=3.92 rise=0.02
+light at=4480,-90,104 to=4600,-84,108 look=4780,-450,40 lookto=5010,110,123 cone=11 inner=4 color=FFF0D8 cd=400 radius=2600 size=3 air=6 until=3.92 fall=0.02
+light at=4480,-90,104 to=4600,-84,108 look=4925,-100,92 lookto=4925,-88,112 cone=11 inner=4 color=FFF0D8 cd=400 radius=2600 size=3 air=6 from=3.92 rise=0.02
 light at=5650,-90,270 color=6FA8D8 cd=260 radius=1500 size=40 air=2
 light at=4480,-200,240 color=5F90C0 cd=5 radius=900 size=60 shadow=0
 
@@ -86,12 +86,13 @@ shot Shelter
 camera at=2420,-110,84 to=2420,-110,80 look=3100,-112,70 lens=60 lensto=52 stop=0 hand=1.6
 grade exposure=2.6 sky=0.0 lamps=0.0 fog=3 bloom=0.7
 creature Hound at=3900,-116,-42 yaw=180 anim=Run start=0.3 speed=505
-light at=2440,-70,80 color=FFC07A cd=1400 radius=1600 size=6 from=0.500 rise=0.005 until=0.550 fall=0.02 air=1.0 shadow=1
-light at=2440,-70,80 color=FFC07A cd=1400 radius=1600 size=6 from=1.500 rise=0.005 until=1.550 fall=0.02 air=1.0 shadow=1
-light at=2440,-70,80 color=FFC07A cd=1400 radius=1600 size=6 from=2.050 rise=0.005 until=2.100 fall=0.02 air=1.0 shadow=1
-light at=2440,-70,80 color=FFC07A cd=1400 radius=1600 size=6 from=2.350 rise=0.005 until=2.400 fall=0.02 air=1.0 shadow=1
-light at=2440,-70,80 color=FFC07A cd=1400 radius=1600 size=6 from=2.600 rise=0.005 until=2.650 fall=0.02 air=1.0 shadow=1
-light at=2440,-70,80 color=FFC07A cd=1400 radius=1600 size=6 from=2.800 rise=0.005 until=2.850 fall=0.02 air=1.0 shadow=1
-light at=2440,-70,80 color=FFC07A cd=1400 radius=1600 size=6 from=3.000 rise=0.005 until=3.050 fall=0.02 air=1.0 shadow=1
+light at=2470,10,118 color=FFD3A0 cd=620 radius=1600 size=6 from=0.500 rise=0.005 until=0.550 fall=0.02 air=1.0 shadow=1
+light at=2470,10,118 color=FFD3A0 cd=620 radius=1600 size=6 from=1.500 rise=0.005 until=1.550 fall=0.02 air=1.0 shadow=1
+light at=2470,10,118 color=FFD3A0 cd=620 radius=1600 size=6 from=2.050 rise=0.005 until=2.100 fall=0.02 air=1.0 shadow=1
+light at=2470,10,118 color=FFD3A0 cd=620 radius=1600 size=6 from=2.350 rise=0.005 until=2.400 fall=0.02 air=1.0 shadow=1
+light at=2470,10,118 color=FFD3A0 cd=620 radius=1600 size=6 from=2.550 rise=0.005 until=2.600 fall=0.02 air=1.0 shadow=1
+light at=2470,10,118 color=FFD3A0 cd=620 radius=1600 size=6 from=2.700 rise=0.005 until=2.750 fall=0.02 air=1.0 shadow=1
+light at=2470,10,118 color=FFD3A0 cd=620 radius=1600 size=6 from=2.810 rise=0.005 until=2.860 fall=0.02 air=1.0 shadow=1
+light at=2470,10,118 color=FFD3A0 cd=620 radius=1600 size=6 from=2.910 rise=0.005 until=2.960 fall=0.02 air=1.0 shadow=1
 light at=3900,-110,260 color=7FB0DC cd=420 radius=1700 size=40 air=2
-jolt at=2.9 strength=3
+jolt at=2.8 strength=3
