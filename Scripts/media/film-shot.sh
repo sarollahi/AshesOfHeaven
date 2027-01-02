@@ -27,7 +27,7 @@ shoot() { # <pictures the trigger is held> <picture>...
 commands="1:r.Streaming.FullyLoadUsedTextures 1,1:r.Streaming.FramesForFullUpdate 1,2:r.SetRes ${WIDTH}x${HEIGHT}f"
 # Settings that are only tried in this shot: TRY="r.SSS.Scale 0;r.SSS.HalfRes 0". The log shows what they were set to.
 IFS=';' read -ra tries <<<"${TRY:-}"
-for try in "${tries[@]}"; do commands+=",3:$try,4:${try%% *}"; done
+for try in "${tries[@]}"; do commands+=",5:$try,6:${try%% *}"; done
 kind=MovieFrame movie=(-DUMPMOVIE)
 stills() { # <picture>...
   commands+=",3:r.MotionBlurQuality 0,3:r.Tonemapper.Sharpen 0.6"
@@ -74,7 +74,8 @@ case "$SHOT" in
     esac
     portrait "$number" "$pictures" "${SHOT%%-*}.txt"
     # Light that bounces needs seconds to spread after a cut, and would slowly fill these dark scenes.
-    commands+=",3:r.Lumen.DiffuseIndirect.Allow 0,3:r.DynamicGlobalIlluminationMethod 0,3:r.Lumen.Reflections.Allow 0,3:r.ReflectionMethod 2"
+    # Reflections taken from the picture itself leave glowing lines along its edges on a processor.
+    commands+=",3:r.Lumen.DiffuseIndirect.Allow 0,3:r.DynamicGlobalIlluminationMethod 0,3:r.Lumen.Reflections.Allow 0,3:r.ReflectionMethod 0"
     # Beams in the haze are drawn in a coarse grid of the air; this one is finer.
     [[ -n "${PREVIEW:-}" ]] || commands+=",3:r.VolumetricFog.GridPixelSize 5,3:r.VolumetricFog.GridSizeZ 128" ;;
   fire)

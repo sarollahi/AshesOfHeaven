@@ -18,36 +18,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {shot: t1-Line, game: '53238829343'}
-          - {shot: t1-Survivor, game: '53238829343'}
-          - {shot: t1-Manticore, game: '53238829343'}
-          - {shot: t1-Doors, game: '53238829343'}
-          - {shot: t1-Failsafe, game: '53238829343'}
-          - {shot: t1-Shelter, game: '53238829343'}
-          - {shot: t2-Line, game: '53238829343'}
-          - {shot: t2-Survivor, game: '53238829343'}
-          - {shot: t2-Manticore, game: '53238829343'}
-          - {shot: t2-Doors, game: '53238829343'}
-          - {shot: t2-Failsafe, game: '53238829343'}
-          - {shot: t2-Shelter, game: '53238829343'}
-          - {shot: t3-Line, game: '53238829343'}
           - {shot: t3-Survivor, game: '53238829343'}
-          - {shot: t3-Manticore, game: '53238829343'}
-          - {shot: t3-Doors, game: '53238829343'}
-          - {shot: t3-Failsafe, game: '53238829343'}
-          - {shot: t3-Shelter, game: '53238829343'}
-          - {shot: t1-Survivor, preview: photo, photos: '85 131', as: photo-t1-Survivor, game: '53238829343'}
-          - {shot: t1-Manticore, preview: photo, photos: '99 123', as: photo-t1-Manticore, game: '53238829343'}
-          - {shot: t1-Doors, preview: photo, photos: '90 121', as: photo-t1-Doors, game: '53238829343'}
-          - {shot: t1-Failsafe, preview: photo, photos: '131 134', as: photo-t1-Failsafe, game: '53238829343'}
-          - {shot: t2-Line, preview: photo, photos: '113 120 126 131', as: photo-t2-Line, game: '53238829343'}
-          - {shot: t2-Shelter, preview: photo, photos: '51 71 90', as: photo-t2-Shelter, game: '53238829343'}
-          - {shot: t3-Manticore, preview: photo, photos: '75 90 107', as: photo-t3-Manticore, game: '53238829343'}
-          - {shot: t2-Manticore, preview: photo, photos: '85 95', as: photo-t2-Manticore, game: '53238829343'}
-          - {shot: t3-Shelter, preview: photo, photos: '71 85', as: photo-t3-Shelter, game: '53238829343'}
-          - {shot: t2-Doors, preview: photo, photos: '146', as: photo-t2-Doors, game: '53238829343'}
-          - {shot: t3-Failsafe, preview: photo, photos: '97', as: photo-t3-Failsafe, game: '53238829343'}
+          - {shot: t3-Survivor, try: 'r.ReflectionMethod 1;r.Lumen.Reflections.Allow 1;r.DynamicGlobalIlluminationMethod 1;r.Lumen.DiffuseIndirect.Allow 1', as: t3-Survivor-bounced, game: '53238829343'}
+          - {shot: t1-Failsafe, game: '53238829343'}
+          - {shot: t1-Failsafe, try: 'r.ReflectionMethod 1;r.Lumen.Reflections.Allow 1;r.DynamicGlobalIlluminationMethod 1;r.Lumen.DiffuseIndirect.Allow 1', as: t1-Failsafe-bounced, game: '53238829343'}
           - {shot: t3-Survivor, preview: photo, photos: '60 110', as: photo-t3-Survivor, game: '53238829343'}
+          - {shot: t1-Failsafe, preview: photo, photos: '150 170', as: photo-t1-Failsafe, game: '53238829343'}
+          - {shot: t2-Line, preview: photo, photos: '103 109 115', as: photo-t2-Line, game: '53238829343'}
+          - {shot: t1-Shelter, preview: photo, photos: '70 75', as: photo-t1-Shelter, game: '53238829343'}
     name: film ${{ matrix.as || matrix.shot }}
     env:
       GAME_RUN: ${{ matrix.game || '53138020594' }}
