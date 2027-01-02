@@ -326,8 +326,10 @@ AActor* AAHCombatAIController::UpdateAwareness(float DeltaSeconds)
 
 	const FAHAwarenessTuning Tuning = MakeAwarenessTuning();
 	AActor* Candidate = FindBestTarget();
+	const EAHAwarenessState PreviousState = AwarenessState;
+	const bool bSameCandidate = Candidate == AwarenessCandidate.Get();
 	// A dead or vanished candidate takes its awareness with it, or the AI keeps hunting a corpse.
-	if (Candidate != AwarenessCandidate.Get())
+	if (!bSameCandidate)
 	{
 		Awareness = 0.0f;
 		AwarenessCandidate = Candidate;
@@ -365,7 +367,12 @@ AActor* AAHCombatAIController::UpdateAwareness(float DeltaSeconds)
 		// existing search behaviour, and holds fire while it does.
 		return nullptr;
 	}
-	bHasSeenTarget = false;
+	// Troops sent to the player's place pass their own enemies on the way. Forgetting the place for
+	// each one they had not even noticed left the whole first attack standing where it arrived.
+	if (LastKnownLocation.IsZero() || AHPerception::GivesUpKnownPlace(bSameCandidate, PreviousState, AwarenessState))
+	{
+		bHasSeenTarget = false;
+	}
 	return nullptr;
 }
 
@@ -373,6 +380,9 @@ AActor* AAHCombatAIController::FindBestTarget() const
 {
 	AAHCombatantCharacter* Best = nullptr;
 	float BestScore = TNumericLimits<float>::Max();
+	// Sight decides whom to notice, not whom to keep: a target that steps behind a pillar stays the
+	// target until awareness runs out.
+	const bool bHoldsTarget = AwarenessState == EAHAwarenessState::Alert;
 	for (TActorIterator<AAHCombatantCharacter> It(GetWorld()); It; ++It)
 	{
 		AAHCombatantCharacter* Candidate = *It;
@@ -389,11 +399,12 @@ AActor* AAHCombatAIController::FindBestTarget() const
 		{
 			continue;
 		}
-		const float PlayerBias = Candidate->GetFaction() == EAHFaction::Player ? 0.35f : 1.0f;
-		if (Distance * PlayerBias < BestScore)
+		const bool bInPlainSight = bHoldsTarget || (IsWithinViewCone(Candidate) && HasLineOfSightTo(Candidate));
+		const float Score = AHPerception::AttentionRank(Distance, SightRange, Candidate->GetFaction() == EAHFaction::Player, bInPlainSight);
+		if (Score < BestScore)
 		{
 			Best = Candidate;
-			BestScore = Distance * PlayerBias;
+			BestScore = Score;
 		}
 	}
 	return Best;

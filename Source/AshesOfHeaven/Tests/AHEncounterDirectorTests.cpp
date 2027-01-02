@@ -2,6 +2,8 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Components/BoxComponent.h"
+#include "Engine/World.h"
 #include "Misc/AutomationTest.h"
 #include "Gameplay/Characters/AHVeilPilgrimCharacter.h"
 #include "Gameplay/Encounters/AHEncounterDirectorSubsystem.h"
@@ -12,6 +14,8 @@
 #include "EnvironmentQuery/EnvQuery.h"
 #include "EnvironmentQuery/EnvQueryOption.h"
 #include "EnvironmentQuery/Generators/EnvQueryGenerator_ProjectedPoints.h"
+#include "EnvironmentQuery/Tests/EnvQueryTest_Overlap.h"
+#include "EnvironmentQuery/Tests/EnvQueryTest_Pathfinding.h"
 #include "Navigation/NavFilter_AIControllerDefault.h"
 
 namespace
@@ -204,6 +208,91 @@ bool FAHEncounterCompletionTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("non-final phase cannot complete"), UAHEncounterDirectorSubsystem::ShouldCompleteEncounter(*Definition, 0, true, 0, false, Scripts));
 	TestFalse(TEXT("living enemies block completion"), UAHEncounterDirectorSubsystem::ShouldCompleteEncounter(*Definition, 1, true, 1, false, Scripts));
 	TestTrue(TEXT("final dispatched phase with no living enemies completes"), UAHEncounterDirectorSubsystem::ShouldCompleteEncounter(*Definition, 1, true, 0, false, Scripts));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAHEncounterStandingPlaceTest, "AshesOfHeaven.EncounterDirector.StandsOnTheSolidGround", EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::ProductFilter)
+bool FAHEncounterStandingPlaceTest::RunTest(const FString& Parameters)
+{
+	const UWorld::InitializationValues Initialization = UWorld::InitializationValues()
+		.InitializeScenes(true)
+		.AllowAudioPlayback(false)
+		.RequiresHitProxies(false)
+		.CreatePhysicsScene(true)
+		.CreateNavigation(false)
+		.CreateAISystem(false)
+		.ShouldSimulatePhysics(false)
+		.EnableTraceCollision(true)
+		.SetTransactional(false)
+		.CreateFXSystem(false);
+	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false, FName(TEXT("AHStandingPlaceTestWorld")), nullptr, true, ERHIFeatureLevel::Num, &Initialization, false);
+	if (!TestNotNull(TEXT("A world to stand in"), World))
+	{
+		return false;
+	}
+	World->InitializeActorsForPlay(FURL());
+	const auto AddBlock = [World](const FVector& Center, const FVector& Size)
+	{
+		AActor* Block = World->SpawnActor<AActor>();
+		UBoxComponent* Box = NewObject<UBoxComponent>(Block);
+		Block->SetRootComponent(Box);
+		Box->SetBoxExtent(Size * 0.5f);
+		Box->SetCollisionProfileName(TEXT("BlockAll"));
+		Box->SetRelativeLocation(Center);
+		Box->RegisterComponentWithWorld(World);
+	};
+	// The street of level 1: the floor navigation is built from, and the pavement 22 cm above it.
+	AddBlock(FVector(0.0f, 0.0f, -100.0f), FVector(4000.0f, 4000.0f, 100.0f));
+	AddBlock(FVector(0.0f, 0.0f, -38.0f), FVector(2000.0f, 2000.0f, 20.0f));
+	AddBlock(FVector(600.0f, 0.0f, 100.0f), FVector(200.0f, 200.0f, 300.0f));
+	constexpr float NavigationHeight = -40.0f;
+
+	TestTrue(TEXT("A body placed at the height of the navigation point is in the pavement"),
+		World->OverlapBlockingTestByChannel(FVector(0.0f, 0.0f, NavigationHeight + 96.0f), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(42.0f, 96.0f)));
+	FVector Center;
+	TestTrue(TEXT("There is a place to stand on the pavement"), UAHEncounterDirectorSubsystem::FindStandingPlace(*World, FVector(0.0f, 0.0f, NavigationHeight), nullptr, Center));
+	TestTrue(*FString::Printf(TEXT("The body stands on top of the pavement (middle at %.1f)"), Center.Z), FMath::IsNearlyEqual(Center.Z, -28.0 + 96.0 + 2.0, 1.5));
+	TestFalse(TEXT("It is not in the pavement"),
+		World->OverlapBlockingTestByChannel(Center, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(42.0f, 96.0f)));
+	TestTrue(TEXT("There is a place to stand beside the pavement"), UAHEncounterDirectorSubsystem::FindStandingPlace(*World, FVector(1500.0f, 0.0f, NavigationHeight), nullptr, Center));
+	TestTrue(*FString::Printf(TEXT("The body stands on the floor there (middle at %.1f)"), Center.Z), FMath::IsNearlyEqual(Center.Z, -50.0 + 96.0 + 2.0, 1.5));
+	TestFalse(TEXT("Nobody is put inside a wall"), UAHEncounterDirectorSubsystem::FindStandingPlace(*World, FVector(600.0f, 0.0f, NavigationHeight), nullptr, Center));
+	TestFalse(TEXT("Nobody is put where there is no ground"), UAHEncounterDirectorSubsystem::FindStandingPlace(*World, FVector(6000.0f, 0.0f, NavigationHeight), nullptr, Center));
+	World->DestroyWorld(false);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAHEncounterPlacementQueryTest, "AshesOfHeaven.EncounterDirector.PlacementQueryLeavesFreeSpaceToTheBody", EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::ProductFilter)
+bool FAHEncounterPlacementQueryTest::RunTest(const FString& Parameters)
+{
+	const UAHEncounterDefinition* DefensiveLine = LoadObject<UAHEncounterDefinition>(nullptr, TEXT("/Game/Ashes/Data/Encounters/DA_Encounter_DefensiveLine.DA_Encounter_DefensiveLine"));
+	const UEnvQuery* Authored = DefensiveLine ? DefensiveLine->SpawnQuery.Get() : nullptr;
+	if (!TestNotNull(TEXT("Defensive Line has a spawn query"), Authored))
+	{
+		return false;
+	}
+	const auto CountTests = [](const UEnvQuery& Query, const UClass* Class)
+	{
+		int32 Count = 0;
+		for (const UEnvQueryOption* Option : Query.GetOptions())
+		{
+			for (const UEnvQueryTest* Test : Option->Tests)
+			{
+				Count += Test && Test->IsA(Class) ? 1 : 0;
+			}
+		}
+		return Count;
+	};
+	const int32 AuthoredOverlaps = CountTests(*Authored, UEnvQueryTest_Overlap::StaticClass());
+	const UEnvQuery* Placement = UAHEncounterDirectorSubsystem::MakePlacementQuery(*Authored, GetTransientPackage());
+	if (!TestNotNull(TEXT("A placement query is made"), Placement))
+	{
+		return false;
+	}
+	TestEqual(TEXT("It searches the same places"), Placement->GetOptions().Num(), Authored->GetOptions().Num());
+	TestEqual(TEXT("It puts no box on the navigation point"), CountTests(*Placement, UEnvQueryTest_Overlap::StaticClass()), 0);
+	TestTrue(TEXT("It still asks for a way to the player"), CountTests(*Placement, UEnvQueryTest_Pathfinding::StaticClass()) > 0);
+	TestEqual(TEXT("The authored query is left as it was"), CountTests(*Authored, UEnvQueryTest_Overlap::StaticClass()), AuthoredOverlaps);
 	return true;
 }
 

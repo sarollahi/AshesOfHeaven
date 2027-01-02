@@ -76,4 +76,15 @@ namespace AHPerception
 	 *  The hysteresis is what stops a target flickering between Alert and Suspicious every time
 	 *  it crosses a doorway. */
 	ASHESOFHEAVEN_API EAHAwarenessState ResolveState(float Awareness, bool bWasAlert, const FAHAwarenessTuning& Tuning);
+
+	/** Rank of a hostile within sight range as the one to pay attention to; the lowest wins. One in
+	 *  plain sight always comes before one that is not, however near: an AI that studies a soldier
+	 *  behind its back never notices the player in front of it. Among equals the nearest wins, and
+	 *  the player counts as nearer than they are. */
+	ASHESOFHEAVEN_API float AttentionRank(float DistanceSquared, float SightRange, bool bIsPlayer, bool bInPlainSight);
+
+	/** Whether an AI gives up the place it was sent to, or last saw somebody at, after this step.
+	 *  Only when it had noticed this candidate and lost it again. A candidate it never noticed says
+	 *  nothing about that place. */
+	ASHESOFHEAVEN_API bool GivesUpKnownPlace(bool bSameCandidate, EAHAwarenessState Before, EAHAwarenessState After);
 }
