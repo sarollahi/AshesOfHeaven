@@ -1,0 +1,96 @@
+# Scenes of the thriller. The names are those of the level endings, because the game plays these.
+
+# beam: a lamp searches the dark platform and finds a woman who does not turn around
+shot Line
+camera at=4470,-120,124 to=4590,-108,128 look=4905,-92,112 lens=50 lensto=42 stop=0 hand=1.1
+grade exposure=2.6 sky=0.0 lamps=0.0 fog=4 bloom=0.7
+person Survivor at=4930,-92,-42 yaw=6 anim=Idle
+light at=4480,-90,104 to=4600,-84,108 look=4780,-470,40 lookto=4925,-96,92 cone=11 inner=4 color=FFF0D8 cd=900 radius=2600 size=3 air=3.5
+light at=5650,-90,270 color=6FA8D8 cd=260 radius=1500 size=40 air=2
+light at=4480,-200,240 color=5F90C0 cd=5 radius=900 size=60 shadow=0
+
+# turn: her face out of the dark. The lamp dies, two eyes stay
+shot Survivor
+camera at=4806,-97,131 to=4826,-96,133 look=4908,-98,135 lookto=4908,-97,138 lens=32 lensto=27 stop=2.6 focus=88 hand=0.5
+grade exposure=2.6 sky=0.0 lamps=0.0 fog=2 bloom=0.7
+person Survivor at=4908,-90,-42 yaw=186 anim=Idle blink=1 worry=0.5 up=-0.2
+mood of=0 at=0.9 over=0.5 blink=0.25 worry=0.9 up=-0.3
+mood of=0 at=1.66 over=0.08 worry=0.95 frown=0.4 wide=0.15 blink=0.1 up=0.05 jaw=0.0 round=0.0
+mood of=0 at=1.74 over=0.08 worry=0.95 frown=0.4 wide=0.15 blink=0.1 up=0.05 jaw=0.33 round=0.3
+mood of=0 at=1.83 over=0.08 worry=0.95 frown=0.4 wide=0.15 blink=0.1 up=0.05 jaw=0.33 round=0.0
+mood of=0 at=1.91 over=0.08 worry=0.95 frown=0.4 wide=0.15 blink=0.1 up=0.05 jaw=0.11 round=0.0
+mood of=0 at=1.99 over=0.08 worry=0.95 frown=0.4 wide=0.15 blink=0.1 up=0.05 jaw=0.3 round=0.26
+mood of=0 at=2.08 over=0.08 worry=0.95 frown=0.4 wide=0.15 blink=0.1 up=0.05 jaw=0.3 round=0.0
+mood of=0 at=2.16 over=0.08 worry=0.95 frown=0.4 wide=0.15 blink=0.1 up=0.05 jaw=0.25 round=0.0
+mood of=0 at=2.24 over=0.08 worry=0.95 frown=0.4 wide=0.15 blink=0.1 up=0.05 jaw=0.2 round=0.15
+mood of=0 at=2.33 over=0.08 worry=0.95 frown=0.4 wide=0.15 blink=0.1 up=0.05 jaw=0.3 round=0.0
+mood of=0 at=2.41 over=0.08 worry=0.95 frown=0.4 wide=0.15 blink=0.1 up=0.05 jaw=0.26 round=0.0
+mood of=0 at=2.49 over=0.08 worry=0.95 frown=0.4 wide=0.15 blink=0.1 up=0.05 jaw=0.18 round=0.13
+mood of=0 at=2.58 over=0.08 worry=0.95 frown=0.4 wide=0.15 blink=0.1 up=0.05 jaw=0.14 round=0.0
+mood of=0 at=2.74 over=0.08 worry=0.95 frown=0.4 wide=0.15 blink=0.1 up=0.05 jaw=0.16 round=0.1
+mood of=0 at=2.83 over=0.08 worry=0.95 frown=0.4 wide=0.15 blink=0.1 up=0.05 jaw=0.12 round=0.0
+mood of=0 at=2.91 over=0.08 worry=0.95 frown=0.4 wide=0.15 blink=0.1 up=0.05 jaw=0.17 round=0.0
+mood of=0 at=2.99 over=0.08 worry=0.95 frown=0.4 wide=0.15 blink=0.1 up=0.05 jaw=0.18 round=0.13
+mood of=0 at=3.08 over=0.08 worry=0.95 frown=0.4 wide=0.15 blink=0.1 up=0.05 jaw=0.13 round=0.0
+mood of=0 at=3.16 over=0.08 worry=0.95 frown=0.4 wide=0.15 blink=0.1 up=0.05 jaw=0.0 round=0.0
+mood of=0 at=3.5 over=0.2 blink=1 worry=0.3
+mood of=0 at=4.25 over=0.07 wide=0.8 glow=16 down=0.3
+light at=4770,-200,80 look=4908,-90,140 cone=16 inner=5 color=F4E4CC cd=48 radius=600 size=5 until=3.85 fall=0.05 flicker=0.35 air=1
+light at=5010,-20,190 color=7FB4E8 cd=60 radius=500 size=10 until=3.85 fall=0.05
+light at=4868,-97,140 color=8FE8F8 cd=0.9 radius=180 size=4 from=4.25 rise=0.05 shadow=0
+
+# tunnel: something big crosses the light at the far end
+shot Manticore
+camera at=2260,-60,64 to=2340,-66,66 look=3600,-120,110 lens=34 lensto=31 stop=0 hand=0.5
+grade exposure=2.6 sky=0.0 lamps=0.0 fog=5 bloom=0.7
+creature Teuthisan at=3260,300,-42 yaw=-97 anim=Walk start=1.3 scale=1.5
+creature Hound at=3560,330,-42 yaw=-95 anim=Run start=3.4
+light at=4200,-120,230 look=2600,-100,60 cone=34 inner=10 color=9CC8EC cd=9000 radius=3600 size=50 air=3
+light at=2250,-320,200 color=5F88B0 cd=4 radius=800 size=60 shadow=0
+
+# above: a soldier walks towards us, and something walks on the ceiling above him
+shot Doors
+camera at=2890,-118,58 to=2900,-118,60 look=3500,-115,150 lookto=3350,-115,170 lens=46 lensto=46 stop=0 hand=0.6
+grade exposure=2.6 sky=0.0 lamps=0.0 fog=4 bloom=0.7
+guard at=3640,-118,-42 yaw=180 anim=RifleWalk speed=88 rifle=1
+creature Spider at=3860,-60,-42 yaw=180 lift=330 roll=180 anim=Walk speed=92 scale=1.15
+light at=45,10,118 look=700,-20,70 on=0 cone=15 inner=4 color=FFF0D8 cd=700 radius=2200 size=3 air=3
+light at=4500,-110,300 look=3200,-110,120 cone=40 inner=12 color=8FBCE4 cd=6500 radius=3200 size=40 air=2.5
+
+# row: they only stand there. Then their eyes open
+shot Failsafe
+camera at=4640,-96,118 to=4742,-94,126 look=4990,-90,126 lookto=4990,-90,134 lens=44 lensto=38 stop=0 hand=0.5
+grade exposure=2.6 sky=0.0 lamps=0.0 fog=4 bloom=0.7
+person Survivor at=4915,-88,-42 yaw=181 anim=Idle blink=1 down=0.2
+person WalkerMan at=5010,-176,-42 yaw=174 anim=Idle phase=0.6 blink=1 down=0.2
+person WalkerWoman at=5060,-4,-42 yaw=187 anim=Idle phase=1.3 blink=1 down=0.2
+person WalkerWoman at=5095,-128,-42 yaw=178 anim=Idle phase=2.1 blink=1 down=0.2
+person WalkerMan at=5115,-48,-42 yaw=183 anim=Idle phase=1.7 blink=1 down=0.2
+person Survivor at=5190,-210,-42 yaw=176 anim=Idle phase=0.9 blink=1 down=0.2
+person WalkerMan at=5210,60,-42 yaw=186 anim=Idle phase=2.6 blink=1 down=0.2
+person WalkerWoman at=5330,-92,-42 yaw=180 anim=Idle phase=0.3 blink=1 down=0.2
+mood of=3 at=2.0 over=0.06 glow=16 wide=0.5 down=0.35
+mood of=1 at=2.9 over=0.06 glow=16 wide=0.5 down=0.35
+mood of=2 at=3.5 over=0.06 glow=16 wide=0.5 down=0.35
+mood of=5 at=3.9 over=0.06 glow=16 wide=0.5 down=0.35
+mood of=4 at=4.2 over=0.06 glow=16 wide=0.5 down=0.35
+mood of=6 at=4.42 over=0.06 glow=16 wide=0.5 down=0.35
+mood of=7 at=4.6 over=0.06 glow=16 wide=0.5 down=0.35
+mood of=0 at=5.3 over=0.06 glow=16 wide=0.5 down=0.35
+light at=5750,-90,240 look=4800,-90,90 cone=42 inner=14 color=8FC0EC cd=5200 radius=2400 size=40 air=2.6
+light at=4868,-90,142 color=8FE8F8 cd=0.8 radius=200 size=4 from=5.3 rise=0.05 shadow=0
+
+# lunge: two flashes show nothing, the third shows its mouth
+shot Shelter
+camera at=2420,-110,84 to=2420,-110,80 look=3100,-112,70 lens=60 lensto=52 stop=0 hand=1.6
+grade exposure=2.6 sky=0.0 lamps=0.0 fog=3 bloom=0.7
+creature Hound at=3900,-116,-42 yaw=180 anim=Run start=0.6
+light at=2440,-70,80 color=FFC07A cd=1400 radius=1600 size=6 from=0.500 rise=0.005 until=0.550 fall=0.02 air=1.0 shadow=1
+light at=2440,-70,80 color=FFC07A cd=1400 radius=1600 size=6 from=1.500 rise=0.005 until=1.550 fall=0.02 air=1.0 shadow=1
+light at=2440,-70,80 color=FFC07A cd=1400 radius=1600 size=6 from=2.050 rise=0.005 until=2.100 fall=0.02 air=1.0 shadow=1
+light at=2440,-70,80 color=FFC07A cd=1400 radius=1600 size=6 from=2.350 rise=0.005 until=2.400 fall=0.02 air=1.0 shadow=1
+light at=2440,-70,80 color=FFC07A cd=1400 radius=1600 size=6 from=2.600 rise=0.005 until=2.650 fall=0.02 air=1.0 shadow=1
+light at=2440,-70,80 color=FFC07A cd=1400 radius=1600 size=6 from=2.800 rise=0.005 until=2.850 fall=0.02 air=1.0 shadow=1
+light at=2440,-70,80 color=FFC07A cd=1400 radius=1600 size=6 from=3.000 rise=0.005 until=3.050 fall=0.02 air=1.0 shadow=1
+light at=3900,-110,260 color=7FB0DC cd=420 radius=1700 size=40 air=2
+jolt at=2.9 strength=3

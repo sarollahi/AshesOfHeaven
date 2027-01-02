@@ -18,8 +18,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {shot: display, preview: photo, game: '53168318763', as: photo-display}
-          - {shot: map, preview: photo, game: '53168318763', as: photo-map}
+          - {shot: t1-Line, preview: scene, game: '53238829343', as: t1-Line}
+          - {shot: t1-Survivor, preview: scene, game: '53238829343', as: t1-Survivor}
+          - {shot: t1-Manticore, preview: scene, game: '53238829343', as: t1-Manticore}
+          - {shot: t1-Doors, preview: scene, game: '53238829343', as: t1-Doors}
+          - {shot: t1-Failsafe, preview: scene, game: '53238829343', as: t1-Failsafe}
+          - {shot: t1-Shelter, preview: scene, game: '53238829343', as: t1-Shelter}
+          - {shot: t2-Line, preview: scene, game: '53238829343', as: t2-Line}
+          - {shot: t2-Survivor, preview: scene, game: '53238829343', as: t2-Survivor}
+          - {shot: t2-Manticore, preview: scene, game: '53238829343', as: t2-Manticore}
+          - {shot: t2-Doors, preview: scene, game: '53238829343', as: t2-Doors}
+          - {shot: t2-Failsafe, preview: scene, game: '53238829343', as: t2-Failsafe}
+          - {shot: t2-Shelter, preview: scene, game: '53238829343', as: t2-Shelter}
+          - {shot: t3-Line, preview: scene, game: '53238829343', as: t3-Line}
+          - {shot: t3-Survivor, preview: scene, game: '53238829343', as: t3-Survivor}
+          - {shot: t3-Manticore, preview: scene, game: '53238829343', as: t3-Manticore}
+          - {shot: t3-Doors, preview: scene, game: '53238829343', as: t3-Doors}
+          - {shot: t3-Failsafe, preview: scene, game: '53238829343', as: t3-Failsafe}
+          - {shot: t3-Shelter, preview: scene, game: '53238829343', as: t3-Shelter}
     name: film ${{ matrix.as || matrix.shot }}
     env:
       GAME_RUN: ${{ matrix.game || '53138020594' }}

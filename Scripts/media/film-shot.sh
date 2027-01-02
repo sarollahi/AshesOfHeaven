@@ -63,6 +63,16 @@ case "$SHOT" in
   remembers) portrait 2 162 shots-b.txt ;;
   maya) portrait 5 125 shots-b.txt ;;
   eye) portrait 6 75 shots-b.txt ;;
+  t[0-9]-*) # the thriller: t1-Line is the scene Line of t1.txt
+    number=0 pictures=0
+    case "${SHOT#*-}" in
+      Line) number=1 pictures=162 ;; Survivor) number=2 pictures=162 ;; Manticore) number=3 pictures=157 ;;
+      Doors) number=4 pictures=157 ;; Failsafe) number=5 pictures=190 ;; Shelter) number=6 pictures=166 ;;
+      *) echo "ERROR: no scene is called '${SHOT#*-}'." >&2; exit 2 ;;
+    esac
+    portrait "$number" "$pictures" "${SHOT%%-*}.txt"
+    # Beams in the haze are drawn in a coarse grid of the air; this one is finer.
+    [[ "${PREVIEW:-}" == scene ]] || commands+=",3:r.VolumetricFog.GridPixelSize 4,3:r.VolumetricFog.GridSizeZ 128" ;;
   fire)
     battle 178
     commands+=",$fight,38:slomo 1,39:BugItGo 1050 0 68 -5 0 0,40:Walk"
