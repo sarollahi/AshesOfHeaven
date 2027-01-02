@@ -10,11 +10,13 @@ namespace
 {
 	// One thing a line. "to" is where something moves over the length of the scene.
 	//   shot    name
-	//   camera  at to look lookto lens lensto stop focus bias hand follow ride
-	//   light   at to color cd radius size from rise until fall flicker shadow
-	//   person  who at yaw anim phase speed rifle glow + face
-	//   guard   at yaw anim phase speed rifle
-	//   vehicle at yaw speed
+	//   camera  at to look lookto lens lensto stop focus bias hand follow ride roll rollto ease
+	//   grade   exposure sky lamps fog bloom
+	//   light   at to color cd radius size from rise until fall flicker shadow, as a beam: cone inner look lookto air on
+	//   person  who at yaw anim phase speed rifle glow start tempo once lift + face
+	//   guard   at yaw anim phase speed rifle start tempo once lift
+	//   creature name at yaw anim(Idle Walk Run Attack Death, and what only it can do) phase speed glow start tempo once lift pitch roll scale
+	//   vehicle at yaw speed start
 	//   prop    mesh at yaw scale
 	//   mood    of at over glow + face
 	//   effect  name at scale start warm
@@ -173,15 +175,26 @@ namespace
 		{TEXT("RifleIdle"), TEXT("/Game/Characters/Mannequins/Anims/Rifle/MF_Rifle_Idle_ADS.MF_Rifle_Idle_ADS")},
 		{TEXT("RifleWalk"), TEXT("/Game/Characters/Mannequins/Anims/Rifle/Walk/MF_Rifle_Walk_Fwd.MF_Rifle_Walk_Fwd")},
 		{TEXT("RifleJog"), TEXT("/Game/Characters/Mannequins/Anims/Rifle/Jog/MF_Rifle_Jog_Fwd.MF_Rifle_Jog_Fwd")},
+		{TEXT("RifleWalkBack"), TEXT("/Game/Characters/Mannequins/Anims/Rifle/Walk/MF_Rifle_Walk_Bwd.MF_Rifle_Walk_Bwd")},
+		{TEXT("RifleFire"), TEXT("/Game/Characters/Mannequins/Anims/Rifle/MM_Rifle_Fire.MM_Rifle_Fire")},
+		{TEXT("WalkBack"), TEXT("/Game/Characters/Mannequins/Anims/Unarmed/Walk/MF_Unarmed_Walk_Bwd.MF_Unarmed_Walk_Bwd")},
+		{TEXT("FallBack"), TEXT("/Game/Characters/Mannequins/Anims/Death/MM_Death_Front_01.MM_Death_Front_01")},
+		{TEXT("FallFront"), TEXT("/Game/Characters/Mannequins/Anims/Death/MM_Death_Back_01.MM_Death_Back_01")},
+		{TEXT("Floating"), TEXT("/Game/Characters/Mannequins/Anims/Unarmed/Jump/MM_Fall_Loop.MM_Fall_Loop")},
 	};
 }
 
 void FAHShot::GetView(float Time, float Length, const FVector& Followed, FVector& OutLocation, FRotator& OutRotation, float& OutLens, float& OutFocus) const
 {
-	const double Along = static_cast<double>(FMath::Clamp(Time / FMath::Max(0.1f, Length), 0.0f, 1.0f));
+	double Along = static_cast<double>(FMath::Clamp(Time / FMath::Max(0.1f, Length), 0.0f, 1.0f));
+	if (Camera.bEase)
+	{
+		Along = FMath::SmoothStep(0.0, 1.0, Along);
+	}
 	const FVector Look = FMath::Lerp(Camera.LookFrom, Camera.LookTo, Along) + (Camera.Follow != INDEX_NONE ? Followed : FVector::ZeroVector);
 	OutLocation = FMath::Lerp(Camera.From, Camera.To, Along) + (Camera.bRide ? Followed : FVector::ZeroVector);
 	OutRotation = (Look - OutLocation).Rotation();
+	OutRotation.Roll = FMath::Lerp(static_cast<double>(Camera.RollFrom), static_cast<double>(Camera.RollTo), Along);
 	OutLens = FMath::Lerp(Camera.LensFrom, Camera.LensTo, static_cast<float>(Along));
 	OutFocus = Camera.Focus > 0.0f ? Camera.Focus : static_cast<float>(FVector::Dist(Look, OutLocation));
 
@@ -268,6 +281,20 @@ TArray<FAHShot> AHStoryShots::Read(const FString& Text, TArray<FString>& OutProb
 			Line.Take(TEXT("follow"), Follow);
 			Camera.Follow = FMath::RoundToInt(Follow);
 			Line.Take(TEXT("ride"), Camera.bRide);
+			Line.Take(TEXT("roll"), Camera.RollFrom);
+			Camera.RollTo = Camera.RollFrom;
+			Line.Take(TEXT("rollto"), Camera.RollTo);
+			Line.Take(TEXT("ease"), Camera.bEase);
+		}
+		else if (Line.Kind == TEXT("grade"))
+		{
+			FAHShotGrade& Grade = Shots.Last().Grade;
+			Grade.bSet = true;
+			Line.Take(TEXT("exposure"), Grade.Exposure);
+			Line.Take(TEXT("sky"), Grade.Sky);
+			Line.Take(TEXT("lamps"), Grade.Lamps);
+			Line.Take(TEXT("fog"), Grade.Fog);
+			Line.Take(TEXT("bloom"), Grade.Bloom);
 		}
 		else if (Line.Kind == TEXT("light"))
 		{
@@ -289,12 +316,21 @@ TArray<FAHShot> AHStoryShots::Read(const FString& Text, TArray<FString>& OutProb
 			Line.Take(TEXT("fall"), Light.Fall);
 			Line.Take(TEXT("flicker"), Light.Flicker);
 			Line.Take(TEXT("shadow"), Light.bShadow);
+			Line.Take(TEXT("cone"), Light.Cone);
+			Line.Take(TEXT("inner"), Light.Inner);
+			Line.Take(TEXT("look"), Light.Look);
+			Light.LookTo = Light.Look;
+			Line.Take(TEXT("lookto"), Light.LookTo);
+			Line.Take(TEXT("air"), Light.Air);
+			float On = -1.0f;
+			Line.Take(TEXT("on"), On);
+			Light.On = FMath::RoundToInt(On);
 		}
-		else if (Line.Kind == TEXT("person") || Line.Kind == TEXT("guard") || Line.Kind == TEXT("vehicle") || Line.Kind == TEXT("prop"))
+		else if (Line.Kind == TEXT("person") || Line.Kind == TEXT("guard") || Line.Kind == TEXT("vehicle") || Line.Kind == TEXT("prop") || Line.Kind == TEXT("creature"))
 		{
 			FAHShotActor& Actor = Shots.Last().Actors.AddDefaulted_GetRef();
 			Actor.Role = Line.Kind == TEXT("person") ? EAHShotRole::Person : Line.Kind == TEXT("guard") ? EAHShotRole::Guard
-				: Line.Kind == TEXT("prop") ? EAHShotRole::Prop : EAHShotRole::Vehicle;
+				: Line.Kind == TEXT("prop") ? EAHShotRole::Prop : Line.Kind == TEXT("creature") ? EAHShotRole::Creature : EAHShotRole::Vehicle;
 			Actor.Mesh = Line.Name;
 			if (Actor.Role == EAHShotRole::Person && !FindShotPerson(Line.Name, Actor.Person))
 			{
@@ -306,6 +342,23 @@ TArray<FAHShot> AHStoryShots::Read(const FString& Text, TArray<FString>& OutProb
 			if (Actor.Role != EAHShotRole::Prop)
 			{
 				Line.Take(TEXT("speed"), Actor.Speed);
+				Line.Take(TEXT("start"), Actor.Start);
+			}
+			if (Actor.Role == EAHShotRole::Person || Actor.Role == EAHShotRole::Guard || Actor.Role == EAHShotRole::Creature)
+			{
+				Line.Take(TEXT("tempo"), Actor.Tempo);
+				Line.Take(TEXT("lift"), Actor.Lift);
+				Line.Take(TEXT("once"), Actor.bOnce);
+			}
+			if (Actor.Role == EAHShotRole::Creature)
+			{
+				// Without a word about it a creature shines as it does in a fight.
+				Actor.Glow = -1.0f;
+				Line.Take(TEXT("anim"), Actor.Animation);
+				Line.Take(TEXT("phase"), Actor.Phase);
+				Line.Take(TEXT("glow"), Actor.Glow);
+				Line.Take(TEXT("pitch"), Actor.Pitch);
+				Line.Take(TEXT("roll"), Actor.Roll);
 			}
 			if (Actor.Role == EAHShotRole::Person || Actor.Role == EAHShotRole::Guard)
 			{
@@ -366,6 +419,14 @@ TArray<FAHShot> AHStoryShots::Read(const FString& Text, TArray<FString>& OutProb
 		{
 			OutProblems.Add(FString::Printf(TEXT("shot %s: the camera follows nobody"), *Shot.Name));
 			Shot.Camera.Follow = INDEX_NONE;
+		}
+		for (FAHShotLight& Light : Shot.Lights)
+		{
+			if (Light.On != INDEX_NONE && !Shot.Actors.IsValidIndex(Light.On))
+			{
+				OutProblems.Add(FString::Printf(TEXT("shot %s: nobody carries a light"), *Shot.Name));
+				Light.On = INDEX_NONE;
+			}
 		}
 		Shot.Moods.RemoveAll([&Shot](const FAHShotMood& Mood) { return !Shot.Actors.IsValidIndex(Mood.Actor); });
 	}

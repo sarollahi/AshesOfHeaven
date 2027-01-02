@@ -6,8 +6,12 @@
 #include "AshesOfHeaven.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
@@ -18,6 +22,7 @@
 #include "Gameplay/Chapter/AHChapterTerminal.h"
 #include "Gameplay/Characters/AHSoldierArmor.h"
 #include "Gameplay/Combat/AHCombatantCharacter.h"
+#include "Gameplay/Enemies/AHEnemyDefinition.h"
 #include "Gameplay/Level/AHHallShell.h"
 #include "Gameplay/Vehicles/AHManticoreVehicle.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -68,6 +73,96 @@ namespace
 		Rifle->RegisterComponent();
 		Body.GetOwner()->AddInstanceComponent(Rifle);
 	}
+
+	/** What the game knows about an enemy, or nothing where this copy has no body for it. */
+	UAHEnemyDefinition* FindStageCreature(const FString& Name)
+	{
+		const FString Asset = FString::Printf(TEXT("DA_Enemy_%s"), *Name);
+		const FString Package = FString::Printf(TEXT("/Game/Ashes/Data/Enemies/%s"), *Asset);
+		UAHEnemyDefinition* Definition = FPackageName::DoesPackageExist(Package) ? LoadObject<UAHEnemyDefinition>(nullptr, *FString::Printf(TEXT("%s.%s"), *Package, *Asset)) : nullptr;
+		return Definition && Definition->IsBodyInstalled() ? Definition : nullptr;
+	}
+
+	UAnimSequence* FindCreatureMove(const UAHEnemyDefinition& Definition, const FString& Name, float& OutNatural)
+	{
+		const FAHCreatureAnimationSet Set = Definition.ResolveVisuals(false).Locomotion;
+		TSoftObjectPtr<UAnimSequenceBase> Clip = Set.Idle;
+		OutNatural = 0.0f;
+		if (Name == TEXT("Walk"))
+		{
+			Clip = Set.Walk;
+			OutNatural = Set.WalkReferenceSpeed;
+		}
+		else if (Name == TEXT("Run"))
+		{
+			Clip = Set.Run;
+			OutNatural = Set.RunReferenceSpeed;
+		}
+		else if (Name == TEXT("Attack"))
+		{
+			Clip = Set.Attack;
+		}
+		else if (Name == TEXT("Death"))
+		{
+			Clip = Set.Death;
+		}
+		else if (Name != TEXT("Idle"))
+		{
+			// Some have a movement that no fight uses. It lies beside the others, and its name ends the same way.
+			FString Package = Set.Idle.GetLongPackageName();
+			Package.RemoveFromEnd(TEXT("Idle"));
+			Package += Name;
+			if (FPackageName::DoesPackageExist(Package))
+			{
+				Clip = TSoftObjectPtr<UAnimSequenceBase>(FSoftObjectPath(FString::Printf(TEXT("%s.%s"), *Package, *FPackageName::GetShortName(Package))));
+			}
+			else
+			{
+				UE_LOG(LogAshesOfHeaven, Warning, TEXT("[Stage] there is no movement %s"), *Package);
+			}
+		}
+		return Cast<UAnimSequence>(Clip.LoadSynchronous());
+	}
+
+	/** Our own creatures shine from some of their parts. All of them go along with the scene. */
+	void SetCreatureGlow(USkeletalMeshComponent& Body, float Glow)
+	{
+		const FHashedMaterialParameterInfo Strength{FName(TEXT("GlowStrength"))};
+		for (int32 Slot = 0; Slot < Body.GetNumMaterials(); ++Slot)
+		{
+			UMaterialInterface* Material = Body.GetMaterial(Slot);
+			UMaterialInstanceDynamic* Paint = Cast<UMaterialInstanceDynamic>(Material);
+			const UMaterialInterface* Finish = Paint ? Paint->Parent.Get() : Material;
+			float Usual = 0.0f;
+			if (Finish && Finish->GetScalarParameterValue(Strength, Usual) && Usual > 0.0f)
+			{
+				Paint = Paint ? Paint : Body.CreateDynamicMaterialInstance(Slot);
+				if (Paint)
+				{
+					Paint->SetScalarParameterValue(TEXT("GlowStrength"), Glow);
+				}
+			}
+		}
+	}
+
+	/** The same finish the fights give a body. */
+	void PaintStageCreature(USkeletalMeshComponent& Body, const FAHEnemyVisualPayload& Visuals)
+	{
+		for (int32 Slot = 0; Slot < Visuals.Materials.Num(); ++Slot)
+		{
+			UMaterialInterface* Material = Visuals.Materials[Slot].LoadSynchronous();
+			UMaterialInstanceDynamic* Paint = Material ? Body.CreateDynamicMaterialInstance(Slot, Material) : nullptr;
+			if (Paint)
+			{
+				Paint->SetVectorParameterValue(TEXT("BaseTint"), FLinearColor(0.075f, 0.095f, 0.130f));
+				Paint->SetScalarParameterValue(TEXT("Roughness"), 0.55f);
+				Paint->SetScalarParameterValue(TEXT("Metallic"), 0.10f);
+				Paint->SetScalarParameterValue(TEXT("GrimeAmount"), 0.12f);
+				Paint->SetScalarParameterValue(TEXT("WearAmount"), 0.10f);
+				Paint->SetScalarParameterValue(TEXT("EdgeVariation"), 0.35f);
+			}
+		}
+	}
 }
 
 AAHStoryStage::AAHStoryStage()
@@ -114,30 +209,56 @@ void AAHStoryStage::Build()
 		It->Watch(GetPlace());
 		Halls = *It;
 	}
+	DimTheLevel();
 
 	for (const FAHShotActor& Performer : Shot.Actors)
 	{
 		AActor* Actor = SpawnRole(Performer);
 		Troupe.Add(Actor);
 		Grounds.Add(FindGround(Performer.At));
+		Places.Add(Performer.At);
+		FTransform Stance = FTransform::Identity;
+		const UAHEnemyDefinition* Creature = Performer.Role == EAHShotRole::Creature ? FindStageCreature(Performer.Mesh) : nullptr;
 		UAnimSequence* Move = nullptr;
 		UMaterialInstanceDynamic* Eye = nullptr;
 		float Speed = Performer.Role == EAHShotRole::Vehicle ? FMath::Max(0.0f, Performer.Speed) : 0.0f;
 		float Rate = 1.0f;
 		if (USkeletalMeshComponent* Body = GetStageBody(Actor))
 		{
-			Move = LoadObject<UAnimSequence>(nullptr, *AHStoryShots::GetAnimation(Performer.Animation));
+			float Known = 0.0f;
+			if (Creature)
+			{
+				const FAHEnemyVisualPayload Visuals = Creature->ResolveVisuals(false);
+				const double Half = Creature->CombatDefaults.CapsuleHalfHeight > 0.0f ? static_cast<double>(Creature->CombatDefaults.CapsuleHalfHeight) : 96.0;
+				Stance = Visuals.bOverrideMeshTransform
+					? FTransform(Visuals.MeshRotation, Visuals.MeshOffset + FVector(0.0, 0.0, Half), Visuals.MeshScale)
+					: FTransform(FRotator(0.0, -90.0, 0.0), FVector::ZeroVector, Visuals.MeshScale);
+				Move = FindCreatureMove(*Creature, Performer.Animation, Known);
+			}
+			else
+			{
+				Move = LoadObject<UAnimSequence>(nullptr, *AHStoryShots::GetAnimation(Performer.Animation));
+			}
 			if (Move)
 			{
 				// How fast the feet push the ground back. At any other speed they would slide.
 				const double Way = Move->ExtractRootMotionFromRange(0.0, static_cast<double>(Move->GetPlayLength()), FAnimExtractContext(0.0, true)).GetTranslation().Size2D();
 				float Natural = static_cast<float>(Way) / FMath::Max(0.1f, Move->GetPlayLength());
-				if (Natural < 40.0f)
+				if (Creature)
+				{
+					Natural = Known;
+				}
+				else if (Natural < 40.0f)
 				{
 					Natural = Performer.Animation.Contains(TEXT("Walk")) ? StageWalkSpeed : Performer.Animation.Contains(TEXT("Jog")) ? StageWalkSpeed * 2.2f : 0.0f;
 				}
 				Speed = Performer.Speed < 0.0f ? Natural : Performer.Speed;
 				Rate = Natural > 0.0f && Speed > 0.0f ? FMath::Clamp(Speed / Natural, 0.4f, 1.6f) : 1.0f;
+				Rate *= Performer.Tempo * (Creature ? FMath::Max(0.01f, FMath::Abs(Move->RateScale)) : 1.0f);
+				if (Performer.Animation.EndsWith(TEXT("WalkBack")))
+				{
+					Speed = -Speed;
+				}
 				UE_LOG(LogAshesOfHeaven, Display, TEXT("[Stage] %s walks %.0f, plays at %.2f"), *Performer.Animation, Natural, Rate);
 				if (!Move->bEnableRootMotion && !Move->bForceRootLock)
 				{
@@ -162,6 +283,7 @@ void AAHStoryStage::Build()
 		Eyes.Add(Eye);
 		Speeds.Add(Speed);
 		Rates.Add(Rate);
+		Stances.Add(Stance);
 		if (Actor)
 		{
 			TArray<UMeshComponent*> Meshes;
@@ -177,7 +299,14 @@ void AAHStoryStage::Build()
 
 	for (const FAHShotLight& Light : Shot.Lights)
 	{
-		UPointLightComponent* Lamp = NewObject<UPointLightComponent>(this);
+		USpotLightComponent* Beam = Light.Cone > 0.0f ? NewObject<USpotLightComponent>(this) : nullptr;
+		UPointLightComponent* Lamp = Beam ? Beam : NewObject<UPointLightComponent>(this);
+		if (Beam)
+		{
+			Beam->SetInnerConeAngle(Light.Inner >= 0.0f ? Light.Inner : Light.Cone * 0.35f);
+			Beam->SetOuterConeAngle(Light.Cone);
+			Beam->bCastVolumetricShadow = Light.bShadow && Light.Air > 0.5f;
+		}
 		Lamp->SetupAttachment(RootComponent);
 		Lamp->SetMobility(EComponentMobility::Movable);
 		Lamp->SetIntensityUnits(ELightUnits::Candelas);
@@ -186,8 +315,8 @@ void AAHStoryStage::Build()
 		Lamp->SetAttenuationRadius(Light.Radius);
 		Lamp->SetSourceRadius(Light.Source);
 		Lamp->SetCastShadows(Light.bShadow);
-		// It lights faces, not the air in front of the lens.
-		Lamp->SetVolumetricScatteringIntensity(0.15f);
+		// Normally it lights faces, not the air in front of the lens.
+		Lamp->SetVolumetricScatteringIntensity(Light.Air);
 		Lamp->SetWorldLocation(Light.At);
 		Lamp->RegisterComponent();
 		Lamps.Add(Lamp);
@@ -251,6 +380,32 @@ AActor* AAHStoryStage::SpawnRole(const FAHShotActor& Performer)
 			Thing->SetActorEnableCollision(false);
 		}
 		return Thing;
+	}
+
+	if (Performer.Role == EAHShotRole::Creature)
+	{
+		const UAHEnemyDefinition* Definition = FindStageCreature(Performer.Mesh);
+		const FAHEnemyVisualPayload Visuals = Definition ? Definition->ResolveVisuals(false) : FAHEnemyVisualPayload();
+		USkeletalMesh* Mesh = Visuals.SkeletalMesh.LoadSynchronous();
+		if (!Mesh)
+		{
+			UE_LOG(LogAshesOfHeaven, Warning, TEXT("[Stage] there is no creature %s"), *Performer.Mesh);
+			return nullptr;
+		}
+		ASkeletalMeshActor* Beast = World->SpawnActor<ASkeletalMeshActor>(ASkeletalMeshActor::StaticClass(), Feet, FRotator(0.0, static_cast<double>(Performer.Yaw), 0.0), Parameters);
+		if (USkeletalMeshComponent* Body = GetStageBody(Beast))
+		{
+			Body->SetMobility(EComponentMobility::Movable);
+			Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Body->SetCanEverAffectNavigation(false);
+			Body->SetSkeletalMesh(Mesh);
+			PaintStageCreature(*Body, Visuals);
+			Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+			Body->SetTickableWhenPaused(true);
+			Body->SetForcedLOD(1);
+			Body->PrestreamTextures(60.0f, true);
+		}
+		return Beast;
 	}
 
 	ASkeletalMeshActor* Person = nullptr;
@@ -345,9 +500,11 @@ void AAHStoryStage::Place(int32 Index, float Time, float Delta)
 	const FAHShotActor& Performer = Shot.Actors[Index];
 	AActor* Actor = Troupe[Index];
 	const FRotator Heading(0.0, static_cast<double>(Performer.Yaw), 0.0);
-	FVector Feet = Performer.At + Heading.Vector() * static_cast<double>(Speeds[Index] * Time);
+	// How long this one has been moving.
+	const float Since = FMath::Max(0.0f, Time - FMath::Max(0.0f, Performer.Start));
+	FVector Feet = Performer.At + Heading.Vector() * static_cast<double>(Speeds[Index] * Since);
 	Feet.Z = Grounds[Index];
-	if (Speeds[Index] > 1.0f)
+	if (FMath::Abs(Speeds[Index]) > 1.0f)
 	{
 		// The height only ever changes gently, or a walker would hop over every stone.
 		const double Ground = FindGround(FVector(Feet.X, Feet.Y, Grounds[Index]));
@@ -372,17 +529,29 @@ void AAHStoryStage::Place(int32 Index, float Time, float Delta)
 		return;
 	}
 
+	Places[Index] = Feet;
 	USkeletalMeshComponent* Body = GetStageBody(Actor);
 	if (!Body)
 	{
 		return;
 	}
-	Actor->SetActorLocation(Feet);
+	Feet.Z += static_cast<double>(Performer.Lift);
+	if (Performer.Role == EAHShotRole::Creature)
+	{
+		const FRotator Turned(static_cast<double>(Performer.Pitch), static_cast<double>(Performer.Yaw), static_cast<double>(Performer.Roll));
+		Actor->SetActorTransform(Stances[Index] * FTransform(Turned, Feet, FVector(static_cast<double>(Performer.Scale))));
+	}
+	else
+	{
+		Actor->SetActorLocation(Feet);
+	}
 	if (UAnimSequence* Move = Moves[Index])
 	{
 		if (UAnimSingleNodeInstance* Instance = Body->GetSingleNodeInstance())
 		{
-			Instance->SetPosition(FMath::Fmod(Performer.Phase + Time * Rates[Index], FMath::Max(0.1f, Move->GetPlayLength())), false);
+			const float End = FMath::Max(0.1f, Move->GetPlayLength());
+			const float At = Performer.Phase + Since * Rates[Index];
+			Instance->SetPosition(Performer.bOnce ? FMath::Clamp(At, 0.0f, End - 0.01f) : FMath::Fmod(At, End), false);
 		}
 	}
 	FAHFace Mood;
@@ -395,6 +564,10 @@ void AAHStoryStage::Place(int32 Index, float Time, float Delta)
 	if (Eyes[Index])
 	{
 		Eyes[Index]->SetScalarParameterValue(TEXT("Glow"), Glow);
+	}
+	if (Performer.Role == EAHShotRole::Creature && Glow >= 0.0f)
+	{
+		SetCreatureGlow(*Body, Glow);
 	}
 }
 
@@ -413,7 +586,12 @@ void AAHStoryStage::Advance(float Time, float Delta)
 	{
 		const FAHShotLight& Light = Shot.Lights[Index];
 		Lamps[Index]->SetIntensity(Light.Candela * FAHShot::GetLevel(Light, Time, Index));
-		Lamps[Index]->SetWorldLocation(FMath::Lerp(Light.At, Light.To, Along));
+		const FVector Hangs = GetLightPlace(Light, FMath::Lerp(Light.At, Light.To, Along));
+		Lamps[Index]->SetWorldLocation(Hangs);
+		if (Light.Cone > 0.0f)
+		{
+			Lamps[Index]->SetWorldRotation((GetLightPlace(Light, FMath::Lerp(Light.Look, Light.LookTo, Along)) - Hangs).Rotation());
+		}
 	}
 	for (int32 Index = 0; Index < Shot.Effects.Num(); ++Index)
 	{
@@ -475,7 +653,7 @@ void AAHStoryStage::Film(ACameraActor& Camera) const
 	if (Shot.Camera.Follow != INDEX_NONE)
 	{
 		const AActor* Actor = Troupe[Shot.Camera.Follow];
-		Followed = Actor ? Actor->GetActorLocation() : Shot.Actors[Shot.Camera.Follow].At;
+		Followed = Actor && Shot.Actors[Shot.Camera.Follow].Role != EAHShotRole::Creature ? Actor->GetActorLocation() : Places[Shot.Camera.Follow];
 	}
 	FVector Location;
 	FRotator Rotation;
@@ -499,6 +677,103 @@ void AAHStoryStage::Film(ACameraActor& Camera) const
 		Look.bOverride_DepthOfFieldFocalDistance = true;
 		Look.DepthOfFieldFocalDistance = Focus;
 	}
+	if (Shot.Grade.Exposure > 0.0f)
+	{
+		// Darkness that stays dark: the eye does not get used to it.
+		Look.bOverride_AutoExposureMinBrightness = true;
+		Look.AutoExposureMinBrightness = Shot.Grade.Exposure;
+		Look.bOverride_AutoExposureMaxBrightness = true;
+		Look.AutoExposureMaxBrightness = Shot.Grade.Exposure;
+	}
+	if (Shot.Grade.Bloom >= 0.0f)
+	{
+		Look.bOverride_BloomIntensity = true;
+		Look.BloomIntensity = Shot.Grade.Bloom;
+	}
+}
+
+FVector AAHStoryStage::GetLightPlace(const FAHShotLight& Light, const FVector& Offset) const
+{
+	return Light.On != INDEX_NONE
+		? Places[Light.On] + FRotator(0.0, static_cast<double>(Shot.Actors[Light.On].Yaw), 0.0).RotateVector(Offset) : Offset;
+}
+
+void AAHStoryStage::DimTheLevel()
+{
+	if (!Shot.Grade.bSet)
+	{
+		return;
+	}
+	for (TObjectIterator<ULightComponentBase> It; It; ++It)
+	{
+		ULightComponentBase* Light = *It;
+		if (Light->GetWorld() != GetWorld() || !Light->IsRegistered() || Light->GetOwner() == this)
+		{
+			continue;
+		}
+		USkyLightComponent* Sky = Cast<USkyLightComponent>(Light);
+		ULightComponent* Lamp = Cast<ULightComponent>(Light);
+		const float Share = Sky || Light->IsA<UDirectionalLightComponent>() ? Shot.Grade.Sky : Shot.Grade.Lamps;
+		FDimmed& Was = Dimmed.AddDefaulted_GetRef();
+		Was.Light = Light;
+		Was.Intensity = Light->Intensity;
+		Was.bVisible = Light->GetVisibleFlag();
+		if (Sky)
+		{
+			Sky->SetIntensity(Was.Intensity * Share);
+		}
+		else if (Lamp)
+		{
+			Lamp->SetIntensity(Was.Intensity * Share);
+			// Some lamps flicker and would set their own brightness again.
+			if (Share <= 0.0f)
+			{
+				Lamp->SetVisibility(false);
+			}
+		}
+	}
+	for (TObjectIterator<UExponentialHeightFogComponent> It; It; ++It)
+	{
+		if (It->GetWorld() == GetWorld() && It->IsRegistered())
+		{
+			// The numbers of AAHChapterOneDirector.
+			It->SetFogDensity(0.012f * Shot.Grade.Fog);
+			It->SetSecondFogDensity(0.02f * Shot.Grade.Fog);
+			It->SetFogInscatteringColor(FLinearColor(0.42f, 0.44f, 0.49f) * Shot.Grade.Sky);
+			It->SetStartDistance(0.0f);
+		}
+	}
+	UE_LOG(LogAshesOfHeaven, Display, TEXT("[Stage] %s dims %d lights, sky %.2f lamps %.2f"), *Shot.Name, Dimmed.Num(), Shot.Grade.Sky, Shot.Grade.Lamps);
+}
+
+void AAHStoryStage::LightTheLevel()
+{
+	for (const FDimmed& Was : Dimmed)
+	{
+		if (USkyLightComponent* Sky = Cast<USkyLightComponent>(Was.Light.Get()))
+		{
+			Sky->SetIntensity(Was.Intensity);
+		}
+		else if (ULightComponent* Lamp = Cast<ULightComponent>(Was.Light.Get()))
+		{
+			Lamp->SetIntensity(Was.Intensity);
+			Lamp->SetVisibility(Was.bVisible);
+		}
+	}
+	if (!Dimmed.IsEmpty())
+	{
+		for (TObjectIterator<UExponentialHeightFogComponent> It; It; ++It)
+		{
+			if (It->GetWorld() == GetWorld() && It->IsRegistered())
+			{
+				It->SetFogDensity(0.012f);
+				It->SetSecondFogDensity(0.02f);
+				It->SetFogInscatteringColor(FLinearColor(0.42f, 0.44f, 0.49f));
+				It->SetStartDistance(600.0f);
+			}
+		}
+	}
+	Dimmed.Reset();
 }
 
 void AAHStoryStage::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -511,6 +786,7 @@ void AAHStoryStage::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		}
 	}
 	HeldRoots.Reset();
+	LightTheLevel();
 	for (AActor* Actor : Troupe)
 	{
 		if (Actor && EndPlayReason == EEndPlayReason::Destroyed)

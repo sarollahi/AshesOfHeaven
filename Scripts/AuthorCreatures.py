@@ -222,7 +222,9 @@ def creature(path, master):
     wanted = about.get("top_m", about["height_m"]) * 100.0
     if abs(top - wanted) > 2.0:
         raise RuntimeError("%s is %.1f cm tall in the game instead of %.1f" % (name, top, wanted))
-    for clip in CLIPS:
+    # Some can do more than a fight needs, for the scenes that tell the story.
+    clips = [*CLIPS, *(clip for clip in about["clips"] if clip not in CLIPS)]
+    for clip in clips:
         movement(os.path.join(source, "%s_%s.fbx" % (name, clip)), folder, name, clip, mesh.get_editor_property("skeleton"), about["clips"][clip])
     brought = dress(mesh, source, folder, name, about["slots"], master)
     bodies_for_falling(mesh, folder, name)
@@ -233,7 +235,7 @@ def creature(path, master):
     EAL.save_directory(folder, only_if_is_dirty=False, recursive=True)
     for old in brought:
         EAL.delete_asset(old)
-    unreal.log("[Creatures] %s: %.0f cm, %d parts, %d movements" % (name, top, len(about["slots"]), len(CLIPS)))
+    unreal.log("[Creatures] %s: %.0f cm, %d parts, %d movements" % (name, top, len(about["slots"]), len(clips)))
 
 
 def run():
