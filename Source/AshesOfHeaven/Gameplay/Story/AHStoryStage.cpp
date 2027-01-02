@@ -115,18 +115,18 @@ void AAHStoryStage::Build()
 		Halls = *It;
 	}
 
-	for (const FAHShotActor& Role : Shot.Actors)
+	for (const FAHShotActor& Performer : Shot.Actors)
 	{
-		AActor* Actor = SpawnRole(Role);
+		AActor* Actor = SpawnRole(Performer);
 		Troupe.Add(Actor);
-		Grounds.Add(FindGround(Role.At));
+		Grounds.Add(FindGround(Performer.At));
 		UAnimSequence* Move = nullptr;
 		UMaterialInstanceDynamic* Eye = nullptr;
-		float Speed = Role.Role == EAHShotRole::Vehicle ? FMath::Max(0.0f, Role.Speed) : 0.0f;
+		float Speed = Performer.Role == EAHShotRole::Vehicle ? FMath::Max(0.0f, Performer.Speed) : 0.0f;
 		float Rate = 1.0f;
 		if (USkeletalMeshComponent* Body = GetStageBody(Actor))
 		{
-			Move = LoadObject<UAnimSequence>(nullptr, *AHStoryShots::GetAnimation(Role.Animation));
+			Move = LoadObject<UAnimSequence>(nullptr, *AHStoryShots::GetAnimation(Performer.Animation));
 			if (Move)
 			{
 				// How fast the feet push the ground back. At any other speed they would slide.
@@ -134,11 +134,11 @@ void AAHStoryStage::Build()
 				float Natural = static_cast<float>(Way) / FMath::Max(0.1f, Move->GetPlayLength());
 				if (Natural < 40.0f)
 				{
-					Natural = Role.Animation.Contains(TEXT("Walk")) ? StageWalkSpeed : Role.Animation.Contains(TEXT("Jog")) ? StageWalkSpeed * 2.2f : 0.0f;
+					Natural = Performer.Animation.Contains(TEXT("Walk")) ? StageWalkSpeed : Performer.Animation.Contains(TEXT("Jog")) ? StageWalkSpeed * 2.2f : 0.0f;
 				}
-				Speed = Role.Speed < 0.0f ? Natural : Role.Speed;
+				Speed = Performer.Speed < 0.0f ? Natural : Performer.Speed;
 				Rate = Natural > 0.0f && Speed > 0.0f ? FMath::Clamp(Speed / Natural, 0.4f, 1.6f) : 1.0f;
-				UE_LOG(LogAshesOfHeaven, Display, TEXT("[Stage] %s walks %.0f, plays at %.2f"), *Role.Animation, Natural, Rate);
+				UE_LOG(LogAshesOfHeaven, Display, TEXT("[Stage] %s walks %.0f, plays at %.2f"), *Performer.Animation, Natural, Rate);
 				if (!Move->bEnableRootMotion && !Move->bForceRootLock)
 				{
 					Move->bForceRootLock = true;
@@ -152,8 +152,8 @@ void AAHStoryStage::Build()
 				}
 			}
 			const int32 Slot = Body->GetMaterialIndex(TEXT("Eyes"));
-			Eye = Role.Role == EAHShotRole::Person && Slot != INDEX_NONE ? Body->CreateDynamicMaterialInstance(Slot) : nullptr;
-			if (Role.bRifle)
+			Eye = Performer.Role == EAHShotRole::Person && Slot != INDEX_NONE ? Body->CreateDynamicMaterialInstance(Slot) : nullptr;
+			if (Performer.bRifle)
 			{
 				GiveStageRifle(*Body);
 			}
@@ -218,16 +218,16 @@ void AAHStoryStage::ReportHiddenFaces() const
 	}
 }
 
-AActor* AAHStoryStage::SpawnRole(const FAHShotActor& Role)
+AActor* AAHStoryStage::SpawnRole(const FAHShotActor& Performer)
 {
 	UWorld* World = GetWorld();
-	const FVector Feet(Role.At.X, Role.At.Y, FindGround(Role.At));
+	const FVector Feet(Performer.At.X, Performer.At.Y, FindGround(Performer.At));
 	FActorSpawnParameters Parameters;
 	Parameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	Parameters.ObjectFlags |= RF_Transient;
-	if (Role.Role == EAHShotRole::Vehicle)
+	if (Performer.Role == EAHShotRole::Vehicle)
 	{
-		AAHManticoreVehicle* Vehicle = World->SpawnActor<AAHManticoreVehicle>(AAHManticoreVehicle::StaticClass(), Feet + FVector(0.0, 0.0, StageVehicleHeight), FRotator(0.0, static_cast<double>(Role.Yaw), 0.0), Parameters);
+		AAHManticoreVehicle* Vehicle = World->SpawnActor<AAHManticoreVehicle>(AAHManticoreVehicle::StaticClass(), Feet + FVector(0.0, 0.0, StageVehicleHeight), FRotator(0.0, static_cast<double>(Performer.Yaw), 0.0), Parameters);
 		if (Vehicle)
 		{
 			Vehicle->SetActorTickEnabled(false);
@@ -238,32 +238,32 @@ AActor* AAHStoryStage::SpawnRole(const FAHShotActor& Role)
 		return Vehicle;
 	}
 
-	if (Role.Role == EAHShotRole::Prop)
+	if (Performer.Role == EAHShotRole::Prop)
 	{
-		const FString Package = FString::Printf(TEXT("/Game/Ashes/%s"), *Role.Mesh);
+		const FString Package = FString::Printf(TEXT("/Game/Ashes/%s"), *Performer.Mesh);
 		UStaticMesh* Mesh = FPackageName::DoesPackageExist(Package) ? LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s.%s"), *Package, *FPackageName::GetShortName(Package))) : nullptr;
-		AStaticMeshActor* Thing = Mesh ? World->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), Feet, FRotator(0.0, static_cast<double>(Role.Yaw), 0.0), Parameters) : nullptr;
+		AStaticMeshActor* Thing = Mesh ? World->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), Feet, FRotator(0.0, static_cast<double>(Performer.Yaw), 0.0), Parameters) : nullptr;
 		if (Thing)
 		{
 			Thing->SetMobility(EComponentMobility::Movable);
 			Thing->GetStaticMeshComponent()->SetStaticMesh(Mesh);
-			Thing->SetActorScale3D(FVector(static_cast<double>(Role.Scale)));
+			Thing->SetActorScale3D(FVector(static_cast<double>(Performer.Scale)));
 			Thing->SetActorEnableCollision(false);
 		}
 		return Thing;
 	}
 
 	ASkeletalMeshActor* Person = nullptr;
-	const bool bGuard = Role.Role == EAHShotRole::Guard;
+	const bool bGuard = Performer.Role == EAHShotRole::Guard;
 	if (!bGuard)
 	{
-		Person = AHStoryPeople::Spawn(*World, Role.Person, Feet, Role.Yaw, *AHStoryShots::GetAnimation(Role.Animation), Role.Phase);
+		Person = AHStoryPeople::Spawn(*World, Performer.Person, Feet, Performer.Yaw, *AHStoryShots::GetAnimation(Performer.Animation), Performer.Phase);
 	}
-	const bool bSoldier = bGuard || Role.Person == EAHStoryPerson::Lucian || Role.Person == EAHStoryPerson::Maya;
+	const bool bSoldier = bGuard || Performer.Person == EAHStoryPerson::Lucian || Performer.Person == EAHStoryPerson::Maya;
 	if (!Person && bSoldier)
 	{
 		// A soldier with the helmet on; also stands in for a squad member whose face is missing.
-		Person = World->SpawnActor<ASkeletalMeshActor>(ASkeletalMeshActor::StaticClass(), Feet, FRotator(0.0, static_cast<double>(Role.Yaw) - 90.0, 0.0), Parameters);
+		Person = World->SpawnActor<ASkeletalMeshActor>(ASkeletalMeshActor::StaticClass(), Feet, FRotator(0.0, static_cast<double>(Performer.Yaw) - 90.0, 0.0), Parameters);
 		USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
 		if (USkeletalMeshComponent* Body = GetStageBody(Person); Body && Mesh)
 		{
@@ -276,7 +276,7 @@ AActor* AAHStoryStage::SpawnRole(const FAHShotActor& Role)
 	}
 	if (USkeletalMeshComponent* Body = GetStageBody(Person))
 	{
-		Person->SetActorScale3D(FVector(static_cast<double>(Role.Scale)));
+		Person->SetActorScale3D(FVector(static_cast<double>(Performer.Scale)));
 		Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 		Body->SetTickableWhenPaused(true);
 		Body->SetForcedLOD(1);
@@ -342,10 +342,10 @@ double AAHStoryStage::FindGround(const FVector& At) const
 
 void AAHStoryStage::Place(int32 Index, float Time, float Delta)
 {
-	const FAHShotActor& Role = Shot.Actors[Index];
+	const FAHShotActor& Performer = Shot.Actors[Index];
 	AActor* Actor = Troupe[Index];
-	const FRotator Heading(0.0, static_cast<double>(Role.Yaw), 0.0);
-	FVector Feet = Role.At + Heading.Vector() * static_cast<double>(Speeds[Index] * Time);
+	const FRotator Heading(0.0, static_cast<double>(Performer.Yaw), 0.0);
+	FVector Feet = Performer.At + Heading.Vector() * static_cast<double>(Speeds[Index] * Time);
 	Feet.Z = Grounds[Index];
 	if (Speeds[Index] > 1.0f)
 	{
@@ -382,7 +382,7 @@ void AAHStoryStage::Place(int32 Index, float Time, float Delta)
 	{
 		if (UAnimSingleNodeInstance* Instance = Body->GetSingleNodeInstance())
 		{
-			Instance->SetPosition(FMath::Fmod(Role.Phase + Time * Rates[Index], FMath::Max(0.1f, Move->GetPlayLength())), false);
+			Instance->SetPosition(FMath::Fmod(Performer.Phase + Time * Rates[Index], FMath::Max(0.1f, Move->GetPlayLength())), false);
 		}
 	}
 	FAHFace Mood;

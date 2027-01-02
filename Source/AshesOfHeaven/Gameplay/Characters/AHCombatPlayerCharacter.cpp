@@ -128,10 +128,10 @@ float AAHCombatPlayerCharacter::GetTargetFieldOfView() const
 	return IsAimingDownSights() ? Hip * (ADSFOV / FMath::Max(HipFOV, 1.0f)) : Hip;
 }
 
-void AAHCombatPlayerCharacter::SetupPlayerInputComponent(UInputComponent* InputComponent)
+void AAHCombatPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
-	Super::SetupPlayerInputComponent(InputComponent);
-	UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(InputComponent);
+	Super::SetupPlayerInputComponent(PlayerInputComponent);
+	UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent);
 	UAHPlatformManagerSubsystem* PlatformManager = UAHPlatformManagerSubsystem::Get(this);
 	if (!EnhancedInput || !PlatformManager)
 	{

@@ -1,0 +1,150 @@
+name: Build for Windows
+
+# Builds the finished game for Windows, makes its installer and tries that on a clean computer. The
+# release workflow uses it.
+#
+# Epic has no ready engine for Windows that a runner could fetch, so it was built once from source by
+# AA-Box/ashes-of-heaven-ci and is in a private store. The secret STORE_TOKEN may only read that store.
+# The engine is licensed: it must never get into a cache, an artifact or a log of this repository.
+#
+# Never add a pull_request trigger. The secret must stay out of reach of other people's code.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version of the game, like 0.1.12
+        type: string
+        required: true
+    secrets:
+      STORE_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the Windows game
+    runs-on: windows-2022
+    timeout-minutes: 355
+    defaults:
+      run:
+        shell: bash
+    env:
+      ENGINE: engine-5.8.4-release
+      VERSION: ${{ inputs.version }}
+    steps:
+      # A short path, because Windows and some of its tools give up on long ones.
+      - name: Fetch the project
+        run: |
+          git init --quiet /d/game && cd /d/game
+          git fetch --quiet --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout --quiet FETCH_HEAD
+          git log -1 --format='%h %s'
+      - name: Fetch the scripts that unpack the engine
+        uses: actions/checkout@v7
+        with:
+          repository: AA-Box/ashes-of-heaven-ci
+          # A fixed version, because these scripts get the secret.
+          ref: c474e42b2e3932249dc1c5987cb2c0f38051e9a0
+          sparse-checkout: engine
+          persist-credentials: false
+      - name: Fetch the Teuthisan
+        env:
+          GH_TOKEN: ${{ secrets.STORE_TOKEN }}
+        run: bash /d/game/Scripts/ci/fetch-teuthisan.sh
+      - name: Unpack Unreal Engine
+        env:
+          GH_TOKEN: ${{ secrets.STORE_TOKEN }}
+        run: |
+          [[ -n "$GH_TOKEN" ]] || { echo "::error::The Windows game needs the secret STORE_TOKEN."; exit 1; }
+          bash engine/keep.sh fetch "$ENGINE" /c/parcel
+          bash engine/keep.sh unpack /c/parcel /d/UnrealEngine
+          rm -rf /c/parcel
+          df -h /c /d | awk '{ print $1, $4 " free" }'
+
+      # Compiled shaders and cooked asset data, so a run that hits the time limit still makes the
+      # next one shorter.
+      - name: Restore derived data
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/AppData/Local/UnrealEngine/Common
+          key: windows-ddc-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: windows-ddc-
+      - name: Package the game
+        id: package
+        shell: pwsh
+        timeout-minutes: 290
+        env:
+          UE_ROOT: D:\UnrealEngine
+          CLIENT_CONFIG: Shipping
+        run: D:\game\Scripts\Build-Windows.ps1
+      - name: Make the installer
+        shell: pwsh
+        run: |
+          $game = Get-ChildItem D:\game\Builds\Windows -Recurse -Depth 1 -Filter AshesOfHeaven.exe | Select-Object -First 1
+          "PACKAGE=$($game.DirectoryName)" >> $env:GITHUB_ENV
+          D:\game\Scripts\windows\Make-Installer.ps1 $game.DirectoryName $env:VERSION installer
+          Get-ChildItem installer | ForEach-Object { '{0}, {1:N0} MB' -f $_.Name, ($_.Length / 1MB) }
+      - name: Check that no asset was left out of the game
+        run: python /d/game/Scripts/ci/check-packaged-assets.py "$PACKAGE"
+      - name: Upload the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: installer/*.exe
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+
+      # They are on two drives, and an artifact can only hold files of one.
+      - name: Collect the logs
+        if: always()
+        run: |
+          mkdir -p logs/game logs/tool
+          cp -r /d/game/Saved/Logs/. logs/game || true
+          cp -r "$APPDATA/Unreal Engine/AutomationTool/Logs/." logs/tool || true
+      - name: Upload the logs
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-logs
+          path: logs
+          retention-days: 3
+          if-no-files-found: warn
+      - name: Stop the derived data server
+        if: always()
+        run: taskkill //IM zenserver.exe //F && sleep 5 || true
+      - name: Save derived data
+        if: always() && steps.package.outcome != 'skipped'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/AppData/Local/UnrealEngine/Common
+          key: windows-ddc-${{ github.run_id }}-${{ github.run_attempt }}
+
+  try:
+    name: Try the Windows installer
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Scripts
+      - name: Fetch the installer
+        uses: actions/download-artifact@v8
+        with:
+          name: windows-installer
+          path: installer
+      - name: Install the game twice, start it and remove it
+        shell: pwsh
+        run: Scripts/ci/Try-WindowsInstaller.ps1 "installer/AshesOfHeaven-${{ inputs.version }}-Windows.exe" report
+      - name: Upload the picture and the log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-report
+          path: report
+          retention-days: 3
+          if-no-files-found: warn

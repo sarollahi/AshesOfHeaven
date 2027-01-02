@@ -11,7 +11,7 @@ $env:UE_ROOT = 'C:\Program Files\Epic Games\UE_5.8'
 & .\Scripts\Build-Windows.ps1
 ```
 
-The Shipping archive contains `AshesOfHeaven.exe` and its packaged files. Run the executable from the archived Windows directory; Unreal Editor is not required. An installer can wrap that archive using the studio's approved installer system without changing the game package.
+The Shipping archive contains `AshesOfHeaven.exe` and its packaged files. Run the executable from the archived Windows directory; Unreal Editor is not required. `Scripts/windows/Make-Installer.ps1 <package folder> 0.1.0 <output folder>` puts that directory into an installer; it needs Inno Setup 6.
 
 ## macOS Apple Silicon
 
@@ -22,14 +22,7 @@ export UE_ROOT='/Users/Shared/Epic Games/UE_5.8'
 ./Scripts/Build-Mac.sh
 ```
 
-The archive contains `AshesOfHeaven.app`. For distribution, sign and notarize outside source control, for example:
-
-```bash
-codesign --deep --force --options runtime --sign "$MAC_CODESIGN_IDENTITY" Builds/macOS/AshesOfHeaven.app
-xcrun notarytool submit Builds/macOS/AshesOfHeaven.app.zip --keychain-profile "$MAC_NOTARY_PROFILE" --wait
-```
-
-Create a DMG only after signing/notarization succeeds. Never put certificates, private keys, or notarization credentials in this repository.
+The archive contains `AshesOfHeaven.app`. `Scripts/mac/make-installer.sh Builds/macOS/AshesOfHeaven.app 0.1.0 <output folder>` puts it into a disk image. With `AH_SIGN_IDENTITY`, `AH_NOTARY_KEY`, `AH_NOTARY_KEY_ID` and `AH_NOTARY_ISSUER` set it also signs the game and has Apple check it; without them the player has to allow the game once. SM6 and SM5 shaders are cooked: an M2 or newer with macOS 15 gets Nanite and virtual shadow maps, an M1 or macOS 14 falls back to SM5 by itself; see `Config/Mac/MacEngine.ini`. Never put certificates, private keys, or notarization credentials in this repository.
 
 ## Linux x86_64
 
@@ -44,11 +37,11 @@ mkdir -p ~/Games/AshesOfHeaven && tar --zstd -xf AshesOfHeaven-Linux.tar.zst -C 
 
 ### Releases
 
-`.github/workflows/release.yml` turns every push to `main` into a release. It builds the finished game (`Shipping`) with the steps above, runs all tests, puts the game into a `.deb` installer (`Scripts/linux/make-installer.sh`), installs that on a clean Ubuntu computer, starts it there, photographs it and removes it again (`Scripts/ci/try-installer.sh`). Only then does it publish `v0.1.<run number>` under Releases. When a step fails nothing is published. A push that arrives while the one before is being built takes its place.
+`.github/workflows/release.yml` turns every push to `main` into a release. It builds the finished game (`Shipping`) for Linux with the steps above, runs all tests, puts the game into a `.deb` installer (`Scripts/linux/make-installer.sh`), installs that on a clean Ubuntu computer, starts it there, photographs it and removes it again (`Scripts/ci/try-installer.sh`). At the same time `.github/workflows/windows-build.yml` builds the game for Windows, makes its installer and tries that on a clean Windows computer (`Scripts/ci/Try-WindowsInstaller.ps1`). `.github/workflows/mac-build.yml` does the same for Macs with one of Apple's processors: it makes the disk image, signed with the keys of the environment `apple`, and tries it on a clean Mac (`Scripts/ci/try-mac-installer.sh`). That Mac is a virtual one whose graphics Unreal does not accept, so the game starts there without any: how it looks has to be seen on a real Mac. "Try the Mac installer", started by hand with the number of a release run, tries the disk image of that run again without building the game. Epic has no ready engine for these two, so theirs comes from a private store, which the secret `STORE_TOKEN` may read. Only when all three have passed does the workflow publish `v0.1.<run number>` with the three installers under Releases. When a step fails nothing is published. A push that arrives while the one before is being built takes its place.
 
-Started by hand from the Actions page, the workflow does the same without publishing; the installer is then among the run's artifacts. To make one from a package on this computer: `Scripts/linux/make-installer.sh <package folder> 0.1.0 <output folder>`.
+Started by hand from the Actions page, the workflow does the same without publishing; the installers are then among the run's artifacts. To make one for Linux from a package on this computer: `Scripts/linux/make-installer.sh <package folder> 0.1.0 <output folder>`.
 
-The installer puts the game into `/opt/ashes-of-heaven` with two menu entries, the second for low graphics. Saves and settings are in `~/.config/Epic/AshesOfHeaven/Saved` and stay when the game is updated or removed. A Shipping build ignores the engine's `-dpcvars` switch, so the game reads it itself (`UAHPlatformManagerSubsystem::ApplyStartSettings`).
+The Linux installer puts the game into `/opt/ashes-of-heaven` with two menu entries, the second for low graphics. Saves and settings are in `~/.config/Epic/AshesOfHeaven/Saved` and stay when the game is updated or removed. A Shipping build ignores the engine's `-dpcvars` switch, so the game reads it itself (`UAHPlatformManagerSubsystem::ApplyStartSettings`).
 
 ## Android ARM64
 

@@ -2,8 +2,16 @@ name: Try the Mac installer
 
 # Makes the disk image around a small stand-in program, copies that into Applications on a clean Mac,
 # starts it and removes it again. No game and no engine are needed, so a mistake shows quickly.
+#
+# Started by hand with the number of an earlier run of the release, it tries the real disk image of that
+# run again, without building the game. Such an image is kept for three days.
 on:
   workflow_dispatch:
+    inputs:
+      run:
+        description: Try the disk image of this earlier run of the release instead
+        type: string
+        default: ''
   push:
     paths:
       - Scripts/mac/**
@@ -14,12 +22,41 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
+  earlier:
+    name: Try the image of an earlier run
+    if: inputs.run != '' && github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Scripts
+      - name: Fetch the disk image
+        uses: actions/download-artifact@v8
+        with:
+          name: mac-installer
+          path: installer
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+      - name: Copy the game out of it, start it and remove it
+        run: bash Scripts/ci/try-mac-installer.sh installer/*.dmg report
+      - name: Upload the picture and the log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mac-report
+          path: report
+          retention-days: 3
+          if-no-files-found: warn
+
   installer:
+    if: github.event_name != 'workflow_dispatch' || inputs.run == ''
     runs-on: macos-15
     # Only these branches may use the certificate. The others try it without.
-    environment: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/windows-and-mac') && 'apple' || '' }}
+    environment: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/windows-and-mac-releases') && 'apple' || '' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7

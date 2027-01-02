@@ -1,0 +1,200 @@
+name: Build for Mac
+
+# Builds the finished game for Macs with one of Apple's processors, makes its disk image and tries that
+# on a clean Mac. The release workflow uses it.
+#
+# Epic has no ready engine for Mac that a runner could fetch, so it was built once from source by
+# AA-Box/ashes-of-heaven-ci and is in a private store. The secret STORE_TOKEN may only read that store.
+# The engine is licensed: it must never get into a cache, an artifact or a log of this repository.
+#
+# The keys for Apple are in the environment "apple", which only some branches may use. Only the job that
+# makes the disk image gets them, not the one that builds the game. Without them the image is not signed.
+#
+# Never add a pull_request trigger. The secrets must stay out of reach of other people's code.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version of the game, like 0.1.12
+        type: string
+        required: true
+    secrets:
+      STORE_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the Mac game
+    # The engine's tools are for Intel processors, the game is for Apple's.
+    runs-on: macos-15-intel
+    timeout-minutes: 355
+    defaults:
+      run:
+        shell: bash
+    env:
+      ENGINE: engine-mac-5.8.4-release
+      XCODE: 26.1.1
+    steps:
+      - name: Get the machine ready
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_$XCODE.app"
+          sudo rm -rf /Library/Developer/CoreSimulator "$HOME/Library/Android" &
+          for app in /Applications/Xcode_*.app; do [[ "$(readlink -f "$app")" == "$(readlink -f "/Applications/Xcode_$XCODE.app")" ]] || sudo rm -rf "$app"; done
+          wait
+          # Since Xcode 26 the compiler for shaders is a part of its own.
+          xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+          xcrun metal --version | head -1
+          df -h / | awk '{ print $1, $4 " free" }'
+      - uses: actions/checkout@v7
+      - name: Fetch the scripts that unpack the engine
+        uses: actions/checkout@v7
+        with:
+          repository: AA-Box/ashes-of-heaven-ci
+          # A fixed version, because these scripts get the secret.
+          ref: a705177841d6c2d624c4d75de2c030dc43c078fe
+          sparse-checkout: engine
+          path: helper
+          persist-credentials: false
+      - name: Fetch the Teuthisan
+        env:
+          GH_TOKEN: ${{ secrets.STORE_TOKEN }}
+        run: bash Scripts/ci/fetch-teuthisan.sh
+      - name: Unpack Unreal Engine
+        env:
+          GH_TOKEN: ${{ secrets.STORE_TOKEN }}
+        run: |
+          [[ -n "$GH_TOKEN" ]] || { echo "::error::The Mac game needs the secret STORE_TOKEN."; exit 1; }
+          bash helper/engine/keep.sh fetch "$ENGINE" "$HOME/parcel"
+          bash helper/engine/keep.sh unpack "$HOME/parcel" "$HOME/UnrealEngine"
+          rm -rf "$HOME/parcel"
+          df -h / | awk '{ print $1, $4 " free" }'
+      # A tool that does not start would otherwise cost hours.
+      - name: See that the engine's tools start
+        timeout-minutes: 25
+        run: bash helper/engine/try-tools.sh "$HOME/UnrealEngine" "$RUNNER_TEMP/tools"
+
+      # Compiled shaders and cooked asset data, so a run that hits the time limit still makes the
+      # next one shorter.
+      - name: Restore derived data
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/Library/Application Support/Epic/UnrealEngine/Common
+          key: mac-ddc-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: mac-ddc-
+      - name: Package the game
+        id: package
+        timeout-minutes: 290
+        env:
+          CLIENT_CONFIG: Shipping
+        run: UE_ROOT="$HOME/UnrealEngine" bash Scripts/Build-Mac.sh
+      # Unreal leaves its list of packaged files out of the app. It is in the staging folder, a copy of
+      # the one in the tool's logs.
+      - name: Check that no asset was left out of the game
+        run: python3 Scripts/ci/check-packaged-assets.py Saved/StagedBuilds/Mac "$HOME/Library/Logs/Unreal Engine/LocalBuildLogs"
+      # As one file, because an artifact loses which files are programs.
+      - name: Pack the app
+        run: |
+          lipo -archs Builds/macOS/AshesOfHeaven.app/Contents/MacOS/AshesOfHeaven*
+          tar -cf mac-app.tar -C Builds/macOS AshesOfHeaven.app
+      - name: Upload the app
+        uses: actions/upload-artifact@v7
+        with:
+          name: mac-app
+          path: mac-app.tar
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Upload the logs
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: mac-logs
+          path: |
+            Saved/Logs
+            ~/Library/Logs/Unreal Engine/LocalBuildLogs
+          retention-days: 3
+          if-no-files-found: warn
+      - name: Stop the derived data server
+        if: always()
+        run: pkill -INT zenserver && sleep 5 || true
+      - name: Save derived data
+        if: always() && steps.package.outcome != 'skipped'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/Library/Application Support/Epic/UnrealEngine/Common
+          key: mac-ddc-${{ github.run_id }}-${{ github.run_attempt }}
+
+  image:
+    name: Make the disk image
+    needs: build
+    runs-on: macos-15
+    # Only these branches may use the certificate. The others make an image that is not signed.
+    environment: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/windows-and-mac-releases') && 'apple' || '' }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            Scripts
+            Build
+      - name: Fetch the app
+        uses: actions/download-artifact@v8
+        with:
+          name: mac-app
+      - name: Unpack it
+        run: mkdir package && tar -xf mac-app.tar -C package && rm mac-app.tar
+      - name: Get ready to sign
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_NOTARY_KEY: ${{ secrets.APPLE_NOTARY_KEY }}
+          APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER: ${{ secrets.APPLE_NOTARY_ISSUER }}
+          NEEDED: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/windows-and-mac-releases') }}
+        run: |
+          [[ "$NEEDED" != true || -n "$APPLE_CERTIFICATE" ]] || { echo "::error::The keys for Apple did not arrive, and here the game has to be signed."; exit 1; }
+          Scripts/mac/signing-keychain.sh
+      - name: Make the disk image
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          Scripts/mac/make-installer.sh package/AshesOfHeaven.app "$VERSION" installer
+          ls -lh installer
+      - name: Upload the disk image
+        uses: actions/upload-artifact@v7
+        with:
+          name: mac-installer
+          path: installer/*.dmg
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+
+  try:
+    name: Try the disk image
+    needs: image
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Scripts
+      - name: Fetch the disk image
+        uses: actions/download-artifact@v8
+        with:
+          name: mac-installer
+          path: installer
+      - name: Copy the game out of it, start it and remove it
+        run: bash Scripts/ci/try-mac-installer.sh "installer/AshesOfHeaven-${{ inputs.version }}-Mac.dmg" report
+      - name: Upload the picture and the log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mac-report
+          path: report
+          retention-days: 3
+          if-no-files-found: warn

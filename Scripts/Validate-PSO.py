@@ -114,7 +114,10 @@ def validate_repository(root: Path, platforms: Sequence[str]) -> list[str]:
             root / "Config/Windows/WindowsEngine.ini",
             ("NeedsShaderStableKeys=True", "r.ShaderPipelineCache.ExcludePrecachePSO=1"),
         ),
-        "mac": (root / "Config/Mac/MacEngine.ini", ("r.PSOPrecaching=1", "Metal")),
+        "mac": (
+            root / "Config/Mac/MacEngine.ini",
+            ("r.PSOPrecaching=1", "Metal", "+TargetedRHIs=SF_METAL_SM6", "+TargetedRHIs=SF_METAL_SM5"),
+        ),
         "android": (
             root / "Config/Android/AndroidEngine.ini",
             ("bBuildForArm64=True", "bBuildForES31=True", "bSupportsVulkan=True", "bSupportsVulkanSM5=False"),
@@ -210,6 +213,12 @@ def cmd_package(args: argparse.Namespace) -> int:
             errors.append("AH_REQUIRE_PSO_CACHE requested, but no Windows PCD3D_SM6 .spc input exists")
         if source_caches and not (bundled_cache or cache_in_manifest):
             errors.append("Windows .spc input exists, but the packaged stable pipeline cache is absent")
+
+    if args.platform == "mac":
+        # An M1, and every Mac with macOS 14, needs SM5. Without it the game closes there at once.
+        for level in ("SM5", "SM6"):
+            if not manifests_contain(roots, f"GlobalShaderCache-METAL_{level}.bin"):
+                errors.append(f"the packaged Mac game has no {level} shaders")
 
     if errors:
         return print_errors(errors)

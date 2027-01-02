@@ -39,7 +39,7 @@ public:
 
 private:
 	void Build();
-	AActor* SpawnRole(const FAHShotActor& Role);
+	AActor* SpawnRole(const FAHShotActor& Performer);
 	void HideTheGame();
 	/** Writes to the log who cannot be seen when the scene opens, for whoever sets it up. */
 	void ReportHiddenFaces() const;

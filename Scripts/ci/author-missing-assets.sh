@@ -31,9 +31,10 @@ for source in glob.glob(os.path.join(sys.argv[1], "Scripts/art/*.json.gz")):
 PY
 }
 
+# -skipminspeccheck: otherwise the editor asks with a window whether to run on a weak Mac.
 run_script() {
   "$EDITOR" "$PROJECT_ROOT/AshesOfHeaven.uproject" -run=pythonscript "-script=$PROJECT_ROOT/Scripts/$1" \
-    -unattended -nop4 -nosplash -nullrhi -nosound -stdout -FullStdOutLogOutput || true
+    -unattended -nop4 -nosplash -nullrhi -nosound -stdout -FullStdOutLogOutput -skipminspeccheck || true
 }
 
 STAIN="$PROJECT_ROOT/Content/Ashes/Materials/M_AHSoftStain.uasset"

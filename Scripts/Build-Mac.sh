@@ -70,19 +70,23 @@ UAT_ARGS=(
   -nobuild -cook -stage -pak -archive -prereqs
   "-archivedirectory=$OUTPUT_ROOT"
 )
+# On a Mac below Unreal's recommended hardware the editor opens a window that asks whether to go on,
+# even for a cook. On a build machine nobody answers it.
+COOKER_OPTIONS="-skipminspeccheck"
 if [[ -n "${ADDITIONAL_COOKER_OPTIONS:-}" ]]; then
-  UAT_ARGS+=("-AdditionalCookerOptions=$ADDITIONAL_COOKER_OPTIONS")
+  COOKER_OPTIONS+=" $ADDITIONAL_COOKER_OPTIONS"
 elif command -v lsof >/dev/null 2>&1 && lsof -nP -iTCP:8000 -sTCP:LISTEN -t >/dev/null 2>&1; then
   # The editor's Unreal MCP server commonly owns 8000. Cook treats its failed
   # auto-start as a fatal error, so give the cook commandlet an isolated port.
   for MCP_COOK_PORT in $(seq 18080 18099); do
     if ! lsof -nP -iTCP:${MCP_COOK_PORT} -sTCP:LISTEN -t >/dev/null 2>&1; then
-      UAT_ARGS+=("-AdditionalCookerOptions=-ModelContextProtocolPort=${MCP_COOK_PORT}")
+      COOKER_OPTIONS+=" -ModelContextProtocolPort=${MCP_COOK_PORT}"
       echo "MCP port 8000 is occupied; cooking with ModelContextProtocolPort=${MCP_COOK_PORT}."
       break
     fi
   done
 fi
+UAT_ARGS+=("-AdditionalCookerOptions=$COOKER_OPTIONS")
 "${UBT_BUILD[@]}" AshesOfHeavenEditor Mac Development "-project=$PROJECT_FILE" -WaitMutex -NoHotReload
 bash "$SCRIPT_DIR/ci/author-missing-assets.sh" "$ENGINE_ROOT"
 "${UBT_BUILD[@]}" AshesOfHeaven Mac "$CLIENT_CONFIG" "-project=$PROJECT_FILE" -WaitMutex -NoHotReload
