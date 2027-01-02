@@ -1,0 +1,211 @@
+name: Own aliens
+
+# Makes our three own aliens from the rules in Scripts/creatures/source/{pilgrim,crawler,giant} and photographs them.
+# The results are only uploaded; the good ones are stored by hand.
+# It uses no secret.
+on:
+  push:
+    branches: ['aliens/**']
+    paths:
+      - Scripts/creatures/source/pilgrim/**
+      - Scripts/creatures/source/crawler/**
+      - Scripts/creatures/source/giant/**
+      - .github/workflows/own-aliens.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: own-aliens-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VERSION: blender-5.2.3-linux-x64
+  MAKE: Scripts/creatures/source/pilgrim/kit/make.sh
+  LIBS: libegl1 libgl1 libxi6 libxrender1 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6 libice6
+
+jobs:
+  # One machine asks the server, once, and the others take the copy it keeps.
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - id: kept
+        uses: actions/cache@v6
+        with:
+          path: blender.tar.xz
+          key: ${{ env.VERSION }}
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: curl -fsSL --retry 4 --retry-delay 20 -o blender.tar.xz "https://download.blender.org/release/Blender5.2/$VERSION.tar.xz"
+
+  # The whole way once, coarse and small: shows within minutes whether everything runs.
+  try:
+    name: ${{ matrix.alien }} coarse trial
+    needs: fetch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {alien: pilgrim, slots: 'body:body:512 body:head:512 armor:mask:512 armor:armor:512 cloth:cloth:512'}
+          - {alien: crawler, slots: 'trunk:trunk:512 trunk:head:512 arms:arm:512 hard:hood:512 hard:plates:512'}
+          - {alien: giant, slots: 'trunk:arms:512 trunk:trunk:512 hard:plates:512 hard:pipes:512 strands:strands:512'}
+    env:
+      COARSE: 3
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Scripts/creatures
+      - uses: actions/cache/restore@v6
+        with:
+          path: blender.tar.xz
+          key: ${{ env.VERSION }}
+          fail-on-cache-miss: true
+      - name: Set up
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil $LIBS >/dev/null
+          tar xf blender.tar.xz && rm blender.tar.xz && echo "BLENDER=$PWD/$VERSION/blender" >>"$GITHUB_ENV"
+      - run: bash "$MAKE" model ${{ matrix.alien }}
+      - run: bash "$MAKE" skin ${{ matrix.alien }} ${{ matrix.slots }}
+      - run: bash "$MAKE" finish ${{ matrix.alien }} "$PWD/out"
+      - run: bash "$MAKE" photos ${{ matrix.alien }} "$PWD/photos" 700 16 front
+      - uses: actions/upload-artifact@v7
+        with:
+          name: trial-${{ matrix.alien }}
+          path: photos
+          compression-level: 0
+          retention-days: 2
+
+  model:
+    name: ${{ matrix.alien }} model
+    needs: fetch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        alien: [pilgrim, crawler, giant]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Scripts/creatures
+      - uses: actions/cache/restore@v6
+        with:
+          path: blender.tar.xz
+          key: ${{ env.VERSION }}
+          fail-on-cache-miss: true
+      - name: Set up
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq $LIBS >/dev/null
+          tar xf blender.tar.xz && rm blender.tar.xz && echo "BLENDER=$PWD/$VERSION/blender" >>"$GITHUB_ENV"
+      - name: Make
+        run: |
+          bash "$MAKE" model ${{ matrix.alien }}
+          cd Scripts/creatures/source/${{ matrix.alien }} && tar cf "$GITHUB_WORKSPACE/model.tar" *.pkl *.npz *.blend && ls -l "$GITHUB_WORKSPACE/model.tar"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: model-${{ matrix.alien }}
+          path: model.tar
+          compression-level: 0
+          retention-days: 3
+
+  skin:
+    name: ${{ matrix.alien }} skin ${{ strategy.job-index }}
+    needs: model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {alien: pilgrim, slots: 'body:body:4096'}
+          - {alien: pilgrim, slots: 'body:head:4096'}
+          - {alien: pilgrim, slots: 'armor:mask:4096 armor:armor:2048 cloth:cloth:2048'}
+          - {alien: crawler, slots: 'trunk:trunk:4096'}
+          - {alien: crawler, slots: 'trunk:head:4096'}
+          - {alien: crawler, slots: 'arms:arm:4096 hard:hood:4096 hard:plates:2048'}
+          - {alien: giant, slots: 'trunk:arms:4096'}
+          - {alien: giant, slots: 'trunk:trunk:4096'}
+          - {alien: giant, slots: 'hard:plates:4096 hard:pipes:2048 strands:strands:2048'}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Scripts/creatures
+      - uses: actions/cache/restore@v6
+        with:
+          path: blender.tar.xz
+          key: ${{ env.VERSION }}
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: model-${{ matrix.alien }}
+      - name: Set up
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq $LIBS >/dev/null
+          tar xf blender.tar.xz && rm blender.tar.xz && echo "BLENDER=$PWD/$VERSION/blender" >>"$GITHUB_ENV"
+          tar xf model.tar -C Scripts/creatures/source/${{ matrix.alien }}
+      - name: Paint
+        run: bash "$MAKE" skin ${{ matrix.alien }} ${{ matrix.slots }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: skin-${{ matrix.alien }}-${{ strategy.job-index }}
+          path: Scripts/creatures/source/${{ matrix.alien }}/maps
+          compression-level: 0
+          retention-days: 3
+
+  finish:
+    name: ${{ matrix.alien }} finished
+    needs: skin
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {alien: pilgrim, views: 'front face chest back low foot front:Attack:20'}
+          - {alien: crawler, views: 'front face side back low hand'}
+          - {alien: giant, views: 'front chest hand back low'}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Scripts/creatures
+      - uses: actions/cache/restore@v6
+        with:
+          path: blender.tar.xz
+          key: ${{ env.VERSION }}
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: model-${{ matrix.alien }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: skin-${{ matrix.alien }}-*
+          path: Scripts/creatures/source/${{ matrix.alien }}/maps
+          merge-multiple: true
+      - name: Set up
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil $LIBS >/dev/null
+          tar xf blender.tar.xz && rm blender.tar.xz && echo "BLENDER=$PWD/$VERSION/blender" >>"$GITHUB_ENV"
+          tar xf model.tar -C Scripts/creatures/source/${{ matrix.alien }}
+      - name: Finish
+        run: bash "$MAKE" finish ${{ matrix.alien }} "$PWD/out" && ls -l out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: alien-${{ matrix.alien }}
+          path: |
+            out
+            Scripts/creatures/source/${{ matrix.alien }}/*.blend
+            Scripts/creatures/source/${{ matrix.alien }}/figure.npz
+          compression-level: 0
+          retention-days: 5
+      - name: Photos
+        run: bash "$MAKE" photos ${{ matrix.alien }} "$PWD/photos" 1400 64 ${{ matrix.views }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: photos-${{ matrix.alien }}
+          path: photos
+          compression-level: 0
+          retention-days: 5

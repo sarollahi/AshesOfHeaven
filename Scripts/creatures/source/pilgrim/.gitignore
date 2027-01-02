@@ -1,0 +1,8 @@
+# made by pilgrim/kit/make.sh, never stored
+*.pkl
+*.npz
+*.blend
+*.blend1
+maps/
+out/
+__pycache__/
