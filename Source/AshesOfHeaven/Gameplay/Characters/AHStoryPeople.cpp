@@ -76,7 +76,8 @@ bool AHStoryPeople::Become(USkeletalMeshComponent& Body, EAHStoryPerson Person, 
 	}
 	Body.EmptyOverrideMaterials();
 	Body.SetSkeletalMesh(Mesh, false);
-	if (Entry.bArmor)
+	// Our own Lucian and Maya are modelled in their armour; only a body without plates gets the field armour.
+	if (Entry.bArmor && Body.GetMaterialIndex(TEXT("Plates")) == INDEX_NONE)
 	{
 		FAHSoldierArmorLook Look;
 		if (Worn)

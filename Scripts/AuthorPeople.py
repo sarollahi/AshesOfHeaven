@@ -24,6 +24,8 @@ ROOT = "/Game/Ashes/Characters/People"
 MASTERS = ROOT + "/Materials"
 MANNEQUINS = "/Game/Characters/Mannequins/Meshes/"
 GRIME = "/Game/Ashes/Textures/Erebus/T_Erebus_Erosion"
+# How many points a body may have from where it is this small on the screen. Faces still move in all of them.
+LIGHTER = ((0.50, 45000), (0.22, 14000), (0.09, 4500))
 EAL = unreal.EditorAssetLibrary
 TOOLS = unreal.AssetToolsHelpers.get_asset_tools()
 
@@ -187,6 +189,37 @@ def shape(points, facing, uv, faces, slots):
     return mesh
 
 
+def lighter(asset, folder, name):
+    """Further away nobody sees every strand of hair."""
+    tools = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
+    path = "%s/LODS_%s" % (folder, name)
+    if EAL.does_asset_exist(path):
+        EAL.delete_asset(path)
+    settings = TOOLS.create_asset("LODS_" + name, folder, unreal.SkeletalMeshLODSettings, None)
+    groups = []
+    # The first one is the whole body: left alone, it would be halved when the game is built.
+    for screen, points, bones in ((1.0, 2000000, 12), *((screen, points, 4) for screen, points in LIGHTER)):
+        group = unreal.SkeletalMeshLODGroupSettings()
+        size = unreal.PerPlatformFloat()
+        size.set_editor_property("default", screen)
+        group.set_editor_property("screen_size", size)
+        less = group.get_editor_property("reduction_settings")
+        for key, value in dict(termination_criterion=unreal.SkeletalMeshTerminationCriterion.SMTC_ABS_NUM_OF_VERTS,
+                               max_num_of_verts=points, max_bones_per_vertex=bones, base_lod=0, remap_morph_targets=True).items():
+            less.set_editor_property(key, value)
+        group.set_editor_property("reduction_settings", less)
+        groups.append(group)
+    settings.set_editor_property("lod_groups", groups)
+    asset.set_editor_property("lod_settings", settings)
+    for _ in range(2):
+        # The first time makes the levels, and only then can each be told how light it has to be.
+        if not tools.regenerate_lod(asset, new_lod_count=len(groups), regenerate_even_if_imported=False, generate_base_lod=False):
+            raise RuntimeError("no lighter bodies for " + name)
+        asset.set_editor_property("lod_settings", settings)
+    save(path)
+    return [tools.get_num_verts(asset, level) for level in range(tools.get_lod_count(asset))]
+
+
 def person(source, master):
     with gzip.open(source, "rt") as handle:
         data = json.load(handle)
@@ -248,6 +281,10 @@ def person(source, master):
         write.set_editor_property("defer_mesh_post_edit_change", number + 1 < len(moves))
         unreal.GeometryScript_AssetUtils.copy_morph_target_to_skeletal_mesh(
             shape(bent, turned, uv, faces, slots), asset, move, write, unreal.GeometryScriptMeshWriteLOD())
+    try:
+        unreal.log("[People] %s has %s points, near to far" % (name, lighter(asset, folder, name)))
+    except Exception:
+        unreal.log_warning("[People] %s is drawn whole even far away: %s" % (name, traceback.format_exc()))
     save(path)
     made = [str(move) for move in asset.get_all_morph_target_names()]
     order = [str(slot.get_editor_property("material_slot_name")) for slot in asset.get_editor_property("materials")]

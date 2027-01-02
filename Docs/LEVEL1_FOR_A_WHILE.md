@@ -219,7 +219,7 @@ A Level One implementation is not considered complete unless all of these hold i
 
 ## Known gaps (decided, not defects)
 
-- **The cast has faces.** `AHStoryPeople::Become` turns the mannequin bodies of Lucian, the Other Lucian and Maya into people with the armour on and the helmet off; Sael, Ivo and the civilians exist too. They are made with MakeHuman (CC0 assets) by `Scripts/people` and `Scripts/AuthorPeople.py`, on the mannequin's skeleton, so every animation of the game fits them. Where a build has no people, the helmeted soldier stands in. The motion is the game's own; there is no motion capture.
+- **The cast has faces.** `AHStoryPeople::Become` turns the mannequin bodies of Lucian, the Other Lucian and Maya into people with the armour on and the helmet off; Sael, Ivo and the civilians exist too. They are our own, made from rules in `Scripts/creatures/source/people` and brought in by `Scripts/AuthorPeople.py`, on the mannequin's skeleton, so every animation of the game fits them. Where a build has no people, the helmeted soldier stands in. The motion is the game's own; there is no motion capture.
 - **No voice, music or production sound.** The audio layer is an authored integration palette, not a final mix.
 - **The present-day epilogue has no authored zone.** It is retained for save compatibility and is not a Level One objective, so its section still renders from the runtime primitive fallback.
 

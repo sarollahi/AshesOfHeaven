@@ -80,7 +80,12 @@ void FAHCreatureRig::Build(const USkeletalMesh* Mesh, const UPhysicsAsset* Physi
 	// The back is whatever lies between the hips and the shoulders, found from the hand that
 	// holds the weapon: climb until the arms and head meet, then come back down to the legs.
 	const USkeletalMeshSocket* Grip = Mesh->FindSocket(TEXT("HandGrip_R"));
-	const int32 Hand = Grip ? Skeleton.FindBoneIndex(Grip->BoneName) : INDEX_NONE;
+	int32 Hand = Grip ? Skeleton.FindBoneIndex(Grip->BoneName) : INDEX_NONE;
+	if (const int32 GripBone = Skeleton.FindBoneIndex(TEXT("HandGrip_R")); !Grip && GripBone != INDEX_NONE)
+	{
+		// Our own creatures have the grip as a bone in the hand.
+		Hand = Skeleton.GetParentIndex(GripBone);
+	}
 	if (Hand == INDEX_NONE || Trunk == INDEX_NONE)
 	{
 		return;

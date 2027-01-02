@@ -121,10 +121,10 @@ bool FAHHoundAuthoredWalkTest::RunTest(const FString& Parameters)
 		UAnimSequenceBase* Walk = Motion.Walk.LoadSynchronous();
 		if (TestNotNull(TEXT("Authored walk resolves"), Walk))
 		{
-			TestEqual(TEXT("Walk is a full four-beat cycle"), Walk->GetPlayLength(), 1.2f, 0.001f);
+			TestEqual(TEXT("Walk is a full cycle of both claws"), Walk->GetPlayLength(), 1.4f, 0.01f);
 			TestEqual(TEXT("Walk no longer slows the run take"), Walk->RateScale, 1.0f);
 		}
-		TestEqual(TEXT("Walk stride speed measured in cm/s"), Motion.WalkReferenceSpeed, 50.0f);
+		TestEqual(TEXT("Walk stride speed measured in cm/s"), Motion.WalkReferenceSpeed, 54.1f, 0.1f);
 		TestTrue(TEXT("Run starts before walk exceeds rate cap"), Motion.RunSpeed < Motion.WalkReferenceSpeed * 3.0f);
 	}
 	return true;

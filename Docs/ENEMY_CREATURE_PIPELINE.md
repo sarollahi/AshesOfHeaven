@@ -1,5 +1,36 @@
 # Enemy creature pipeline
 
+## Our own creatures
+
+The bought models are being replaced by creatures of our own, one at a time. They are not
+modelled by hand or downloaded: `Scripts/creatures/source` holds the rules, and everything else
+comes out of them. An archetype counts as ours as soon as `Scripts/creatures/made/<Name>` has a
+`<Name>.json`; the others keep using the older pipeline described further down.
+
+| Step | Where | Produces |
+|------|-------|----------|
+| Shape | `source/<name>`, plain Python with numpy | Distance fields: how far every point is from the skin |
+| Mesh | Blender | A light mesh that lies exactly on the fine shape, flattened for painting |
+| Skin | plain Python | Colour, normal, roughness and glow. Each dot knows its place on the fine shape, so pores, wrinkles, veins and wounds follow the body and not the flattening |
+| Bones and movements | Blender | Idle, Walk, Run, Attack, Death |
+| Export | `export_creature.py`, checked by `check_export.py` | One FBX for the body and one for each movement: Unreal reliably takes only the first take of a Blender FBX |
+| Import | `Scripts/AuthorCreatures.py`, in the editor | Mesh, clips, pictures, materials, physics asset |
+| Archetype | `Scripts/AuthorEnemyDefinitions.py` | `DA_Enemy_*`, with size and speeds taken from the `.json` |
+
+`source/make.sh` runs the steps in order and `.github/workflows/own-hound.yml` and `own-people.yml` run it on GitHub.
+Painting a 4096 picture takes long, and it needs no graphics card.
+
+Things that are easy to get wrong:
+
+* The creatures look along +X, so `mesh_yaw` is 0, and their root carries no scale.
+* `height_m` in the `.json` is the capsule, `top_m` the highest point of the mesh.
+* `walk_mps` and `run_mps` are measured from the feet while they stand on the ground. Another
+  speed in the archetype makes the feet slide.
+* Roughness and metal share one picture (`_S`: shade, roughness, metal) that must be imported as
+  `TC_MASKS`. As a colour picture it is read on the wrong curve and everything looks wet or dry.
+
+## The older pipeline
+
 Three enemy archetypes are built from external models. Two come from the drop in `~/Downloads/enemy`
 (override with `AH_ENEMY_SOURCE`); the crawler comes from a separate Sketchfab diorama in
 `~/Downloads/spider-new` (override with `AH_FACEHUGGER_SOURCE`). None of them arrives game-ready:

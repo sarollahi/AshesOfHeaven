@@ -37,22 +37,6 @@
 #include "PhysicsEngine/PhysicsAsset.h"
 #include "TimerManager.h"
 
-namespace
-{
-	/**
-	 * The hound was modelled with strands of drool, meant to be thin and clear. They came in wearing
-	 * the solid body skin and hung from its mouth as black sheets the size of the animal.
-	 */
-	void HideDrool(USkeletalMeshComponent& Body)
-	{
-		const int32 Slot = Body.GetMaterialIndex(TEXT("Hound_02"));
-		for (int32 Level = 0; Slot != INDEX_NONE && Level < Body.GetNumLODs(); ++Level)
-		{
-			Body.ShowMaterialSection(Slot, INDEX_NONE, false, Level);
-		}
-	}
-}
-
 AAHCombatantCharacter::AAHCombatantCharacter()
 {
 	HealthComponent = CreateDefaultSubobject<UAHHealthComponent>(TEXT("Health"));
@@ -299,7 +283,6 @@ void AAHCombatantCharacter::ApplyEnemyDefinition(UAHEnemyDefinition* Definition)
 		{
 			if (UMaterialInterface* Material = Visuals.Materials[Index].Get()) ApplyBodyPaint(Body, Index, Material);
 		}
-		HideDrool(*Body);
 	}
 	const FAHEnemyAudioPayload AudioPayload = Definition->ResolveAudio(bMobile);
 	VoicePalette = AudioPayload.VoicePalette.Get();
