@@ -206,13 +206,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {alien: pilgrim, views: 'front face'}
-          - {alien: pilgrim, views: 'chest back'}
-          - {alien: pilgrim, views: 'low front:Attack:20'}
-          - {alien: crawler, views: 'front face side'}
-          - {alien: crawler, views: 'face:Reveal:125 back low:Attack:22'}
-          - {alien: giant, views: 'front chest'}
-          - {alien: giant, views: 'back low front:Attack:26'}
+          - {alien: pilgrim, views: 'face chest'}
+          - {alien: crawler, views: 'mouth:Reveal:125'}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -243,5 +238,98 @@ jobs:
         with:
           name: photos-${{ matrix.alien }}-${{ strategy.job-index }}
           path: photos
+          compression-level: 0
+          retention-days: 5
+
+  # Every alien moves: its own rite, walk, run, blow and death. A few machines stay free for others.
+  film:
+    name: ${{ matrix.alien }} film ${{ matrix.part }}
+    needs: finish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 15
+      matrix:
+        include:
+          - {alien: pilgrim, part: 1, views: 'film:walk:Walk:1-76'}
+          - {alien: pilgrim, part: 2, views: 'film:run:Run:1-57 film:hit:Attack:1-40'}
+          - {alien: pilgrim, part: 3, views: 'film:rite:Prayer:60-140'}
+          - {alien: pilgrim, part: 4, views: 'film:rite:Prayer:141-180 film:fall:Death:1-45'}
+          - {alien: pilgrim, part: 5, views: 'film:fall:Death:46-114'}
+          - {alien: crawler, part: 1, views: 'film:walk:Walk:1-84'}
+          - {alien: crawler, part: 2, views: 'film:run:Run:1-51 film:hit:Attack:1-42'}
+          - {alien: crawler, part: 3, views: 'film:rite:Reveal:50-130'}
+          - {alien: crawler, part: 4, views: 'film:rite:Reveal:131-150 film:fall:Death:1-60'}
+          - {alien: crawler, part: 5, views: 'film:fall:Death:61-126'}
+          - {alien: giant, part: 1, views: 'film:walk:Walk:1-92'}
+          - {alien: giant, part: 2, views: 'film:run:Run:1-60 film:hit:Attack:1-48'}
+          - {alien: giant, part: 3, views: 'film:rite:Reveal:60-145'}
+          - {alien: giant, part: 4, views: 'film:rite:Reveal:146-165 film:fall:Death:1-65'}
+          - {alien: giant, part: 5, views: 'film:fall:Death:66-135'}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Scripts/creatures
+      - uses: actions/cache/restore@v6
+        with:
+          path: blender.tar.xz
+          key: ${{ env.VERSION }}
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: alien-${{ matrix.alien }}
+          path: got
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: skin-${{ matrix.alien }}-*
+          path: Scripts/creatures/source/${{ matrix.alien }}/maps
+          merge-multiple: true
+      - name: Set up
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq $LIBS >/dev/null
+          tar xf blender.tar.xz && rm blender.tar.xz && echo "BLENDER=$PWD/$VERSION/blender" >>"$GITHUB_ENV"
+          find got -name '*.blend' -exec cp {} Scripts/creatures/source/${{ matrix.alien }}/ \;
+      - name: Film
+        run: bash "$MAKE" photos ${{ matrix.alien }} "$PWD/film" 1600 24 ${{ matrix.views }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: film-${{ matrix.alien }}-${{ matrix.part }}
+          path: film
+          compression-level: 0
+          retention-days: 2
+
+  cut:
+    name: films cut
+    needs: film
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: film-*
+          path: shots
+          merge-multiple: true
+      - name: Cut
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          mkdir -p films all; k=0
+          for alien in Pilgrim Crawler Giant; do
+            mkdir -p "$alien"; n=0
+            for clip in Prayer Reveal Walk Run Attack Death; do
+              for one in $(find shots -name "$alien-$clip-*.jpg" | sort); do
+                ln "$one" "$(printf '%s/%05d.jpg' "$alien" "$n")"; ln "$one" "$(printf 'all/%05d.jpg' "$k")"; n=$((n + 1)); k=$((k + 1))
+              done
+            done
+            echo "$alien $n pictures"
+            ffmpeg -loglevel error -framerate 30 -i "$alien/%05d.jpg" -c:v libx264 -preset slow -crf 15 -pix_fmt yuv420p -movflags +faststart "films/$alien.mp4"
+          done
+          ffmpeg -loglevel error -framerate 30 -i all/%05d.jpg -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -movflags +faststart films/All.mp4; ls -l films
+      - uses: actions/upload-artifact@v7
+        with:
+          name: films
+          path: films
           compression-level: 0
           retention-days: 5

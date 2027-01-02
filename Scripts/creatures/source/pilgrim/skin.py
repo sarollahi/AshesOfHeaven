@@ -86,7 +86,7 @@ def ceramic(pale=False):
     crack = p.mul(p.step(p.cells(11, "DISTANCE_TO_EDGE", vec=bent), .013, .003), p.step(big, .51 if pale else .56, .60 if pale else .64)); hair = p.mul(p.step(p.cells(62, "DISTANCE_TO_EDGE"), .030, .006), p.step(mid, .55, .66)); worn = p.step(p.add(edge, p.mul(p.add(mid, -.5), .9)), .20 if pale else .52, .48 if pale else .86)
     if pale:
         c = p.mix(p.step(big, .34, .66), (.355, .320, .268), (.560, .520, .445)); c = p.mix(p.mul(p.step(mid, .50, .72), .45), c, (.250, .205, .150)); c = p.mix(p.mul(worn, .55), c, (.690, .655, .580)); c = p.mix(p.mul(p.step(deep, .03, .40), .92), c, (.045, .030, .022)); c = p.mix(p.mul(scratch, .45), c, (.200, .165, .125))
-        c = p.mix(p.mul(p.step(p.add(stain, p.mul(p.add(mid, -.5), .5)), .18, .75), .90), c, (.040, .014, .010))
+        c = p.mix(p.mul(p.step(p.add(stain, p.mul(p.add(p.noise(1, 5, .62, vec=p.at((480, 480, 9)), warp=.25), -.5), 1.7)), .38, .98), .86), c, (.046, .019, .013))          # thin trickles
     else:
         c = p.mix(p.step(big, .34, .66), (.0150, .0162, .0200), (.0330, .0350, .0400)); c = p.mix(p.mul(p.step(mid, .56, .76), .4), c, (.050, .042, .034)); c = p.mix(p.mul(worn, .80), c, (.340, .325, .300)); c = p.mix(p.mul(p.step(deep, .03, .40), .85), c, (.0110, .0085, .0080)); c = p.mix(p.mul(p.add(scratch, scratch2), .35), c, (.150, .148, .145))
     run = p.mul(p.step(p.noise(1, 5, .65, vec=p.at((165, 165, 6.5)), warp=.45), .50, .84), p.step(p.noise(16, 4, .6, warp=.5), .40, .78)); dust = p.step(p.add(p.mul(opened, -1.), p.mul(mid, .7)), -.62, -.18)                 # dirty water has run down for years, and dirt sits in every corner
@@ -130,8 +130,8 @@ def marks(kind, name, p):
         k[:, 1] = s(mine, .040, .022) * s(q[:, 0], .052, .082) * s(q[:, 2], 1.455, 1.425); k[:, 0] *= 1 - k[:, 1]
         m = np.minimum(np.linalg.norm((q - V(.196, 0, 1.662)) / V(.048, .052, .026), axis=1), 9); k[:, 2] = s(m, 1.25, .72)
     elif kind == "pale":
-        ez = np.interp(q[:, 1], (.0155, .034, .053), (1.7300, 1.7365, 1.7465)); below = ez - q[:, 2]; run = noise(q[:, 1] + .0016 * noise(q[:, 2], q[:, 2] * 0, q[:, 2] * 0, .012, 8), q[:, 1] * 0, q[:, 1] * 0 + np.sign(p[:, 1]) * .3, .0026, 3) * .5 + .5; length = .010 + .075 * run ** 2
-        k[:, 2] = s(below, -.002, .003) * s(below / length, 1.05, .30) * s(run, .34, .62) * s(q[:, 1], .008, .015) * s(q[:, 1], .064, .054) * (q[:, 0] > .15); k[:, 2] = np.maximum(k[:, 2], s(q[:, 2], 1.694, 1.672) * (q[:, 0] > .2) * .8)
+        ez = np.interp(q[:, 1], (.0155, .034, .053), (1.7300, 1.7365, 1.7465)); below = ez - q[:, 2]; run = noise(q[:, 1] + .0016 * noise(q[:, 2], q[:, 2] * 0, q[:, 2] * 0, .012, 8), q[:, 1] * 0, q[:, 1] * 0 + np.sign(p[:, 1]) * .3, .0060, 3) * .5 + .5; length = .016 + .075 * run ** 2
+        k[:, 2] = s(below, -.003, .004) * s(below / length, 1.10, .05) * (.45 + .55 * s(run, .25, .70)) * s(q[:, 1], .008, .015) * s(q[:, 1], .064, .054) * (q[:, 0] > .15); k[:, 2] = np.maximum(k[:, 2], s(q[:, 2], 1.694, 1.672) * (q[:, 0] > .2) * .8)
     elif kind == "teeth": k[:, 0] = np.where(q[:, 2] > 1.6608, s(q[:, 2], 1.668, 1.682), s(q[:, 2], 1.6545, 1.643))
     elif kind == "cloth": k[:, 0] = s(q[:, 2], .95, .55)
     return k

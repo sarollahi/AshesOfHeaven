@@ -108,8 +108,8 @@ def neck(f):
     f.bundle(((.026, .070, 1.515), (.046, .060, 1.60), (.072, .060, 1.700)), (.006, .010, .006), (.004, .0066, .004), 4, .006, .5, 62)
     f.bundle(((-.052, .020, 1.545), (-.030, .085, 1.535), (-.008, .165, 1.520)), (.012, .018, .006), (.006, .0105, .005), 6, .010, .4, 63)
     f.bundle(((-.044, .016, 1.52), (.000, .034, 1.62), (.040, .040, 1.735)), (.008, .013, .010), (.006, .0085, .006), 5, .008, .3, 64)
-    for a, b, c in (((.096, .052, 1.668), (.062, .092, 1.585), (.018, .118, 1.522)), ((.066, .060, 1.690), (.016, .088, 1.60), (-.040, .104, 1.520)), ((.150, .034, 1.640), (.120, .060, 1.560), (.072, .078, 1.508))):
-        f.tube(curve((a, b, c, V(*c) + V(.004, -.004, -.040)), 15), profile((.0060, .0040, .0038, .0050, .0044), 15), .007)                              # cords that left the neck
+    for a, b, c, e in (((.096, .052, 1.668), (.060, .084, 1.590), (.026, .096, 1.536), (.018, .100, 1.512)), ((.066, .060, 1.690), (.014, .086, 1.605), (-.026, .104, 1.548), (-.034, .112, 1.526)), ((.150, .034, 1.640), (.118, .050, 1.562), (.076, .056, 1.516), (.062, .058, 1.498))):
+        f.tube(curve((a, b, c, e), 15), profile((.0060, .0046, .0044, .0050, .0040), 15), .007)                              # cords that left the neck and grew into the collar
 
 
 ARC = lambda a, rx, ry, z: V(.160 + rx * np.cos(np.radians(a)), ry * np.sin(np.radians(a)), z)
@@ -266,9 +266,19 @@ def veins(f):
     return n
 
 
+COLLAR = curve(((.070, 0, 1.485), (.050, .090, 1.506), (-.030, .118, 1.528), (-.085, .060, 1.545), (-.098, 0, 1.55)), 14), profile((.020, .024, .030, .034, .036), 14)
+RIM = lambda x: 1.500 + np.clip((.07 - x) * .16, 0, .04)          # the collar is open below this height
+
+
+def grown(f):
+    """Where the body runs into the collar, its skin has crept over the edge: a ragged scar, as when a tree swallows a fence."""
+    s, d = f.tube_of(*COLLAR, .03, ((0, 0, 1), .85)); x, y, z = f.at(s); have = f.d[s]; X, Y, Z = np.broadcast_arrays(x, y, z); most = lambda a, b, k: np.maximum(a, b) + np.maximum(k - np.abs(a - b), 0) ** 2 / (4 * k)
+    shell = most(d, RIM(x) - z, .003); creep = .0065 + .0050 * noise(X, Y, Z, .013, 17) + .0025 * noise(X, Y, Z, .005, 18); f.join(s, most(have - creep, np.abs(shell) - .0034, .004).astype(np.float32), .007)
+
+
 def flesh(h=.004):
     f = Field((-.200, 0, -.020), (.265, .735, 1.895), h, reach=.052)
-    for part in (torso, neck, head, arm, hands, small_arms, leg): part(f)
+    for part in (torso, neck, head, arm, hands, small_arms, leg, grown): part(f)
     f.seams = seams(f); smooth = f.d.copy(); veins(f); smooth -= f.d; f.vein = smooth.astype(np.float16); del smooth
     f.rough(.050, .0016, 1, .007); f.rough(.016, .0009, 2, .007); f.rough(.0065, .0005, 3, .007)
     return f

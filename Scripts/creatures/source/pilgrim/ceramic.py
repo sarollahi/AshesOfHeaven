@@ -1,7 +1,7 @@
 """The Pilgrim's hard parts: ceramic shells with drawn outlines, blades, teeth, claws, strips of cloth and the light inside."""
 import numpy as np
 from sdf import Field, curve, profile
-from body import J, V, unit, mix, ARC, fingers, small_fingers, toes, hand_frame
+from body import J, V, unit, mix, ARC, COLLAR, RIM, fingers, small_fingers, toes, hand_frame
 
 
 class Block(Field):
@@ -225,9 +225,9 @@ def plates():
     shape = ((-.045, .075), (.040, .068), (.058, .020), (.034, -.060), (.006, -.120), (-.008, -.120), (-.046, -.050), (-.062, .020))
     out["hip_l"] = (measured(shell((-.13, .03, .85), (.12, .175, 1.11), H, form, ((-.006, .100, 1.010), U, Vv, W), shape, .006, seams=((((-.03, .06), (-.034, 0), (-.004, -.10)), .0020, .0035), (((.028, .056), (.034, .01), (.008, -.08)), .0020, .0035))), False), "pelvis")
     # collar around the neck: two halves that rise at the back and carry the blades
-    form = lambda f: (f.tube(curve(((.070, 0, 1.485), (.050, .090, 1.506), (-.030, .118, 1.528), (-.085, .060, 1.545), (-.098, 0, 1.55)), 14), profile((.020, .024, .030, .034, .036), 14), .03, flat=((0, 0, 1), .85)),)
+    form = lambda f: (f.tube(*COLLAR, .03, flat=((0, 0, 1), .85)),)
     f = Field((-.165, 0, 1.40), (.13, .18, 1.64), H, .05); form(f); o_ = f.d; x, y, z = (np.broadcast_to(i, o_.shape) for i in f.at((slice(None),) * 3))
-    d_ = smax(o_, -(o_ + .0075), .0015); d_ = smax(d_, -(z - (1.500 + np.clip((.07 - x) * .16, 0, .04))), .003)
+    d_ = smax(o_, -(o_ + .0075), .0015); d_ = smax(d_, -(z - RIM(x)), .003)
     ang = np.degrees(np.arctan2(y, x + .012)); d_ = smax(d_, 14 * .0012 - np.hypot(x - .07, y) + .0, .003)
     for deg in (52, 84, 116, 148): r = np.abs(np.radians(ang - deg)) * np.hypot(x + .012, y); d_ = smax(d_, -np.maximum(r - .0011, -(o_ + .004)), .0008)
     f.d = d_.astype(np.float32); out["collar"] = (measured(f), "spine3")

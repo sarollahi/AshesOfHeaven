@@ -1,7 +1,7 @@
 """Binds the model to its bones and makes one figure of it: pilgrim.blend, and bound.npz for quick looks."""
 import sys, os, ast, time; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import bpy, numpy as np
 from mathutils import Vector; from skeleton import B, NAMES, I, HEAD, TAIL, STRIPS
-from body import J, fingers, toes, small_fingers
+from body import J, COLLAR, fingers, toes, small_fingers
 T = time.time(); [bpy.data.objects.remove(o) for o in list(bpy.data.objects)]; C = bpy.context; obs = {}
 for n in ("body", "armor", "cloth"):
     with bpy.data.libraries.load(f"{HERE}/low-{n}.blend") as (s, d): d.objects = [n]
@@ -36,6 +36,7 @@ for _ in range(3): M = W.copy(); c = np.ones(nv); np.add.at(M, ed[:, 0], W[ed[:,
 # jaw and skull
 h, j = I["head"], I["jaw"]; top = S(z, 1.665, 1.700) * S(x, -.06, .03) * (np.abs(y) < .11); top = np.maximum(top, ((z > 1.655) & (x > .13)) * 1.); W *= (1 - top)[:, None]; W[:, h] += top
 open_ = S(z, 1.6825, 1.6500) * S(x, .100, .142) * S(z, 1.588, 1.612) * (np.abs(y) < .09); inner = (x > .125) & (z < 1.6605) & (z > 1.6); open_ = np.where(inner & (x > .155), S(z, 1.588, 1.608), open_); W *= (1 - open_)[:, None]; W[:, j] += open_
+near = S(np.min([seg(q, a, b)[0] - r for a, b, r in zip(COLLAR[0], COLLAR[0][1:], COLLAR[1])], axis=0), .012, .002); W *= (1 - near)[:, None]; W[:, I["spine3"]] += near          # what has grown into the collar stays with it
 best = np.argsort(-W, axis=1)[:, :4]; K = np.zeros_like(W); np.put_along_axis(K, best, np.take_along_axis(W, best, 1), 1); W = K / K.sum(1, keepdims=True); WW = {"body": W}
 
 
