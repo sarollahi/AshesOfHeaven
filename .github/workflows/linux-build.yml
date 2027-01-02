@@ -120,6 +120,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash Scripts/ci/fetch-own-aliens.sh 53325820085
 
+      # Our own people and the Hound, in the same way.
+      - name: Fetch our own people and the Hound
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash Scripts/ci/fetch-own-people.sh 53336118088 53309949927
+
       # A second secret, STORE_TOKEN, may only read the private store. Without it another enemy stands in.
       - name: Fetch the Teuthisan
         env:
