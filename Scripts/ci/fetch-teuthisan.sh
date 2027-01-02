@@ -10,6 +10,10 @@ set -euo pipefail
 STORE="${STORE:-AA-Box/ashes-of-heaven-engine}"
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 BODY=Content/Characters/Teuthisan/Rig/SKM_Teuthisan_rig_v001.uasset
+if [[ -f Scripts/creatures/made/Teuthisan/Teuthisan.json ]]; then
+  echo "Our own alien takes its place."
+  exit 0
+fi
 if [[ -f "$BODY" ]]; then
   echo "The Teuthisan is here already."
   exit 0

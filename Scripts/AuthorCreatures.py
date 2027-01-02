@@ -21,6 +21,8 @@ MADE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "creatures", "ma
 ROOT = "/Game/Ashes/Enemies"
 MASTERS = ROOT + "/Materials"
 CLIPS = ("Idle", "Walk", "Run", "Attack", "Death")
+# How many points a body may have from where it is this small on the screen.
+LIGHTER = ((0.45, 30000), (0.20, 10000), (0.08, 3500))
 
 
 def masters():
@@ -113,6 +115,7 @@ def picture(source, folder, kind):
         made.set_editor_property("srgb", False)
         made.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
         made.set_editor_property("lod_group", groups.TEXTUREGROUP_CHARACTER_SPECULAR)
+        made.set_editor_property("max_texture_size", 2048)
     else:
         made.set_editor_property("lod_group", groups.TEXTUREGROUP_CHARACTER)
     save(folder + "/" + name)
@@ -176,6 +179,34 @@ def bodies_for_falling(mesh, folder, name):
     tools.set_lod_build_settings(mesh, 0, build)
 
 
+def lighter(mesh, folder, name):
+    """Further away nobody sees a hundred thousand points. The order is the one PrepareTeuthisanGameMesh.py measured."""
+    tools = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
+    settings = TOOLS.create_asset("LODS_" + name, folder, unreal.SkeletalMeshLODSettings, None)
+    groups = []
+    # The first one is the whole body: left alone, it would be halved when the game is built.
+    for screen, points, bones in ((1.0, 2000000, 12), *((screen, points, 4) for screen, points in LIGHTER)):
+        group = unreal.SkeletalMeshLODGroupSettings()
+        size = unreal.PerPlatformFloat()
+        size.set_editor_property("default", screen)
+        group.set_editor_property("screen_size", size)
+        less = group.get_editor_property("reduction_settings")
+        for key, value in dict(termination_criterion=unreal.SkeletalMeshTerminationCriterion.SMTC_ABS_NUM_OF_VERTS,
+                               max_num_of_verts=points, max_bones_per_vertex=bones, base_lod=0).items():
+            less.set_editor_property(key, value)
+        group.set_editor_property("reduction_settings", less)
+        groups.append(group)
+    settings.set_editor_property("lod_groups", groups)
+    mesh.set_editor_property("lod_settings", settings)
+    for _ in range(2):
+        # The first time makes the levels, and only then can each be told how light it has to be.
+        if not tools.regenerate_lod(mesh, new_lod_count=len(groups), regenerate_even_if_imported=False, generate_base_lod=False):
+            raise RuntimeError("no lighter bodies for " + name)
+        mesh.set_editor_property("lod_settings", settings)
+    save("%s/LODS_%s" % (folder, name))
+    return [tools.get_num_verts(mesh, level) for level in range(tools.get_lod_count(mesh))]
+
+
 def creature(path, master):
     with open(path) as handle:
         about = json.load(handle)
@@ -195,6 +226,10 @@ def creature(path, master):
         movement(os.path.join(source, "%s_%s.fbx" % (name, clip)), folder, name, clip, mesh.get_editor_property("skeleton"), about["clips"][clip])
     brought = dress(mesh, source, folder, name, about["slots"], master)
     bodies_for_falling(mesh, folder, name)
+    try:
+        unreal.log("[Creatures] %s has %s points, near to far" % (name, lighter(mesh, folder, name)))
+    except Exception:
+        unreal.log_warning("[Creatures] %s is drawn whole even far away: %s" % (name, traceback.format_exc()))
     EAL.save_directory(folder, only_if_is_dirty=False, recursive=True)
     for old in brought:
         EAL.delete_asset(old)

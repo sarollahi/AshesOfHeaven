@@ -19,7 +19,6 @@
 #include "Animation/AnimSequenceBase.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
-#include "Engine/SkeletalMeshSocket.h"
 #include "Animation/AnimSequence.h"
 #include "Gameplay/Weapons/AHWeaponBase.h"
 #include "Gameplay/Animation/AHCreatureAnimInstance.h"
@@ -40,10 +39,14 @@ bool FAHStalkerRifleAttachmentTest::RunTest(const FString& Parameters)
 	USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr,
 		TEXT("/Game/Ashes/Enemies/Stalker/SKM_Stalker.SKM_Stalker"));
 	if (!TestNotNull(TEXT("Stalker mesh resolves"), Mesh)) return false;
-	USkeletalMeshSocket* Socket = Mesh->FindSocket(TEXT("HandGrip_R"));
-	if (!TestNotNull(TEXT("Rifle socket exists"), Socket)) return false;
-	TestEqual(TEXT("Rifle follows right hand"), Socket->BoneName, FName(TEXT("Bip01-R-Hand")));
-	TestTrue(TEXT("Socket cancels skeleton unit scale"), Socket->RelativeScale.Equals(FVector(1.0 / 2.54), 0.001));
+	// Our own body has the grip as a bone in the hand, in the size of the game.
+	const FReferenceSkeleton& Skeleton = Mesh->GetRefSkeleton();
+	const int32 Grip = Skeleton.FindBoneIndex(TEXT("HandGrip_R"));
+	if (!TestTrue(TEXT("The hand has a grip for the rifle"), Grip != INDEX_NONE)) return false;
+	TestEqual(TEXT("Rifle follows right hand"), Skeleton.GetBoneName(Skeleton.GetParentIndex(Grip)), FName(TEXT("hand_r")));
+	FVector Scale = FVector::OneVector;
+	for (int32 Bone = Grip; Bone != INDEX_NONE; Bone = Skeleton.GetParentIndex(Bone)) Scale *= Skeleton.GetRefBonePose()[Bone].GetScale3D();
+	TestTrue(TEXT("The rifle keeps its size in the hand"), Scale.Equals(FVector::OneVector, 0.001));
 	UGameInstance* Game = NewObject<UGameInstance>(GEngine);
 	Game->AddToRoot();
 	Game->InitializeStandalone(FName(TEXT("StalkerRifleTest")));
