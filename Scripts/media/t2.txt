@@ -4,36 +4,36 @@
 shot Line
 camera at=2310,60,96 to=2330,52,98 look=2900,-150,92 lens=58 lensto=54 stop=0 hand=1.4
 grade exposure=2.6 sky=0.0 lamps=0.0 fog=3 bloom=0.7
-guard at=2520,-78,-42 yaw=-4 anim=RifleFire rifle=1
+guard at=2700,-88,-42 yaw=-3 anim=RifleWalkBack speed=42 rifle=1
 creature Hound at=4050,-60,-42 yaw=178 anim=Run start=0.3 speed=330
 creature Teuthisan at=4250,-240,-42 yaw=174 anim=Run start=0.4 speed=330 scale=1.3
 creature Spider at=4350,60,-42 yaw=184 anim=Run start=0.3 speed=330 scale=1.2
 creature Hound at=4700,-160,-42 yaw=180 anim=Run start=0.3 speed=340 phase=0.3
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=0.500 rise=0.005 until=0.550 fall=0.02 air=1.0 shadow=1
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=0.780 rise=0.005 until=0.830 fall=0.02 air=1.0 shadow=1
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=1.060 rise=0.005 until=1.110 fall=0.02 air=1.0 shadow=1
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=1.340 rise=0.005 until=1.390 fall=0.02 air=1.0 shadow=1
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=1.620 rise=0.005 until=1.670 fall=0.02 air=1.0 shadow=1
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=1.900 rise=0.005 until=1.950 fall=0.02 air=1.0 shadow=1
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=2.180 rise=0.005 until=2.230 fall=0.02 air=1.0 shadow=1
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=2.460 rise=0.005 until=2.510 fall=0.02 air=1.0 shadow=1
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=2.740 rise=0.005 until=2.790 fall=0.02 air=1.0 shadow=1
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=3.020 rise=0.005 until=3.070 fall=0.02 air=1.0 shadow=1
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=3.300 rise=0.005 until=3.350 fall=0.02 air=1.0 shadow=1
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=3.580 rise=0.005 until=3.630 fall=0.02 air=1.0 shadow=1
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=3.860 rise=0.005 until=3.910 fall=0.02 air=1.0 shadow=1
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=4.140 rise=0.005 until=4.190 fall=0.02 air=1.0 shadow=1
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=4.420 rise=0.005 until=4.470 fall=0.02 air=1.0 shadow=1
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=4.700 rise=0.005 until=4.750 fall=0.02 air=1.0 shadow=1
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=4.980 rise=0.005 until=5.030 fall=0.02 air=1.0 shadow=1
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=5.260 rise=0.005 until=5.310 fall=0.02 air=1.0 shadow=1
-light at=2640,-86,104 color=FFC07A cd=900 radius=2400 size=6 from=5.540 rise=0.005 until=5.590 fall=0.02 air=1.0 shadow=1
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=0.500 rise=0.005 until=0.550 fall=0.02 air=1.0 shadow=1 on=0
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=0.780 rise=0.005 until=0.830 fall=0.02 air=1.0 shadow=1 on=0
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=1.060 rise=0.005 until=1.110 fall=0.02 air=1.0 shadow=1 on=0
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=1.340 rise=0.005 until=1.390 fall=0.02 air=1.0 shadow=1 on=0
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=1.620 rise=0.005 until=1.670 fall=0.02 air=1.0 shadow=1 on=0
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=1.900 rise=0.005 until=1.950 fall=0.02 air=1.0 shadow=1 on=0
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=2.180 rise=0.005 until=2.230 fall=0.02 air=1.0 shadow=1 on=0
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=2.460 rise=0.005 until=2.510 fall=0.02 air=1.0 shadow=1 on=0
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=2.740 rise=0.005 until=2.790 fall=0.02 air=1.0 shadow=1 on=0
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=3.020 rise=0.005 until=3.070 fall=0.02 air=1.0 shadow=1 on=0
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=3.300 rise=0.005 until=3.350 fall=0.02 air=1.0 shadow=1 on=0
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=3.580 rise=0.005 until=3.630 fall=0.02 air=1.0 shadow=1 on=0
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=3.860 rise=0.005 until=3.910 fall=0.02 air=1.0 shadow=1 on=0
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=4.140 rise=0.005 until=4.190 fall=0.02 air=1.0 shadow=1 on=0
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=4.420 rise=0.005 until=4.470 fall=0.02 air=1.0 shadow=1 on=0
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=4.700 rise=0.005 until=4.750 fall=0.02 air=1.0 shadow=1 on=0
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=4.980 rise=0.005 until=5.030 fall=0.02 air=1.0 shadow=1 on=0
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=5.260 rise=0.005 until=5.310 fall=0.02 air=1.0 shadow=1 on=0
+light at=85,12,138 color=FFC07A cd=900 radius=2400 size=6 from=5.540 rise=0.005 until=5.590 fall=0.02 air=1.0 shadow=1 on=0
 light at=4300,-110,270 color=7FB0DC cd=300 radius=1900 size=40 air=2
 jolt at=4.6 strength=1.6
 
 # sael: half a face
 shot Survivor
-camera at=16106,-52,947 to=16116,-42,947 look=16214,76,946 lens=36 lensto=30 stop=2.2 focus=158 hand=0.35
+camera at=16106,-52,947 to=16116,-42,947 look=16214,76,943 lens=25 lensto=20 stop=0 hand=0.3
 grade exposure=2.6 sky=0.0 lamps=0.0 fog=2 bloom=0.7
 person Sael at=16220,70,802 yaw=228 anim=Idle phase=2.0 down=0.35 press=0.35 up=0.02
 mood of=0 at=0.96 over=0.08 down=0.35 up=0.02 jaw=0.0 round=0.0
@@ -66,8 +66,8 @@ mood of=0 at=4.78 over=0.08 down=0.4 up=0.0 jaw=0.13 round=0.0
 mood of=0 at=4.86 over=0.08 down=0.4 up=0.0 jaw=0.0 round=0.0
 mood of=0 at=4.94 over=0.08 down=0.4 up=0.0 jaw=0.0 round=0.01
 mood of=0 at=5.03 over=0.08 down=0.4 up=0.0 jaw=0.0 round=0.0
-light at=16330,-60,990 color=CFE2FF cd=120 radius=500 size=8
-light at=16120,200,1010 color=5FA0E0 cd=26 radius=500 size=8
+light at=16330,-60,960 color=CFE2FF cd=62 radius=500 size=8
+light at=16120,200,960 color=5FA0E0 cd=15 radius=500 size=8
 
 # truck: the Manticore comes out of the smoke with its lamps on, and they run beside it
 shot Manticore
@@ -76,16 +76,17 @@ grade exposure=3.0 sky=0.05 lamps=0.0 fog=5 bloom=0.7
 vehicle at=7950,-25,-50 yaw=0 speed=380
 creature Hound at=7760,210,-50 yaw=0 anim=Run speed=420
 creature Hound at=7600,-250,-50 yaw=0 anim=Run speed=430 phase=0.3
-creature Spider at=7450,120,-50 yaw=0 anim=Run speed=430 scale=1.3
-light at=8200,45,45 to=10480,45,45 look=9350,35,-30 lookto=11630,35,-30 cone=17 inner=5 color=FFE9C8 cd=5000 radius=3200 size=6 air=2.2
-light at=8200,-95,45 to=10480,-95,45 look=9350,-115,-30 lookto=11630,-115,-30 cone=17 inner=5 color=FFE9C8 cd=5000 radius=3200 size=6 air=2.2
-light at=7300,-100,420 color=FF7A34 cd=2600 radius=3600 size=80 flicker=0.5 air=1.5
+creature Spider at=7700,330,-50 yaw=0 anim=Run speed=430 scale=1.3
+creature Hound at=7420,150,-50 yaw=0 anim=Run speed=440 phase=0.55
+light at=8200,45,45 to=10480,45,45 look=9350,35,-30 lookto=11630,35,-30 cone=17 inner=5 color=FFE9C8 cd=3200 radius=3200 size=6 air=0.9
+light at=8200,-95,45 to=10480,-95,45 look=9350,-115,-30 lookto=11630,-115,-30 cone=17 inner=5 color=FFE9C8 cd=3200 radius=3200 size=6 air=0.9
+light at=7300,-100,420 color=FF8A48 cd=5200 radius=3800 size=80 flicker=0.5 air=2.2
 jolt at=3.0 strength=0.8
 
 # other: a shape comes out of the light and has Lucian's face
 shot Doors
-camera at=16590,-30,934 to=16512,-26,946 look=16000,-18,900 lookto=16300,-16,942 lens=40 lensto=20 stop=0 hand=0.35
-grade exposure=2.6 sky=0.0 lamps=0.0 fog=7 bloom=0.7
+camera at=16590,-30,934 to=16512,-26,946 look=16000,-18,900 lookto=16300,-16,944 lens=40 lensto=15 stop=0 hand=0.35
+grade exposure=2.6 sky=0.0 lamps=0.0 fog=5 bloom=0.7
 person Lucian at=15970,-18,802 yaw=0 anim=Walk speed=52 down=0.35
 mood of=0 at=1.56 over=0.08 down=0.35 wide=0.1 jaw=0.14 round=0.0
 mood of=0 at=1.64 over=0.08 down=0.35 wide=0.1 jaw=0.23 round=0.18
@@ -119,30 +120,33 @@ mood of=0 at=4.86 over=0.08 down=0.35 smile=0.12 jaw=0.11 round=0.0
 mood of=0 at=4.94 over=0.08 down=0.35 smile=0.12 jaw=0.0 round=0.02
 mood of=0 at=5.03 over=0.08 down=0.35 smile=0.12 jaw=0.0 round=0.0
 mood of=0 at=5.3 over=0.1 down=0.4 smile=0.15 glow=14
-light at=15600,-14,1000 look=16500,-20,900 cone=40 inner=12 color=C8ECFF cd=7000 radius=2600 size=40 air=2.4
-light at=16390,-200,990 color=BFE2F6 cd=26 radius=420 size=10 from=2.0 rise=1.2
+light at=15600,-14,1000 look=16500,-20,900 cone=40 inner=12 color=C8ECFF cd=2300 radius=2600 size=40 air=2.4
+light at=16390,-200,990 color=BFE2F6 cd=18 radius=420 size=10 from=2.0 rise=1.2
 
 # after: a cold morning. Two people walk away, and behind them the windows open their eyes
 shot Failsafe
-camera at=-1500,-120,150 to=-1590,-122,262 look=-200,-110,150 lookto=-200,-110,190 lens=50 lensto=54 stop=0 hand=0.3 ease=1
-grade exposure=3.6 sky=0.14 lamps=0.0 fog=4 bloom=0.8
-person Lucian at=-900,-165,-50 yaw=2 anim=Walk speed=62
-person Maya at=-880,-70,-50 yaw=-1 anim=Walk speed=62 phase=0.5
-person WalkerMan at=-1180,-330,-50 yaw=150 anim=Idle blink=1
-person WalkerWoman at=-1230,95,-50 yaw=-150 anim=Idle blink=1
-person Survivor at=-1080,-290,-50 yaw=158 anim=Idle blink=1
-mood of=2 at=5.0 over=0.12 glow=14 wide=0.4
-mood of=3 at=5.7 over=0.12 glow=14 wide=0.4
-mood of=4 at=6.1 over=0.12 glow=14 wide=0.4
-light at=900,-110,420 look=-900,-110,0 cone=50 inner=20 color=BFD4EC cd=9000 radius=3600 size=90 air=1.6
-effect NS_Erebus_AshAmbient at=-900,-120,100 warm=6
-effect NS_AshField at=-700,-120,100 warm=6
+camera at=-1510,-118,116 to=-1560,-119,122 look=-200,-116,118 lookto=-200,-116,126 lens=48 lensto=44 stop=0 hand=0.3 ease=1
+grade exposure=3.2 sky=0.05 lamps=0.0 fog=5 bloom=0.8
+person Lucian at=-1010,-160,-50 yaw=1 anim=Walk speed=62
+person Maya at=-990,-76,-50 yaw=-1 anim=Walk speed=62 phase=0.5
+person Survivor at=-1130,-240,-50 yaw=163 anim=Idle blink=1 down=0.2
+person WalkerWoman at=-1110,6,-50 yaw=197 anim=Idle phase=0.7 blink=1 down=0.2
+person WalkerMan at=-1010,-296,-50 yaw=161 anim=Idle phase=1.4 blink=1 down=0.2
+person WalkerMan at=-960,62,-50 yaw=198 anim=Idle phase=2.0 blink=1 down=0.2
+person WalkerWoman at=-850,-286,-50 yaw=165 anim=Idle phase=0.3 blink=1 down=0.2
+mood of=6 at=4.6 over=0.1 glow=14 wide=0.4
+mood of=5 at=5.1 over=0.1 glow=14 wide=0.4
+mood of=4 at=5.5 over=0.1 glow=14 wide=0.4
+mood of=3 at=5.8 over=0.1 glow=14 wide=0.4
+mood of=2 at=6.35 over=0.08 glow=14 wide=0.5
+light at=900,-110,420 look=-900,-110,0 cone=50 inner=20 color=BFD4EC cd=9000 radius=3600 size=90 air=1.8
+effect NS_Erebus_EmbersNear at=-800,-120,0 warm=5
 
 # breath: its head, so near that we hear it
 shot Shelter
-camera at=2860,-164,64 to=2884,-152,62 look=3000,-112,52 lens=32 lensto=27 stop=3.5 hand=0.5
+camera at=2730,-196,54 to=2775,-180,54 look=2960,-118,46 lens=36 lensto=29 stop=0 hand=0.6
 grade exposure=2.6 sky=0.0 lamps=0.0 fog=3 bloom=0.7
 creature Hound at=3040,-110,-42 yaw=192 anim=Idle tempo=0.7 glow=6
-light at=3180,-10,150 color=8FC4F4 cd=150 radius=600 size=10 air=1
-light at=2900,-300,120 color=FFB070 cd=14 radius=500 size=8 flicker=0.6
-light at=3300,-240,60 color=5F90C8 cd=60 radius=700 size=16
+light at=3180,-10,150 color=8FC4F4 cd=330 radius=700 size=10 air=1.5
+light at=2800,-330,110 color=FFB070 cd=46 radius=600 size=8 flicker=0.5
+light at=3300,-240,60 color=5F90C8 cd=160 radius=800 size=16

@@ -11,7 +11,7 @@ mkdir -p "$3"; OUT="$(cd "$3" && pwd)"
 # PREVIEW=scene draws small and with few pictures, to see who stands where. Fights go by the number
 # of the picture and need all of them: PREVIEW=fight.
 case "${PREVIEW:-}" in
-  scene) WIDTH=1280 HEIGHT=720 QUALITY=2 RATE=8 ;;
+  scene) WIDTH=1280 HEIGHT=720 QUALITY=2 RATE=12 ;;
   fight) WIDTH=1280 HEIGHT=720 QUALITY=2 ;;
   photo) WIDTH=3840 HEIGHT=2160 ;;  # single pictures, drawn in 4K and made smaller
   look) RATE=4 ;;  # full size and quality, only a few pictures

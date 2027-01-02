@@ -2,13 +2,13 @@
 
 # taken: the lamp falls with him
 shot Line
-camera at=2330,-20,70 to=2340,-24,66 look=2600,-104,80 lens=56 lensto=50 stop=0 hand=1.5
+camera at=2300,70,64 to=2318,64,60 look=2660,-96,92 lens=54 lensto=48 stop=0 hand=1.5
 grade exposure=2.6 sky=0.0 lamps=0.0 fog=4 bloom=0.7
 guard at=2600,-104,-42 yaw=182 anim=FallBack once=1 start=1.9 speed=0 rifle=1
-creature Teuthisan at=3420,-104,-42 yaw=180 anim=Run start=0.5 speed=520 scale=1.4
+creature Teuthisan at=3560,-96,-42 yaw=180 anim=Run start=0.5 speed=590 scale=1.5 tempo=0.6
 light at=40,8,112 look=600,0,90 on=0 cone=17 inner=5 color=FFF0D8 cd=420 radius=1600 size=3 air=3 until=2.0 fall=0.05 flicker=0.3
 light at=3300,-100,270 color=8FC0EC cd=520 radius=1500 size=40 air=2
-light at=2400,-240,120 color=FF8A50 cd=40 radius=600 size=8 from=2.0 rise=0.05 flicker=0.7
+light at=2380,140,130 color=FF8A50 cd=52 radius=700 size=8 from=2.0 rise=0.05 flicker=0.7
 jolt at=1.9 strength=3
 
 # maya: she understands
@@ -48,21 +48,21 @@ mood of=0 at=4.54 over=0.08 worry=0.9 wide=0.45 jaw=0.0 round=0.01
 mood of=0 at=4.63 over=0.08 worry=0.9 wide=0.45 jaw=0.0 round=0.0
 mood of=0 at=4.9 over=0.3 worry=0.95 wide=0.5 press=0.2
 light at=840,110,170 color=FF8A4C cd=95 radius=500 size=8 flicker=0.55
-light at=560,420,150 color=6FA8E0 cd=34 radius=500 size=10
+light at=560,400,150 color=8FBCE8 cd=54 radius=500 size=10
 
 # swarm: all of them, out of the light
 shot Manticore
 camera at=2280,-116,40 to=2300,-116,44 look=3200,-116,80 lens=52 lensto=46 stop=0 hand=1.8
 grade exposure=2.6 sky=0.0 lamps=0.0 fog=5 bloom=0.7
-creature Hound at=3900,-150,-42 yaw=180 anim=Run start=0.2
-creature Hound at=4080,-30,-42 yaw=181 anim=Run start=0.3 phase=0.25
+creature Hound at=3980,-170,-42 yaw=180 anim=Run start=0.2 speed=480
+creature Hound at=4080,-30,-42 yaw=181 anim=Run start=0.3 phase=0.25 speed=470
 creature Spider at=4100,-240,-42 yaw=179 anim=Run start=0.2 scale=1.3 speed=560
-creature Teuthisan at=4350,-110,-42 yaw=180 anim=Run start=0.2 scale=1.5 speed=560
-creature Hound at=4420,-260,-42 yaw=179 anim=Run start=0.2 phase=0.5
+creature Teuthisan at=4350,-110,-42 yaw=180 anim=Run start=0.2 scale=1.5 speed=560 tempo=0.6
+creature Hound at=4420,-260,-42 yaw=179 anim=Run start=0.2 phase=0.5 speed=500
 creature Spider at=4400,40,-42 yaw=181 anim=Run start=0.3 phase=0.4 scale=1.2 speed=540
 creature Spider at=4200,-60,-42 yaw=180 lift=330 roll=180 anim=Run start=0.2 speed=560 scale=1.2
 creature Pilgrim at=4600,-180,-42 yaw=180 anim=Run start=0.2 speed=480
-light at=5000,-110,240 look=2800,-110,40 cone=40 inner=14 color=A8D0F0 cd=14000 radius=4200 size=50 air=2.4
+light at=5000,-110,240 look=2800,-110,40 cone=40 inner=14 color=A8D0F0 cd=8500 radius=4200 size=50 air=2.4
 light at=2240,-250,70 color=FF8040 cd=60 radius=900 size=10 flicker=0.7
 jolt at=3.2 strength=2.4
 
@@ -76,21 +76,23 @@ guard at=2120,-230,-42 yaw=3 anim=RifleWalk speed=104 rifle=1 phase=0.25
 light at=50,8,122 look=900,-220,40 lookto=900,160,60 on=0 cone=12 inner=4 color=FFF0D8 cd=1500 radius=2600 size=3 air=3
 light at=50,8,120 look=900,200,90 lookto=900,-60,30 on=1 cone=12 inner=4 color=FFF0D8 cd=1500 radius=2600 size=3 air=3
 light at=50,8,120 look=900,60,20 lookto=900,-140,150 on=2 cone=12 inner=4 color=FFF0D8 cd=1500 radius=2600 size=3 air=3
-light at=1500,-380,260 color=6F9CC8 cd=36 radius=1100 size=40
-light at=5200,-110,260 color=7FB0DC cd=200 radius=2200 size=50 air=2
+light at=1500,-380,260 color=6F9CC8 cd=70 radius=1300 size=40
+light at=4400,-110,250 color=7FB0DC cd=420 radius=2200 size=50 air=2.4
 
 # floating: under the great light of the Cathedral they hang in the air
 shot Failsafe
 camera at=15600,-60,862 to=15720,-50,850 look=16500,-30,1180 lookto=16500,-30,1260 lens=54 lensto=50 stop=0 hand=0.4 ease=1
 grade exposure=2.6 sky=0.0 lamps=0.0 fog=8 bloom=0.7
-person WalkerMan at=16380,-240,802 yaw=170 lift=260 anim=Floating blink=0.2 glow=14
-person WalkerWoman at=16460,120,802 yaw=200 lift=330 anim=Floating phase=0.4 glow=14
-person Survivor at=16300,-20,802 yaw=182 lift=200 anim=Floating phase=0.8 glow=14
-person WalkerMan at=16650,-90,802 yaw=180 lift=470 anim=Floating phase=0.2 glow=14
-person WalkerWoman at=16760,-330,802 yaw=165 lift=400 anim=Floating phase=0.6 glow=14
-person WalkerMan at=16800,210,802 yaw=195 lift=430 anim=Floating phase=0.9 glow=14
-person Lucian at=15960,-40,802 yaw=2 anim=RifleIdle rifle=1
-light at=17150,-30,1700 look=16200,-30,900 cone=38 inner=10 color=BFE8FF cd=26000 radius=3600 size=90 air=1.8
+person WalkerMan at=16380,-250,802 yaw=170 lift=250 anim=Idle tempo=0.3 blink=1 down=0.2 glow=0
+person WalkerWoman at=16460,130,802 yaw=195 lift=320 anim=Idle tempo=0.3 phase=0.9
+person Survivor at=16330,-70,802 yaw=182 lift=215 anim=Idle tempo=0.3 phase=1.8
+person WalkerMan at=16650,-110,802 yaw=180 lift=455 anim=Idle tempo=0.3 phase=0.4
+person WalkerWoman at=16760,-350,802 yaw=165 lift=400 anim=Idle tempo=0.3 phase=1.2
+person WalkerMan at=16800,230,802 yaw=195 lift=430 anim=Idle tempo=0.3 phase=2.1
+person WalkerWoman at=17000,40,802 yaw=185 lift=640 anim=Idle tempo=0.3 phase=0.2
+person WalkerMan at=17050,-240,802 yaw=175 lift=690 anim=Idle tempo=0.3 phase=1.5
+person Lucian at=15960,20,802 yaw=2 anim=RifleIdle rifle=1
+light at=17150,-30,1700 look=16200,-30,900 cone=38 inner=10 color=BFE8FF cd=10500 radius=3600 size=90 air=1.8
 light at=15800,-300,980 color=5F98C8 cd=36 radius=800 size=20
 
 # run: everything behind them burns, and they are not alone
@@ -102,8 +104,8 @@ person Lucian at=22215,45,802 yaw=0 anim=Jog speed=360 phase=0.35 down=0.4 jaw=0
 creature Hound at=21500,-130,802 yaw=0 anim=Run speed=470
 creature Hound at=21350,120,802 yaw=0 anim=Run speed=480 phase=0.4
 creature Teuthisan at=21250,0,802 yaw=0 anim=Run speed=490 scale=1.4
-light at=21200,0,1080 to=23100,0,1080 color=FF7A30 cd=6500 radius=3600 size=90 flicker=0.5 air=1.4
-light at=22640,-150,950 to=24900,-150,950 color=A8C8EC cd=46 radius=700 size=16
+light at=21200,0,1080 to=23100,0,1080 color=FF8C48 cd=4600 radius=3600 size=90 flicker=0.5 air=1.8
+light at=22640,-150,950 to=24900,-150,950 color=B4CCEC cd=120 radius=800 size=16
 effect NS_FireLarge at=21900,-200,802 scale=2.4 start=0.1 warm=1
 effect NS_FireLarge at=21800,240,802 scale=2.8 start=0.1 warm=1
 jolt at=0.8 strength=1.5
