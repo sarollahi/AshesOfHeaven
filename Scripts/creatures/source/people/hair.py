@@ -4,9 +4,9 @@ import sys, os, time; HERE = os.path.dirname(os.path.abspath(__file__)); sys.pat
 import numpy as np, peek, person, heads, face, zlib, struct
 from made import load, MADE, BUILD, eye_place
 from sdf import curve, noise
-STYLE = dict(Lucian=dict(count=1050, long=(0.25, 0.37), width=0.0092, points=27, part=0.004, back=0.45, wave=0.006, line=0.066, steps=20), Maya=dict(count=680, knot=(-0.198, 0, 0.030), width=0.0085, points=20, line=0.064, wave=0.003, steps=14),
-             Sael=dict(count=900, long=(0.040, 0.062), width=0.0072, part=0.0, comb=(-1.0, 0.10, 0.10), lift=0.10, fall=0.22, wave=0.003, line=0.071, steps=8, lay=(0.0010, 0.0055)), Ivo=dict(count=950, long=(0.032, 0.058), width=0.0078, part=0.018, comb=(0.35, 0.75, 0.05), lift=0.45, fall=0.35, wave=0.014, line=0.063, steps=8, lay=(0.0012, 0.0120)),
-             Survivor=dict(count=560, knot=(-0.192, 0, -0.004), width=0.0082, points=20, line=0.068, wave=0.004, steps=14), WalkerWoman=dict(count=600, knot=(-0.172, 0, -0.050), width=0.0085, points=20, line=0.063, wave=0.003, steps=14))
+STYLE = dict(Lucian=dict(count=1050, long=(0.25, 0.37), width=0.0092, points=27, part=0.004, back=0.45, wave=0.006, line=0.066, steps=20), Maya=dict(count=980, knot=(-0.198, 0, 0.030), width=0.0062, points=20, line=0.064, wave=0.003, steps=14),
+             Sael=dict(count=1500, long=(0.045, 0.072), width=0.0052, part=0.0, comb=(-1.0, 0.16, -0.12), lift=0.0, fall=0.26, wave=0.0016, line=0.071, steps=9, lay=(0.0006, 0.0042)), Ivo=dict(count=1600, long=(0.030, 0.056), width=0.0052, part=0.018, comb=(0.20, 0.80, -0.10), lift=0.16, fall=0.42, wave=0.0075, line=0.063, steps=9, lay=(0.0008, 0.0085)),
+             Survivor=dict(count=860, knot=(-0.192, 0, -0.004), width=0.0060, points=20, line=0.068, wave=0.004, steps=14), WalkerWoman=dict(count=900, knot=(-0.172, 0, -0.050), width=0.0062, points=20, line=0.063, wave=0.003, steps=14))
 
 
 def scalp(name, F, n, rng, s):

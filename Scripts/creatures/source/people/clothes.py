@@ -30,13 +30,14 @@ class Tailor:
         B = s.body; x, y, z = s.c.at((slice(None),) * 3); i = np.nonzero(B < 0.14); X, Y, Z = (np.broadcast_to(a, B.shape)[i] for a in (x, y, z)); g = loose(X, Y, Z); J = s.j; big = size * 1.7
         wx, wy, wz = X + 0.4 * size * noise(X, Y, Z, big, seed + 1), Y + 0.4 * size * noise(X, Y, Z, big, seed + 2), Z + 0.3 * size * noise(X, Y, Z, big, seed + 5); fall = 0.65 * noise(wx, wy, wz / (1 + 3.5 * hang), size, seed + 3) + 0.35 * ridge(noise(wx, wy, wz / (1 + 2.5 * hang), size * 0.7, seed + 4), 0.5)          # long folds that hang
         near = lambda c, r: np.exp(-((X - c[0]) ** 2 + (Y - c[1]) ** 2 + (Z - c[2]) ** 2) / r ** 2); pull = np.clip(near(J["lowerarm_l"], 0.085) + 0.8 * near(J["upperarm_l"] + (0.02, -0.06, -0.07), 0.075) + 0.7 * np.exp(-((Z - J["pelvis"][2] - 0.10) / 0.05) ** 2) * (Y < 0.22) + 0.8 * near(J["hand_l"] * 0.8 + J["lowerarm_l"] * 0.2, 0.06), 0, 1); cross = ridge(noise(X / 2.4 + 0.3 * wz, Y / 2.4, wz + 0.5 * X, size * 0.55, seed + 6), 0.5) ** 1.4                                # short ones where it is pulled
-        g = np.maximum(g + fold * np.clip(g / 0.014, 0.5, 2.2) * (0.5 - fall) * (1 - 0.5 * pull) - 0.0055 * pull * cross + (0.0035 * pull if fold else 0), 0.0065 if fold else 0.003); R = region(X, Y, Z); d = both(B[i] - g - thick, R, soft); hollow = np.maximum(B[i] - g, -deep - R); d = np.maximum(d, -hollow); o = np.full(B.shape, 1.0, np.float32); o[i] = d; s.c.join((slice(None),) * 3, o, k)
+        still = 1 - 0.68 * step(J["pelvis"][2] + 0.03, J["pelvis"][2] + 0.13, Z) * step(0.24, 0.18, Y)                                 # chest and back lie smooth
+        g = np.maximum(g + fold * still * np.clip(g / 0.014, 0.5, 2.2) * (0.5 - fall) * (1 - 0.5 * pull) - 0.0055 * pull * cross + (0.0035 * pull if fold else 0), 0.0065 if fold else 0.003); R = region(X, Y, Z); d = both(B[i] - g - thick, R, soft); hollow = np.maximum(B[i] - g, -deep - R); d = np.maximum(d, -hollow); o = np.full(B.shape, 1.0, np.float32); o[i] = d; s.c.join((slice(None),) * 3, o, k)
 
     def roll(s, pts, r, k=0.004): s.c.tube(pts, r, k)
 
 
-BUILD = dict(Sael=("Manny", dict(chest=0.97, waist=1.02, arms=0.90, legs=0.92, neck=0.94)), Ivo=("Manny", dict(chest=0.93, waist=0.93, hips=0.95, arms=0.86, legs=0.90, neck=0.92)), Survivor=("Quinn", dict(chest=0.90, waist=0.98, hips=1.04, arms=0.80, legs=0.88, breast=1.15, neck=0.80)),
-             WalkerMan=("Manny", dict(chest=1.0, waist=1.08, arms=0.96, legs=0.96, neck=1.0)), WalkerWoman=("Quinn", dict(chest=0.90, waist=0.90, hips=1.02, arms=0.82, legs=0.90, breast=1.25, neck=0.80)))
+BUILD = dict(Sael=("Manny", dict(chest=0.91, waist=1.02, arms=0.80, legs=0.92, neck=0.94, trap=0.80)), Ivo=("Manny", dict(chest=0.86, waist=0.93, hips=0.95, arms=0.75, legs=0.90, neck=0.92, trap=0.74)), Survivor=("Quinn", dict(chest=0.84, waist=0.98, hips=1.04, arms=0.70, legs=0.88, breast=1.02, neck=0.80, trap=0.66)),
+             WalkerMan=("Manny", dict(chest=0.95, waist=1.08, arms=0.84, legs=0.96, neck=1.0, trap=0.86)), WalkerWoman=("Quinn", dict(chest=0.84, waist=0.90, hips=1.02, arms=0.72, legs=0.90, breast=1.08, neck=0.80, trap=0.66)))
 
 
 def column(f, j, low, a, b):
@@ -64,7 +65,7 @@ def dress(name, h=0.002):
     core.d = calm(core.d, h, 0.013); c = Field(person.LOW, person.HIGH, h, 0.006); t = Tailor(c, core.d, j); u = (H - E) / np.linalg.norm(H - E); wrist = lambda x, y, z: ((x - H[0]) * u[0] + (y - H[1]) * u[1] + (z - H[2]) * u[2])
     arm = lambda y: step(0.22, 0.27, y); skirt = lambda z: np.clip((zp + 0.05 - z) / 0.5, 0, 1)
     def cut(low, cuff, neck=0.012, open_=None, x0=0.0):
-        def region(x, y, z): a = arm(y) * (z > 0.9); r = both(np.where(a > 0.5, wrist(x, y, z) + cuff, low - z), z - zn - neck + 0.28 * x, 0.004); return r if open_ is None else both(r, open_(x, y, z), 0.003)
+        def region(x, y, z): a = arm(y) * (z > 0.9); r = both(np.where(a > 0.5, wrist(x, y, z) + cuff, low - z), np.maximum(np.minimum(z - zn - neck + 0.28 * x, (0.083 if q else 0.090) - np.sqrt((x + 0.020) ** 2 + y * y)), z - zn - neck - 0.050), 0.004); return r if open_ is None else both(r, open_(x, y, z), 0.003)
         return region
     def top(y, z): xs = np.linspace(0.30, 0.02, 400); d = person_at(c, xs, y, z); return xs[np.argmax(d < 0)] if (d < 0).any() else None
     def patch(yc, zc, hw, hh, loose, flap=0.018):                                       # a pocket with its flap

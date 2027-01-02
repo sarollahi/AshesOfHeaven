@@ -6,7 +6,7 @@ MADE = os.path.join(HERE, "made"); os.makedirs(MADE, exist_ok=True)
 BUILD = dict(Lucian=("Manny", dict(chest=1.03, arms=1.04, neck=1.05), True), Maya=("Quinn", dict(chest=0.90, waist=0.84, hips=0.98, arms=0.82, legs=0.90, breast=1.25, neck=0.80), True))
 import clothes
 BUILD.update({k: (*v, False) for k, v in clothes.BUILD.items()}); WOMEN = ("Maya", "Survivor", "WalkerWoman")
-def eye_place(j): return np.array((j["head"][0] + 0.090, 0, j["head"][2] + 0.078))                       # face.py's zero in the game's body
+def eye_place(j): return np.array((j["head"][0] + 0.090, 0, j["head"][2] + 0.064))                       # face.py's zero in the game's body
 
 
 def keep(name, f): np.save(os.path.join(MADE, name + ".npy"), np.clip(f.d, -0.06, 0.06).astype(np.float32)); np.savez(os.path.join(MADE, name + "_at.npz"), low=f.low, n=f.n, h=f.h, reach=f.reach)
@@ -24,6 +24,9 @@ def head(name, h=0.0008):
     low = a[2] + 0.004; she = name in WOMEN; g.tube(curve(((-0.108, 0.053 if she else 0.060, -0.050), on(-0.110, 62, -0.0055), on((low - 0.110) / 2, 38, -0.0045), on(low, 14, -0.0035)), 18), profile((0.0055 if she else 0.0070, 0.0078 * n if she else 0.0085 * n, 0.0066, 0.0050), 18), 0.022)
     g.reach = 0.075; g.egg((-0.056, 0, -0.106), (0.034, 0.028, 0.013), 0.026); g.reach = 0.03                 # a flat egg blends far: a small box would leave a step
     if name not in WOMEN: g.egg(on(-0.156, 0, -0.0065), (0.0100, 0.0080, 0.0130), 0.012)
+    k0 = int(round((-0.116 - g.low[2]) / h)); r = 5; d = g.d[:, :, :k0 + 2 * r + 2]                           # the neck is built from short pieces; this takes away the rings between them
+    for _ in range(2): c = np.cumsum(np.pad(d, ((0, 0), (0, 0), (r + 1, r)), mode="edge"), 2, dtype=np.float64); d = ((c[:, :, 2 * r + 1:] - c[:, :, :-2 * r - 1]) / (2 * r + 1)).astype(np.float32)
+    w = np.clip((k0 - np.arange(d.shape[2])) / (0.012 / h), 0, 1).astype(np.float32); g.d[:, :, :d.shape[2]] = g.d[:, :, :d.shape[2]] * (1 - w) + d * w
     g.reach = 0.018; return g
 
 

@@ -17,7 +17,7 @@ class Lips:
         d = np.minimum(slit, bag); k = 0.0009; h = f.d[b]; w = np.maximum(k - np.abs(h + d), 0) / k; f.d[b] = np.maximum(h, -d) + w * w * k * 0.25
 
     def bag(s, l): return np.sqrt((((l - s.mid) / s.r) ** 2).sum(1))
-    def inside(s, l): return np.maximum(step(1.16, 1.08, s.bag(l)) * (l[:, 0] < s.x(l[:, 1]) - 0.0025), step(0.0030, 0.0050, s.x(l[:, 1]) - l[:, 0]) * (np.abs(l[:, 1]) < s.end + 0.0006) * (np.abs(l[:, 2] - s.z(l[:, 1])) < 0.0016))
+    def inside(s, l): return np.maximum(step(1.16, 1.08, s.bag(l)) * (l[:, 0] < s.x(l[:, 1]) - 0.0025 - 0.0075 * step(0.62, 0.90, np.abs(l[:, 1]) / s.end)), step(0.0030, 0.0050, s.x(l[:, 1]) - l[:, 0] - 0.006 * step(0.62, 0.90, np.abs(l[:, 1]) / s.end)) * (np.abs(l[:, 1]) < s.end - 0.0010) * (np.abs(l[:, 2] - s.z(l[:, 1])) < 0.0016))
 
 
 class Actor:
