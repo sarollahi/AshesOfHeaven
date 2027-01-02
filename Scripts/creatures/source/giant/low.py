@@ -1,8 +1,8 @@
 """The Giant's light model. low.py trunk|hard|strands"""
 import sys, os, pickle, time; HERE = os.path.dirname(os.path.abspath(__file__)); import bpy, numpy as np
-T = time.time(); which = sys.argv[sys.argv.index("--") + 1]; [bpy.data.objects.remove(o) for o in list(bpy.data.objects)]; load = lambda g: pickle.load(open(f"{HERE}/parts-{g}.pkl", "rb"))
+T = time.time(); which = sys.argv[sys.argv.index("--") + 1]; [bpy.data.objects.remove(o) for o in list(bpy.data.objects)]; load = lambda g: pickle.load(open(next(p for p in (f"{HERE}/parts-{g}-low.pkl", f"{HERE}/parts-{g}.pkl") if os.path.exists(p)), "rb"))
 if which == "trunk": parts = load("flesh"); want = {"flesh": 80000}; slots = ["arms", "trunk"]
-elif which == "hard": parts = load("plates") + load("hard"); want = {n: 2000 for n in [p[0] for p in parts if p[0][:3] in ("sho", "for", "shi")]}; slots = ["plates", "pipes", "glow"]
+elif which == "hard": parts = load("plates") + load("hard"); want = {n: 2000 for n in [p[0] for p in parts if p[0][:3] in ("sho", "for", "shi", "rum")]}; slots = ["plates", "pipes", "glow"]
 else: parts = load("strands"); want = {}; slots = ["strands"]
 obs, names = [], []
 for n, kind, bone, (p, t, q, *a) in parts:

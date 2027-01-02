@@ -2,7 +2,7 @@
 import sys, os, pickle, time; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import bpy, numpy as np
 T = time.time(); which = sys.argv[sys.argv.index("--") + 1]; HD = {"body": 84000, "armor": 30000, "cloth": 0}[which]
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
-load = lambda g: pickle.load(open(f"{HERE}/parts-{g}.pkl", "rb"))
+load = lambda g: pickle.load(open(next(p for p in (f"{HERE}/parts-{g}-low.pkl", f"{HERE}/parts-{g}.pkl") if os.path.exists(p)), "rb"))          # a calmer sculpt, where there is one: the fine folds come back with the picture
 if which == "body": parts = load("flesh")
 elif which == "armor": parts = load("mask") + load("plates") + [p for p in load("rest") if p[1] in ("ceramic", "teeth", "claw", "glow")]
 else: parts = [p for p in load("rest") if p[1] == "cloth"]

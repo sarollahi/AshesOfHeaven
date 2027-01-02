@@ -157,16 +157,12 @@ jobs:
   finish:
     name: ${{ matrix.alien }} finished
     needs: skin
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {alien: pilgrim, views: 'front face chest back low foot front:Attack:20'}
-          - {alien: crawler, views: 'front face side back low hand'}
-          - {alien: giant, views: 'front chest hand back low'}
+        alien: [pilgrim, crawler, giant]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -200,12 +196,52 @@ jobs:
             Scripts/creatures/source/${{ matrix.alien }}/figure.npz
           compression-level: 0
           retention-days: 5
+
+  photos:
+    name: ${{ matrix.alien }} photos ${{ matrix.views }}
+    needs: finish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {alien: pilgrim, views: 'front face'}
+          - {alien: pilgrim, views: 'chest back'}
+          - {alien: pilgrim, views: 'low front:Attack:20'}
+          - {alien: crawler, views: 'front face side'}
+          - {alien: crawler, views: 'face:Reveal:125 back low:Attack:22'}
+          - {alien: giant, views: 'front chest'}
+          - {alien: giant, views: 'back low front:Attack:26'}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Scripts/creatures
+      - uses: actions/cache/restore@v6
+        with:
+          path: blender.tar.xz
+          key: ${{ env.VERSION }}
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: alien-${{ matrix.alien }}
+          path: got
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: skin-${{ matrix.alien }}-*
+          path: Scripts/creatures/source/${{ matrix.alien }}/maps
+          merge-multiple: true
+      - name: Set up
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq $LIBS >/dev/null
+          tar xf blender.tar.xz && rm blender.tar.xz && echo "BLENDER=$PWD/$VERSION/blender" >>"$GITHUB_ENV"
+          find got -name '*.blend' -exec cp {} Scripts/creatures/source/${{ matrix.alien }}/ \;
       - name: Photos
         run: bash "$MAKE" photos ${{ matrix.alien }} "$PWD/photos" 1400 64 ${{ matrix.views }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: photos-${{ matrix.alien }}
+          name: photos-${{ matrix.alien }}-${{ strategy.job-index }}
           path: photos
           compression-level: 0
           retention-days: 5

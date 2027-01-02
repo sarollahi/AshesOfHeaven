@@ -28,7 +28,7 @@ def split(uv, isl, bad, p3, real, area, A, B, turns=12):
         k = isl.max() + 1; nm = np.stack([np.bincount(isl, real[:, i] * area, k) for i in range(3)], 1); whole = np.bincount(isl, area, k); size = np.linalg.norm(nm, axis=1); nm /= size[:, None] + 1e-12; round_ = (size < .6 * whole) & (np.bincount(isl, flatten, k) > 0)
         if round_.any(): s = np.stack([np.bincount(isl, area * np.maximum(real @ d, 0) ** 2, k) for d in DIRS], 1); nm[round_] = DIRS[s.argmax(1)][round_]          # wraps around: the direction that shows most of it
         side = np.cross(nm, np.where(np.abs(nm[:, 2:]) < .9, (0, 0, 1.), (1., 0, 0))); side /= np.linalg.norm(side, axis=1, keepdims=True) + 1e-12; up = np.cross(nm, side)
-        flat = np.stack(((p3 * side[isl][:, None]).sum(2), (p3 * up[isl][:, None]).sum(2)), 2); deep = (p3.mean(1) * nm[isl]).sum(1); away = flatten & ((real * nm[isl]).sum(1) < .05); i = np.nonzero(flatten & ~away)[0]
+        flat = np.stack(((p3 * side[isl][:, None]).sum(2), (p3 * up[isl][:, None]).sum(2)), 2); deep = (p3.mean(1) * nm[isl]).sum(1); away = flatten & ((real * nm[isl]).sum(1) < .30); i = np.nonzero(flatten & ~away)[0]
         if len(i): f, g = pairs(flat[i], isl[i]); f, g = i[f], i[g]; away[np.where(deep[f] < deep[g], f, g)] = True
         for _ in range(3): near = np.bincount(A, away[B], len(away)) + np.bincount(B, away[A], len(away)); away = flatten & np.where(away, near >= 1.5, near >= 1.5)          # whole areas move, not single triangles: a crumb that stays folded is smaller than a pore, a patch of its own would be a seam
         print("  split", turn, "patches", k, "moved out", int(away.sum()), flush=True)

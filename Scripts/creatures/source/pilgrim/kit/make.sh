@@ -24,7 +24,7 @@ together() { # runs its arguments side by side and fails when one of them does
   for one in "${all[@]}"; do wait "$one" || bad=1; done; return "$bad"
 }
 size() { awk -v a="$1" -v b="${COARSE:-1}" 'BEGIN { printf "%.5f", a * b }'; }
-sculpt() { echo "'$PY' $alien/make.py $1 $(size "$2")"; }
+sculpt() { echo "TRY=${3:-} '$PY' $alien/make.py $1 $(size "$2")"; }          # with -low: a calmer one, from which the light model is made
 
 case "$what" in
   model)
@@ -32,13 +32,13 @@ case "$what" in
     case "$alien" in
       pilgrim) sets="body armor cloth"; fine=(flesh face)
         together "$(sculpt flesh .002)" "$(sculpt face .0011); '$PY' $alien/make.py rest"
-        together "$(sculpt mask .0016)" "$(sculpt plates .0016)" ;;
+        together "$(sculpt mask .0016); $(sculpt flesh .0034 -low)" "$(sculpt plates .0016)"; fine+=(flesh-low) ;;
       crawler) sets="trunk arms hard"; fine=(flesh head arm1 arm2)
         together "$(sculpt flesh .0021); $(sculpt arm1 .0012)" "$(sculpt head .0011); $(sculpt arm2 .0012)"
         together "$(sculpt hood .0013)" "$(sculpt hard .0016)" ;;
       giant) sets="trunk hard strands"; fine=(flesh)
         "$PY" giant/make.py flesh .012; mv giant/parts-flesh.pkl giant/parts-warm.pkl
-        together "$(sculpt flesh .0024)" "$(sculpt plates .0026); '$PY' $alien/make.py hard; '$PY' $alien/make.py strands" ;;
+        together "$(sculpt flesh .0024); $(sculpt flesh .0046 -low)" "$(sculpt plates .0026); '$PY' $alien/make.py hard; '$PY' $alien/make.py strands"; fine+=(flesh-low) ;;
     esac
     files=(); for f in "${fine[@]}"; do files+=("$alien/parts-$f.pkl"); done; "$PY" pilgrim/tidy.py "${files[@]}"
     export -f inside; export BLENDER alien
