@@ -8,6 +8,7 @@
 class AAHHallShell;
 class ACameraActor;
 class UAnimSequence;
+class ULightComponentBase;
 class UMaterialInstanceDynamic;
 class UPointLightComponent;
 
@@ -41,6 +42,11 @@ private:
 	void Build();
 	AActor* SpawnRole(const FAHShotActor& Role);
 	void HideTheGame();
+	/** Takes the light of the level down to what the scene wants, and gives it back. */
+	void DimTheLevel();
+	void LightTheLevel();
+	/** Where a place of a light is now. */
+	FVector GetLightPlace(const FAHShotLight& Light, const FVector& Offset) const;
 	/** Writes to the log who cannot be seen when the scene opens, for whoever sets it up. */
 	void ReportHiddenFaces() const;
 	/** The ground under a place, or the place itself when there is none. */
@@ -74,6 +80,16 @@ private:
 	/** How fast each animation runs, so that the feet keep up with the speed. */
 	TArray<float> Rates;
 	TArray<double> Grounds;
+	/** The feet of everybody, and for creatures how the body stands above them. */
+	TArray<FVector> Places;
+	TArray<FTransform> Stances;
+	struct FDimmed
+	{
+		TWeakObjectPtr<ULightComponentBase> Light;
+		float Intensity = 0.0f;
+		bool bVisible = true;
+	};
+	TArray<FDimmed> Dimmed;
 	TArray<bool> Started;
 	TArray<TWeakObjectPtr<AActor>> Hidden;
 	TWeakObjectPtr<AAHHallShell> Halls;

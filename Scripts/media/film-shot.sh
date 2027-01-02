@@ -13,6 +13,7 @@ mkdir -p "$3"; OUT="$(cd "$3" && pwd)"
 case "${PREVIEW:-}" in
   scene) WIDTH=1280 HEIGHT=720 QUALITY=2 RATE=8 ;;
   fight) WIDTH=1280 HEIGHT=720 QUALITY=2 ;;
+  photo) WIDTH=3840 HEIGHT=2160 ;;  # single pictures, drawn in 4K and made smaller
   look) RATE=4 ;;  # full size and quality, only a few pictures
 esac
 WIDTH="${WIDTH:-2560}" HEIGHT="${HEIGHT:-1440}" QUALITY="${QUALITY:-3}" RATE="${RATE:-24}" post="$QUALITY" extra=()
@@ -29,6 +30,7 @@ IFS=';' read -ra tries <<<"${TRY:-}"
 for try in "${tries[@]}"; do commands+=",3:$try,4:${try%% *}"; done
 kind=MovieFrame movie=(-DUMPMOVIE)
 stills() { # <picture>...
+  commands+=",3:r.MotionBlurQuality 0,3:r.Tonemapper.Sharpen 0.6"
   kind=ScreenShot movie=() frames=$#
   local at; for at in "$@"; do commands+=",$at:shot showui"; done
 }
@@ -96,14 +98,12 @@ for group in ViewDistance AntiAliasing Shadow GlobalIllumination Reflection Post
 done
 # One picture takes seconds on a processor. The engine assumes a hang after one minute.
 settings+=",r.Streaming.PoolSize=1000,g.TimeoutForBlockOnRenderFence=1200000"
-# The full renderer wants 512 MB in one piece for detailed geometry. A processor gives at most 128.
-[[ "${SHADERS:-5}" == 6 ]] && settings+=",r.Nanite.Streaming.StreamingPoolSize=${GEOMETRY_POOL:-48}"
 driver="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' 2>/dev/null | head -1)"
 [[ -n "$driver" ]] || { echo "ERROR: install mesa-vulkan-drivers for software rendering." >&2; exit 2; }
 export VK_DRIVER_FILES="$driver" VK_ICD_FILENAMES="$driver"
 
 chmod +x "$GAME/AshesOfHeaven/Binaries/Linux/AshesOfHeaven"
-"$GAME/AshesOfHeaven/Binaries/Linux/AshesOfHeaven" AshesOfHeaven -vulkan "-sm${SHADERS:-5}" -AllowCPUDevices -RenderOffscreen -ForceRes \
+"$GAME/AshesOfHeaven/Binaries/Linux/AshesOfHeaven" AshesOfHeaven -vulkan -sm5 -AllowCPUDevices -RenderOffscreen -ForceRes \
   -unattended -nosound -nosplash "-ResX=$WIDTH" "-ResY=$HEIGHT" "-dpcvars=$settings" -saveddirsuffix=film -benchmark "-fps=$RATE" \
   "${movie[@]}" -csvCaptureFrames=100000 "-csvExecCmds=$commands" -stdout -FullStdOutLogOutput "${game[@]}" "${extra[@]}" >"$OUT/$SHOT.log" 2>&1 &
 pid=$!
@@ -135,7 +135,7 @@ sample=MovieFrame00012.png; [[ "$kind" == MovieFrame ]] || sample=ScreenShot0000
 size="$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 "$folder/$sample")"
 [[ "$size" == "$WIDTH,$HEIGHT" ]] || { echo "ERROR: the pictures are $size instead of $WIDTH,$HEIGHT." >&2; exit 1; }
 if [[ "$kind" == ScreenShot ]]; then
-  ffmpeg -v error -y -start_number 0 -i "$folder/ScreenShot%05d.png" -vf "scale=1920:1080:flags=lanczos,format=rgb24" -start_number 0 "$OUT/$SHOT-%d.png"
+  ffmpeg -v error -y -start_number 0 -i "$folder/ScreenShot%05d.png" -vf "scale=$(( WIDTH * 2 / 3 )):$(( HEIGHT * 2 / 3 )):flags=lanczos,format=rgb24" -start_number 0 "$OUT/$SHOT-%d.png"
   ls -l "$OUT"
   exit 0
 fi

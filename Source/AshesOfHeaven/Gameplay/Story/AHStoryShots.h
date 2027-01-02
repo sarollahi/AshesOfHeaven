@@ -23,6 +23,25 @@ struct FAHShotCamera
 	float Bias = 0.0f;
 	/** How unsteady the hand is that holds it. */
 	float Hand = 1.0f;
+	/** Degrees the picture is tilted. */
+	float RollFrom = 0.0f;
+	float RollTo = 0.0f;
+	/** Sets off and stops gently instead of moving evenly. */
+	bool bEase = false;
+};
+
+/** What a scene changes about the light of the level. Without this line the level stays as it is. */
+struct FAHShotGrade
+{
+	bool bSet = false;
+	/** A fixed brightness the eye is used to; lower is brighter. 0 lets it adapt as in the game. */
+	float Exposure = 0.0f;
+	/** How much is left of the sun and the sky, and of the lamps and fires of the level. */
+	float Sky = 1.0f;
+	float Lamps = 1.0f;
+	/** Times the haze. */
+	float Fog = 1.0f;
+	float Bloom = -1.0f;
 };
 
 struct FAHShotLight
@@ -42,6 +61,15 @@ struct FAHShotLight
 	/** 0 is steady, 1 is a fire. */
 	float Flicker = 0.0f;
 	bool bShadow = true;
+	/** With a cone it is a lamp that points from At to Look, and to LookTo in the end. Degrees from the middle to the edge. */
+	float Cone = 0.0f;
+	float Inner = -1.0f;
+	FVector Look = FVector::ZeroVector;
+	FVector LookTo = FVector::ZeroVector;
+	/** How much of the beam is seen in the haze. */
+	float Air = 0.15f;
+	/** Who carries it. All places are then measured from their feet. */
+	int32 On = INDEX_NONE;
 };
 
 enum class EAHShotRole : uint8
@@ -50,6 +78,8 @@ enum class EAHShotRole : uint8
 	Person,
 	/** A soldier with the helmet on. */
 	Guard,
+	/** One of the enemies. */
+	Creature,
 	Vehicle,
 	/** A thing that stands there. */
 	Prop
@@ -62,7 +92,7 @@ struct FAHShotActor
 	/** The feet; the height is only a hint, the ground is looked for. */
 	FVector At = FVector::ZeroVector;
 	float Yaw = 0.0f;
-	/** For a prop: its mesh, below /Game/Ashes. */
+	/** For a prop: its mesh, below /Game/Ashes. For a creature: its name. */
 	FString Mesh;
 	/** One of the names in AHStoryShots::GetAnimation. */
 	FString Animation = TEXT("Idle");
@@ -71,6 +101,17 @@ struct FAHShotActor
 	/** Centimetres a second along Yaw; negative for as fast as the animation walks. */
 	float Speed = -1.0f;
 	float Scale = 1.0f;
+	/** When it starts to move; until then it holds the pose of Phase. */
+	float Start = -1.0f;
+	/** Times the speed of the animation. */
+	float Tempo = 1.0f;
+	/** Plays the animation only once and holds the end. */
+	bool bOnce = false;
+	/** How high above the ground. */
+	float Lift = 0.0f;
+	/** How a creature is turned, to climb walls and ceilings. */
+	float Pitch = 0.0f;
+	float Roll = 0.0f;
 	bool bRifle = false;
 	FAHFace Mood;
 	float Glow = 0.0f;
@@ -108,6 +149,7 @@ struct FAHShot
 {
 	FString Name;
 	FAHShotCamera Camera;
+	FAHShotGrade Grade;
 	TArray<FAHShotLight> Lights;
 	TArray<FAHShotActor> Actors;
 	TArray<FAHShotMood> Moods;
