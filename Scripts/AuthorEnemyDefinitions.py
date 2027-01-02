@@ -286,6 +286,25 @@ def _read_manifest():
 
 
 ENEMY_CONTENT_ROOT = "/Game/Ashes/Enemies"
+OWN_CREATURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "creatures", "made")
+
+
+def _own_creature(model):
+    """What Scripts/creatures says about a body we made ourselves, or None for a bought one."""
+    path = os.path.join(OWN_CREATURES, model, model + ".json")
+    if not os.path.isfile(path):
+        return None
+    with open(path) as handle:
+        return json.load(handle)
+
+
+def _own_entry(own):
+    folder = "%s/%s" % (ENEMY_CONTENT_ROOT, own["name"])
+    return {
+        "mesh": "%s/SKM_%s" % (folder, own["name"]),
+        "physics_asset": "%s/PA_%s" % (folder, own["name"]),
+        "animations": ["%s/AS_%s_%s" % (folder, own["name"], clip) for clip in ("Idle", "Walk", "Run", "Attack", "Death")],
+    }
 ANIM_REPORT_PATH = unreal.Paths.convert_relative_path_to_full(
     os.path.join(unreal.Paths.project_saved_dir(), "CreatureAnimations.json"))
 
@@ -344,7 +363,8 @@ def _locomotion_payload(name, spec, definition):
     spot: a hound sprinting at 640 cm/s played the same aggressive-idle it stood in. These are
     named clips instead, selected on ground speed.
     """
-    clips = spec["locomotion"]
+    own = _own_creature(spec["model"])
+    clips = {clip.lower(): "%s/AS_%s_%s" % (own["name"], own["name"], clip) for clip in own["clips"]} if own else spec["locomotion"]
     # Read off the asset, not constructed fresh: EditDefaultsOnly fields reject
     # set_editor_property on a standalone struct, the same reason _set_struct works the way
     # it does.
@@ -362,6 +382,15 @@ def _locomotion_payload(name, spec, definition):
         payload.set_editor_property(field, clip)
     # Walk starts as soon as the body is meaningfully moving; the run takes over just under the
     # archetype's own top speed, so a creature at full tilt is always in its run.
+    if own:
+        # Our own movements say how fast they go, so the feet stay where they are set down.
+        walk, run = own["walk_mps"] * 100.0, own["run_mps"] * 100.0
+        payload.set_editor_property("walk_speed", 5.0)
+        payload.set_editor_property("run_speed", min((walk * run) ** 0.5, walk * 2.8, spec["speed"] * 0.62))
+        payload.set_editor_property("walk_reference_speed", walk)
+        payload.set_editor_property("run_reference_speed", run)
+        payload.set_editor_property("attack_impact_time", own["attack_hit"])
+        return payload
     payload.set_editor_property("walk_speed", 40.0)
     payload.set_editor_property("run_speed", max(80.0, spec["speed"] * 0.62))
     motion = {
@@ -405,7 +434,10 @@ def _in_engine_entry(spec):
 
 
 def _author_enemy(name, spec, manifest):
-    if spec.get("mesh_asset"):
+    own = _own_creature(spec["model"])
+    if own:
+        entry = _own_entry(own)
+    elif spec.get("mesh_asset"):
         entry = _in_engine_entry(spec)
     else:
         entry = manifest.get(spec["model"])
@@ -414,16 +446,23 @@ def _author_enemy(name, spec, manifest):
 
     # Skeletons are authored facing +Y, matching the combat class default; a creature that comes
     # in sideways is corrected per archetype here rather than by re-exporting the source model.
-    mesh_yaw = spec.get("mesh_yaw", -90.0)
+    # Our own ones look along +X, as the game does.
+    mesh_yaw = 0.0 if own else spec.get("mesh_yaw", -90.0)
     # Keyword arguments on purpose: unreal.Rotator's positional order is (roll, pitch, yaw), so
     # Rotator(0, -90, 0) sets PITCH and lays every creature face-down on the ground.
     mesh_rotation = unreal.Rotator(pitch=0.0, yaw=mesh_yaw, roll=0.0)
     pose_key = spec.get("pose_bounds")
-    floor_key = spec.get("foot_plane_from")
+    floor_key = None if own else spec.get("foot_plane_from")
     floor = _read_anim_report().get(floor_key, {}).get("foot_plane") if floor_key else None
-    scale, half_height, radius, offset = _body_fit(
-        entry, spec["target_height_cm"], spec["capsule_radius"],
-        _read_anim_report().get(pose_key) if pose_key else None, floor)
+    if own:
+        # Made in the size they have in the game, standing on the ground.
+        radius = own["radius_m"] * 100.0
+        scale, half_height = 1.0, max(own["height_m"] * 50.0, radius)
+        offset = unreal.Vector(0.0, 0.0, -half_height)
+    else:
+        scale, half_height, radius, offset = _body_fit(
+            entry, spec["target_height_cm"], spec["capsule_radius"],
+            _read_anim_report().get(pose_key) if pose_key else None, floor)
     melee = spec.get("melee")
     ranged = spec.get("ranged")
     voice = spec["voice"]
@@ -522,7 +561,7 @@ def _author_enemy(name, spec, manifest):
         # alphabetical order, which put Attack_Bite_B first and had the Hound biting the air
         # from spawn to death.
         paths = list(entry["animations"])
-        loop_clip = spec.get("loop_clip")
+        loop_clip = None if own else spec.get("loop_clip")
         if loop_clip:
             match = next((path for path in paths if loop_clip.lower() in path.lower()), None)
             if match:
@@ -645,11 +684,13 @@ def _author_encounter(name, spec):
 
 
 def main():
-    manifest = _read_manifest()
+    # Without the bought models' manifest only our own creatures are written; the others stay as they are.
+    manifest = _read_manifest() if os.path.isfile(MANIFEST_PATH) else {}
     unreal.EditorAssetLibrary.make_directory(ENEMY_PATH)
     unreal.EditorAssetLibrary.make_directory(ENCOUNTER_PATH)
     for name, spec in ARCHETYPES.items():
-        _author_enemy(name, spec, manifest)
+        if manifest or _own_creature(spec["model"]):
+            _author_enemy(name, spec, manifest)
     for name, spec in ENCOUNTERS.items():
         _author_encounter(name, spec)
     unreal.log_warning("[Enemies] authored %d archetypes and %d encounter manifests." % (

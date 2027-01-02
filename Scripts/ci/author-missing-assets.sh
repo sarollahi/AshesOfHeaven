@@ -3,7 +3,8 @@ set -euo pipefail
 
 # Makes the assets that are not in the repository yet: the stain material, the sounds of new recordings,
 # the rendered pictures of the story (Scripts/art/pictures), the people (Scripts/people/made, a third of the
-# size of their meshes, which are therefore not stored) and the modelled meshes (Scripts/art).
+# size of their meshes, which are therefore not stored), our own creatures (Scripts/creatures/made) and the
+# modelled meshes (Scripts/art).
 # Needs the editor build of the project. Does nothing when they are all there.
 # Usage: author-missing-assets.sh <engine root>
 
@@ -71,6 +72,14 @@ if [[ -n "$(python3 "$PROJECT_ROOT/Scripts/people/missing.py")" ]]; then
   AH_PEOPLE_FOLDER="$PROJECT_ROOT/Scripts/people/made" run_script AuthorPeople.py
   NOBODY="$(python3 "$PROJECT_ROOT/Scripts/people/missing.py")"
   [[ -z "$NOBODY" ]] || echo "::warning::Not created, mannequins stand in for them: $(echo $NOBODY)"
+fi
+
+if [[ -n "$(python3 "$PROJECT_ROOT/Scripts/creatures/missing.py")" ]]; then
+  echo "Creating the creatures..."
+  run_script AuthorCreatures.py
+  run_script AuthorEnemyDefinitions.py
+  ABSENT="$(python3 "$PROJECT_ROOT/Scripts/creatures/missing.py")"
+  [[ -z "$ABSENT" ]] || echo "::warning::Not created, the game cannot send them: $(echo $ABSENT)"
 fi
 
 [[ -n "$(missing)" ]] || { echo "All modelled meshes are present."; exit 0; }

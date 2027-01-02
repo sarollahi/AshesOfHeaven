@@ -1,0 +1,139 @@
+name: Own Hound
+
+# Makes the Hound from the rules in Scripts/creatures/source and films it.
+# The results are only uploaded; the good ones are stored by hand in Scripts/creatures/made.
+# It uses no secret.
+on:
+  push:
+    branches: ['figures/**']
+    paths:
+      - Scripts/creatures/source/*
+      - Scripts/creatures/source/hound/**
+      - .github/workflows/own-hound.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: own-hound-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VERSION: blender-5.2.3-linux-x64
+
+jobs:
+  # One machine asks the server, once, and the others take the copy it keeps.
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - id: kept
+        uses: actions/cache@v6
+        with:
+          path: blender.tar.xz
+          key: ${{ env.VERSION }}
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: curl -fsSL --retry 4 --retry-delay 20 -o blender.tar.xz "https://download.blender.org/release/Blender5.2/$VERSION.tar.xz"
+
+  hound:
+    name: Hound
+    needs: fetch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            Scripts/creatures
+          sparse-checkout-cone-mode: false
+      - uses: actions/cache/restore@v6
+        with:
+          path: blender.tar.xz
+          key: ${{ env.VERSION }}
+          fail-on-cache-miss: true
+      - name: Set up
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-pil libegl1 libgl1 libxi6 libxrender1 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6 libice6 >/dev/null
+          tar xf blender.tar.xz && rm blender.tar.xz
+          echo "BLENDER=$PWD/$VERSION/blender" >>"$GITHUB_ENV"
+      - name: Make
+        run: |
+          cd Scripts/creatures/source
+          bash make.sh hound
+          bash make.sh game hound "$GITHUB_WORKSPACE/out"
+          tar cf "$GITHUB_WORKSPACE/film.tar" hound/made/hound.blend hound/made/*.png
+          cd "$GITHUB_WORKSPACE" && find out -type f -printf '%s %P\n' && find out -type f -exec cksum {} +
+      - uses: actions/upload-artifact@v7
+        with:
+          name: figure-Hound
+          path: out
+          compression-level: 0
+          retention-days: 5
+      - uses: actions/upload-artifact@v7
+        with:
+          name: for-the-film
+          path: film.tar
+          compression-level: 0
+          retention-days: 2
+
+  film:
+    name: film ${{ matrix.take }}
+    needs: hound
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        # shot, first and last picture
+        take: [a 0 8, a 9 17, a 18 26, a 27 35, a 36 44, a 45 53, a 54 62, a 63 70, a 71 76,
+               b 0 8, b 9 17, b 18 26, b 27 35, b 36 43, b 44 50, b 51 57]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Scripts/creatures
+      - uses: actions/cache/restore@v6
+        with:
+          path: blender.tar.xz
+          key: ${{ env.VERSION }}
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: for-the-film
+      - name: Film
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxi6 libxrender1 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6 libice6 >/dev/null
+          tar xf blender.tar.xz && tar xf film.tar -C Scripts/creatures/source
+          set -- ${{ matrix.take }}
+          BLENDER="$PWD/$VERSION/blender" bash Scripts/creatures/source/make.sh film "$1" "$2" "$3" "$PWD/film" 48
+          ls film
+      - uses: actions/upload-artifact@v7
+        with:
+          name: film-${{ strategy.job-index }}
+          path: film
+          compression-level: 0
+          retention-days: 2
+
+  cut:
+    name: Put the film together
+    needs: film
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: film-*
+          path: film
+          merge-multiple: true
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          mkdir cut
+          for s in a b; do ffmpeg -v error -framerate 24 -i "film/${s}_%04d.png" -c:v libx264 -preset slow -crf 10 -pix_fmt yuv420p "cut/hound-$s.mp4"; done
+          ls -l cut
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hound-film
+          path: cut
+          compression-level: 0
+          retention-days: 5

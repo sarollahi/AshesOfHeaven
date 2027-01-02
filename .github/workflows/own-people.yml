@@ -1,0 +1,92 @@
+name: Own people
+
+# Makes our own people from the rules in Scripts/creatures/source and photographs them.
+# The results are only uploaded; the good ones are stored by hand in Scripts/people/made.
+# It uses no secret.
+on:
+  push:
+    branches: ['figures/**']
+    paths:
+      - Scripts/creatures/source/*
+      - Scripts/creatures/source/people/**
+      - .github/workflows/own-people.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: own-people-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VERSION: blender-5.2.3-linux-x64
+
+jobs:
+  # One machine asks the server, once, and the others take the copy it keeps.
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - id: kept
+        uses: actions/cache@v6
+        with:
+          path: blender.tar.xz
+          key: ${{ env.VERSION }}
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: curl -fsSL --retry 4 --retry-delay 20 -o blender.tar.xz "https://download.blender.org/release/Blender5.2/$VERSION.tar.xz"
+
+  person:
+    name: ${{ matrix.name }}
+    needs: fetch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Lucian, dots: 4096}
+          - {name: Maya, dots: 4096}
+          - {name: Sael, dots: 4096}
+          - {name: Ivo, dots: 4096}
+          - {name: Survivor, dots: 4096}
+          - {name: WalkerMan, dots: 2048}
+          - {name: WalkerWoman, dots: 2048}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            Scripts/creatures
+            Scripts/people/game_joints.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/cache/restore@v6
+        with:
+          path: blender.tar.xz
+          key: ${{ env.VERSION }}
+          fail-on-cache-miss: true
+      - name: Set up
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-pil libegl1 libgl1 libxi6 libxrender1 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6 libice6 >/dev/null
+          tar xf blender.tar.xz && rm blender.tar.xz
+          echo "BLENDER=$PWD/$VERSION/blender" >>"$GITHUB_ENV"
+      - name: Make
+        run: |
+          cd Scripts/creatures/source
+          bash make.sh person "${{ matrix.name }}" "${{ matrix.dots }}"
+          bash make.sh game "${{ matrix.name }}" "$GITHUB_WORKSPACE/out"
+          cd "$GITHUB_WORKSPACE" && find out -type f -printf '%s %P\n' && find out -type f -exec cksum {} +
+      - uses: actions/upload-artifact@v7
+        with:
+          name: figure-${{ matrix.name }}
+          path: out
+          compression-level: 0
+          retention-days: 5
+      - name: Photos
+        run: cd Scripts/creatures/source && bash make.sh photos "${{ matrix.name }}" "$GITHUB_WORKSPACE/photos"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: photos-${{ matrix.name }}
+          path: photos
+          compression-level: 0
+          retention-days: 5

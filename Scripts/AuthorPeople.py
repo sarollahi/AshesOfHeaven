@@ -2,7 +2,7 @@
 
 AH_PEOPLE_FOLDER=<folder> UnrealEditor-Cmd AshesOfHeaven.uproject -run=pythonscript -script="Scripts/AuthorPeople.py"
 
-The folder holds what Scripts/people/make_people.py exported. The bodies are fitted to the
+The folder holds what Scripts/people made: one .json.gz for a person, and the pictures it names. The bodies are fitted to the
 mannequins' own reference poses and use their skeleton, so every animation of the game fits them.
 """
 import array
@@ -11,16 +11,19 @@ import glob
 import gzip
 import json
 import os
+import sys
 import traceback
 
 import unreal
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from material_graph import COLOUR, MASKS, MEL, WHITE, Graph as AnyGraph, bumps, save, worn
 
 FOLDER = os.environ["AH_PEOPLE_FOLDER"]
 ROOT = "/Game/Ashes/Characters/People"
 MASTERS = ROOT + "/Materials"
 MANNEQUINS = "/Game/Characters/Mannequins/Meshes/"
 GRIME = "/Game/Ashes/Textures/Erebus/T_Erebus_Erosion"
-MEL = unreal.MaterialEditingLibrary
 EAL = unreal.EditorAssetLibrary
 TOOLS = unreal.AssetToolsHelpers.get_asset_tools()
 
@@ -37,63 +40,8 @@ def result_of(value, kind):
     return value
 
 
-def save(path):
-    if not EAL.save_asset(path, only_if_is_dirty=False):
-        raise RuntimeError("could not save " + path)
-
-
-class Graph:
-    """A few words for wiring a material."""
-
-    def __init__(self, name, **settings):
-        self.path = MASTERS + "/" + name
-        if EAL.does_asset_exist(self.path):
-            EAL.delete_asset(self.path)
-        self.material = TOOLS.create_asset(name, MASTERS, unreal.Material, unreal.MaterialFactoryNew())
-        for key, value in settings.items():
-            self.material.set_editor_property(key, value)
-        for usage in (unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, unreal.MaterialUsage.MATUSAGE_MORPH_TARGETS):
-            MEL.set_material_usage(self.material, usage)
-        self.row = 0
-
-    def node(self, kind, **values):
-        self.row += 1
-        made = MEL.create_material_expression(self.material, getattr(unreal, "MaterialExpression" + kind), -1600 + 180 * (self.row % 8), 160 * self.row)
-        for key, value in values.items():
-            made.set_editor_property(key, value)
-        return made
-
-    def join(self, source, target, pin="", output=""):
-        if not MEL.connect_material_expressions(source, output, target, pin):
-            raise RuntimeError("could not connect %s to %s.%s" % (source.get_name(), target.get_name(), pin))
-
-    def two(self, kind, a, b, a_out="", b_out=""):
-        made = self.node(kind)
-        self.join(a, made, "A", a_out)
-        self.join(b, made, "B", b_out)
-        return made
-
-    def scalar(self, name, value):
-        return self.node("ScalarParameter", parameter_name=name, default_value=value)
-
-    def colour(self, name, r, g, b):
-        return self.node("VectorParameter", parameter_name=name, default_value=unreal.LinearColor(r, g, b, 1.0))
-
-    def picture(self, name, texture, kind):
-        return self.node("TextureSampleParameter2D", parameter_name=name, texture=unreal.load_asset(texture), sampler_type=kind)
-
-    def give(self, source, target, output=""):
-        if not MEL.connect_material_property(source, output, getattr(unreal.MaterialProperty, "MP_" + target)):
-            raise RuntimeError("could not connect " + target)
-
-    def finish(self):
-        MEL.recompile_material(self.material)
-        save(self.path)
-        return self.material
-
-
-COLOUR, NORMAL = unreal.MaterialSamplerType.SAMPLERTYPE_COLOR, unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL
-WHITE, FLAT = "/Engine/EngineResources/WhiteSquareTexture", "/Engine/EngineMaterials/DefaultNormal"
+def Graph(name, **settings):
+    return AnyGraph(MASTERS, name, **settings)
 
 
 def base_colour(graph):
@@ -101,7 +49,7 @@ def base_colour(graph):
     picture = graph.picture("Colour", WHITE, COLOUR)
     tinted = graph.two("Multiply", picture, graph.colour("Tint", 1.0, 1.0, 1.0), "RGB", "RGB")
     uv = graph.node("TextureCoordinate", u_tiling=1.7, v_tiling=1.7)
-    noise = graph.node("TextureSample", texture=unreal.load_asset(GRIME), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+    noise = graph.node("TextureSample", texture=unreal.load_asset(GRIME), sampler_type=MASKS)
     graph.join(uv, noise, "UVs")
     amount = graph.two("Multiply", noise, graph.scalar("Dirt", 0.0), "R")
     inside = graph.node("Saturate")
@@ -115,20 +63,24 @@ def base_colour(graph):
     return picture
 
 
-def bumps(graph):
-    normal = graph.picture("Relief", FLAT, NORMAL)
-    strength = graph.scalar("ReliefStrength", 1.0)
-    flat = graph.node("Constant3Vector", constant=unreal.LinearColor(0.0, 0.0, 1.0, 1.0))
-    mixed = graph.node("LinearInterpolate")
-    graph.join(flat, mixed, "A")
-    graph.join(normal, mixed, "B", "RGB")
-    graph.join(strength, mixed, "Alpha")
-    graph.give(mixed, "NORMAL")
-
-
 def masters():
     unreal.EditorAssetLibrary.make_directory(MASTERS)
     out = {}
+    # Our own people bring a painted surface along, in 4K.
+    fine = Graph("M_PersonSkinFine", shading_model=unreal.MaterialShadingModel.MSM_SUBSURFACE_PROFILE)
+    base_colour(fine)
+    bumps(fine)
+    worn(fine, False)
+    fine.give(fine.scalar("Shine", 0.42), "SPECULAR")
+    fine.give(fine.scalar("Softness", 0.85), "OPACITY")
+    out["skinfine"] = fine.finish()
+    for name, kind, shine in (("M_PersonClothFine", "clothfine", 0.3), ("M_PersonPlate", "plate", 0.5)):
+        graph = Graph(name, two_sided=kind == "clothfine")
+        base_colour(graph)
+        bumps(graph)
+        worn(graph, kind == "plate")
+        graph.give(graph.scalar("Shine", shine), "SPECULAR")
+        out[kind] = graph.finish()
     skin = Graph("M_PersonSkin", shading_model=unreal.MaterialShadingModel.MSM_SUBSURFACE_PROFILE)
     base_colour(skin)
     bumps(skin)
@@ -158,8 +110,18 @@ def masters():
     return out
 
 
+SHARED = {}
+
+
 def texture(folder, file):
+    """A picture out of ../Shared belongs to everyone and is taken in once."""
+    file = os.path.normpath(file)
     name = "T_" + os.path.splitext(os.path.basename(file))[0]
+    shared = os.path.basename(os.path.dirname(file)) == "Shared"
+    if shared:
+        folder = ROOT + "/Shared"
+        if name in SHARED:
+            return SHARED[name]
     task = unreal.AssetImportTask()
     for key, value in {"filename": file, "destination_path": folder, "destination_name": name, "automated": True, "replace_existing": True, "save": False}.items():
         task.set_editor_property(key, value)
@@ -171,9 +133,15 @@ def texture(folder, file):
         made.set_editor_property("srgb", False)
         made.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
         made.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_CHARACTER_NORMAL_MAP)
+    elif name.endswith("_S"):
+        made.set_editor_property("srgb", False)
+        made.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+        made.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_CHARACTER_SPECULAR)
     else:
         made.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_CHARACTER)
     save(folder + "/" + name)
+    if shared:
+        SHARED[name] = made
     return made
 
 
@@ -181,6 +149,8 @@ def dress(folder, person, slot, look, master, sources):
     kind = look["kind"]
     if kind == "cloth" and look.get("colour", "").endswith(".png"):
         kind = "clothclear"
+    elif look.get("surface") and kind in ("skin", "cloth"):
+        kind += "fine"
     name = "MI_%s_%s" % (person, slot)
     path = folder + "/" + name
     if EAL.does_asset_exist(path):
@@ -193,6 +163,8 @@ def dress(folder, person, slot, look, master, sources):
         MEL.set_material_instance_vector_parameter_value(made, "Tint", unreal.LinearColor(*look["tone"], 1.0))
     if look.get("relief") and kind != "eye":
         MEL.set_material_instance_texture_parameter_value(made, "Relief", texture(folder, os.path.join(sources, look["relief"])))
+    if look.get("surface"):
+        MEL.set_material_instance_texture_parameter_value(made, "Surface", texture(folder, os.path.join(sources, look["surface"])))
     MEL.update_material_instance(made)
     save(path)
     return made
