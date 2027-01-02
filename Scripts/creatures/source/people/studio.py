@@ -1,6 +1,6 @@
 """Inside Blender: studio.py -- <Name> <out.png> <w> <h> <samples> <eye> <to> <lens> <light: test|dark> ; builds the person (rest pose) and photographs it."""
 import sys, os, time; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE)]
-import bpy, numpy as np, look, person, face, heads, wear
+import bpy, numpy as np, look, person, face, heads, wear, act
 from made import MADE, BUILD, eye_place
 EYES = dict(Lucian="brown", Maya="brown", Ivo="ice", Sael="ice", Survivor="ice", WalkerMan="brown", WalkerWoman="brown")
 
@@ -26,7 +26,7 @@ def add(name, v, t, uv=None, m=None, n=None, at=(0, 0, 0)):
 
 def build(name):
     j = person.joints(BUILD[name][0]); O = eye_place(j); P = lambda k: os.path.join(MADE, k); g = lambda k: np.load(P(k)); out = {}
-    for part in ("head", "suit", "plates"): a = g(f"{name}_{part}_mesh.npz"); out[part] = add(part, a["v"], a["t"], a["uv"], material(part, P(f"{name}_{part}"), part == "head"), None, O if part == "head" else (0, 0, 0))
+    for part in ("head", "suit", "plates"): a = g(f"{name}_{part}_mesh.npz"); out[part] = add(part, act.Actor(name).closed(a["v"]).astype(np.float32) if part == "head" else a["v"], a["t"], a["uv"], material(part, P(f"{name}_{part}"), part == "head"), None, O if part == "head" else (0, 0, 0))
     m = bpy.data.materials.new("eye"); m.use_nodes = True; t = m.node_tree; b = t.nodes["Principled BSDF"]; i = t.nodes.new("ShaderNodeTexImage"); i.image = picture(P(f"eye_{EYES[name]}.png")); t.links.new(i.outputs[0], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.035; b.inputs["Specular IOR Level"].default_value = 0.7; b.inputs["Coat Weight"].default_value = 1; b.inputs["Coat Roughness"].default_value = 0.01
     a = g("eye.npz"); w = dict(face.CALM, **heads.WHO[name]); at = heads.places(w)["eye"]; E = face.EYE + at
     for s in (1, -1): out[f"eye{s}"] = add("eye", a["v"], a["t"], a["uv"], m, None, O + E * (1, s, 1))

@@ -93,7 +93,7 @@ def on_ear(*p): return [EAR + EAR_U * u + EAR_W * w + EAR_N * n for u, w, n in p
 def leaf(f, c, size, k, carve=False, taper=0.0):
     """An egg that lies in the plane of the ear."""
     c = on_ear(c)[0]; r = max(size) * 1.3 + max(k, f.reach); s = f.box(c - r, c + r); x, y, z = f.at(s); q = [(x - c[0]) * a[0] + (y - c[1]) * a[1] + (z - c[2]) * a[2] for a in (EAR_U, EAR_W, EAR_N)]; wide = 1 + taper * np.clip(q[1] / size[1], -1, 1)
-    q = [q[0] / (size[0] * wide), q[1] / size[1], q[2] / size[2]]; l = np.sqrt(q[0] ** 2 + q[1] ** 2 + q[2] ** 2) + 1e-6; g = np.sqrt((q[0] / size[0]) ** 2 + (q[1] / size[1]) ** 2 + (q[2] / size[2]) ** 2) + 1e-6; d = l * (l - 1) / g; h = f.d[s]
+    q = [q[0] / (size[0] * wide), q[1] / size[1], q[2] / size[2]]; l = np.sqrt(q[0] ** 2 + q[1] ** 2 + q[2] ** 2) + 1e-6; g = np.sqrt((q[0] / size[0]) ** 2 + (q[1] / size[1]) ** 2 + (q[2] / size[2]) ** 2) + 1e-6; d = np.maximum(l * (l - 1) / g, np.sqrt((x - c[0]) ** 2 + (y - c[1]) ** 2 + (z - c[2]) ** 2) - max(size) * (1 + taper)); h = f.d[s]                              # far from a thin leaf the first rule says much too little
     if carve: m = np.maximum(k - np.abs(h + d), 0) / k; f.d[s] = np.maximum(h, -d) + m * m * k * 0.25
     else: m = np.maximum(k - np.abs(h - d), 0) / k; f.d[s] = np.minimum(h, d) - m * m * k * 0.25
 
