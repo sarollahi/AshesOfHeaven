@@ -32,7 +32,9 @@ kind=MovieFrame movie=(-DUMPMOVIE)
 stills() { # <picture>...
   commands+=",3:r.MotionBlurQuality 0,3:r.Tonemapper.Sharpen 0.6"
   kind=ScreenShot movie=() frames=$#
-  local at; for at in "$@"; do commands+=",$at:shot showui"; done
+  # Until shortly before the first one nobody looks, so those pictures are drawn coarsely.
+  (( $1 > 40 )) && commands+=",3:r.ScreenPercentage 25,$(( $1 - 16 )):r.ScreenPercentage 100"
+  local at; for at in "$@"; do commands+=",$at:shot${INTERFACE- showui}"; done
 }
 scene() { # <level whose ending is replaced> <pictures> [stage file]
   frames=$(( $2 * RATE / 24 )); game=(-MenuCapture=Endings "-EndingOnly=$1" "-StageFile=$HERE/${3:-trailer-shots.txt}")
@@ -89,18 +91,27 @@ case "$SHOT" in
     battle 190
     commands+=",3:SetGodMode 1,3:SetInfiniteAmmo 1,8:slomo 4,44:slomo 1,45:BugItGo 5020 -90 68 -1 178 0,46:Walk"
     shoot 7 84 104 122 140 158 176 ;;
-  display)
+  display) # the creature jumps at the player
     battle 0
     commands+=",$fight,34:slomo 1,35:BugItGo 1900 -120 68 -3 3 0,36:Walk"
-    shoot 6 62
-    stills 44 52 60 65 ;;
+    shoot 6 62 78 94 105 112
+    stills 98 106 108 110 113 116 ;;
+  display2) # the same without the girder beside them
+    battle 0
+    commands+=",$fight,34:slomo 1,35:BugItGo 2320 -110 68 -3 2 0,36:Walk"
+    shoot 6 62 76 86 96 106 116
+    stills 78 87 92 97 102 107 112 117 ;;
   map)
     # The key does nothing until the game has surveyed the level, which takes it about a hundred pictures.
     frames=0; game=(-NoFrontEnd -EndScenes)
-    commands+=",3:r.ScreenPercentage 25,240:Input.+key M,242:Input.-key M"
+    commands+=",240:Input.+key M,242:Input.-key M"
     stills 236 270 ;;
   *) echo "ERROR: no shot is called '$SHOT'." >&2; exit 2 ;;
 esac
+
+# Single pictures of a scene for the README: PHOTOS="60 90", without titles and bars.
+# shellcheck disable=SC2086 # several numbers
+[[ -z "${PHOTOS:-}" ]] || INTERFACE="" stills $PHOTOS
 
 settings="sg.ResolutionQuality=100"
 for group in ViewDistance AntiAliasing Shadow GlobalIllumination Reflection PostProcess Texture Effects Foliage Shading; do
